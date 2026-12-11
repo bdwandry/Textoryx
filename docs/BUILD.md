@@ -43,11 +43,14 @@ xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
     -configuration Release -destination 'platform=macOS' build
 ```
 
-Product: `build/DerivedData/Build/Products/Release/Notepad++.app` with
-`-derivedDataPath build/DerivedData`, or
-`~/Library/Developer/Xcode/DerivedData/NotepadPlusPlus-*/Build/Products/Release/Notepad++.app`
-without it. Every harness here names `-configuration Debug` explicitly — the suite is
-`#if DEBUG` — and builds into `build/DerivedData`, which is git-ignored.
+Product: `build/DerivedData/Build/Products/<Configuration>/Notepad++.app`, always.
+`project.yml` pins `SYMROOT` and `OBJROOT` there, so the Xcode Build button, `xcodebuild`
+and every harness write the same tree, and **Product ▸ Show Build Folder in Finder** opens
+a folder inside the repository rather than a hashed one under `~/Library`. `build/` is
+git-ignored and a clone creates it on its first build. Xcode still keeps its own logs and
+index in `~/Library/Developer/Xcode/DerivedData`, as it does for every project; those are
+not build products. Every harness names `-configuration Debug` explicitly — the suite is
+`#if DEBUG` — and `tools/package.py` reads its input from this same directory.
 
 Or simply open `NotepadPlusPlus.xcodeproj` in Xcode and press ⌘R.
 

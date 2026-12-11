@@ -1973,6 +1973,7 @@
 		E57811EF91726D261FC1A6C1 /* fil-fileBrowser_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-fileBrowser_off-dark@2x.png"; sourceTree = "<group>"; };
 		E597B92F1D25E6DE440DB368 /* LexMySQL.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexMySQL.cxx; sourceTree = "<group>"; };
 		E5A015AC3DAD4FDDCCF7EB81 /* LexMaxima.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexMaxima.cxx; sourceTree = "<group>"; };
+		E5AD70B7EF1A4D3E6D882DA9 /* Notepad++.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Notepad++.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5F5AF60D2E10F5B91308238 /* ScintillaBase.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ScintillaBase.cxx; sourceTree = "<group>"; };
 		E641C9708058D90CCDC75EC9 /* stylers.model.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = stylers.model.xml; sourceTree = "<group>"; };
 		E6BC4E69CDD03B7BF9F88390 /* Buffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Buffer.h; sourceTree = "<group>"; };
@@ -2063,7 +2064,6 @@
 		F9EB3B47B14F12B0DB681B5A /* fil-cut_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-cut_off-dark@2x.png"; sourceTree = "<group>"; };
 		FA1E15BC42713E75A2DBB3CA /* reg-save_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-save_off-dark.png"; sourceTree = "<group>"; };
 		FA2E03B82855ADAF1D8B4EC1 /* LexSINEX.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexSINEX.cxx; sourceTree = "<group>"; };
-		FAC4775004391FE855682B0C /* NotepadPlusPlus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NotepadPlusPlus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FAEAC256FF9AF01A9D210F42 /* reg-syncV_dis-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncV_dis-dark@2x.png"; sourceTree = "<group>"; };
 		FB8E70DE48F98A856C11532B /* fil-saveall_dis-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-saveall_dis-dark.png"; sourceTree = "<group>"; };
 		FBB0198FFA810B944E12F2BF /* reg-saveall_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-saveall_off.png"; sourceTree = "<group>"; };
@@ -2506,7 +2506,7 @@
 				28572F9B5436171216C093DE /* libNppCore.a */,
 				29DC18CA5B8AE941D861FA2E /* libScintillaLib.a */,
 				A5772685A0801EFA82AA0A7E /* libUchardetLib.a */,
-				FAC4775004391FE855682B0C /* NotepadPlusPlus.app */,
+				E5AD70B7EF1A4D3E6D882DA9 /* Notepad++.app */,
 				DD55B046BBB4868984CDFFF0 /* NppSamplePlugin.bundle */,
 				164E517FE809E43B2EA6CAB7 /* NppTestPlugin.bundle */,
 				372AEFD44FA2543F57CE1104 /* NppWinStylePlugin.bundle */,
@@ -3702,7 +3702,7 @@
 			packageProductDependencies = (
 			);
 			productName = NotepadPlusPlus;
-			productReference = FAC4775004391FE855682B0C /* NotepadPlusPlus.app */;
+			productReference = E5AD70B7EF1A4D3E6D882DA9 /* Notepad++.app */;
 			productType = "com.apple.product-type.application";
 		};
 		FD0C5B2CEA32F57454755450 /* NppSamplePlugin */ = {
@@ -4919,11 +4919,13 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				OBJROOT = "$(SRCROOT)/build/DerivedData/Build/Intermediates.noindex";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
+				SYMROOT = "$(SRCROOT)/build/DerivedData/Build/Products";
 			};
 			name = Release;
 		};
@@ -5224,12 +5226,14 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
+				OBJROOT = "$(SRCROOT)/build/DerivedData/Build/Intermediates.noindex";
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+				SYMROOT = "$(SRCROOT)/build/DerivedData/Build/Products";
 			};
 			name = Debug;
 		};

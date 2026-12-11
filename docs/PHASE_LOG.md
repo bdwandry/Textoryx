@@ -5789,3 +5789,21 @@ first thing that fell out of it was a gate of mine measuring the wrong thing:
   shaped that way was not read. Copying a shape without its reason turned a pop-up into a
   crash — and it is why the matrix above was run against the rebuilt binary rather than
   against the argument.
+- **The Build button now builds inside the repository.** Products used to land in
+  `~/Library/Developer/Xcode/DerivedData/NotepadPlusPlus-<hash>/`, a folder keyed by the
+  checkout's path and invisible from the project, while `tools/package.py` read
+  `build/DerivedData` and every harness passed that same directory as `-derivedDataPath`:
+  so a GUI build produced something nothing else could find, and the packager told someone
+  who had just pressed Run that the Release bundle "is not built". `project.yml` now pins
+  `SYMROOT` and `OBJROOT` to `build/DerivedData`, keeping Xcode's own `Build/Products` and
+  `Build/Intermediates.noindex` shape, so the button, `xcodebuild` and the harnesses all
+  read and write one tree and "Show Build Folder in Finder" opens a folder inside the
+  checkout. Measured: a build with no `-derivedDataPath` at all — the button's own shape —
+  compiled 308 steps with 0 warnings into `build/DerivedData/Build/Products/Release/`, and
+  `package.py plan` found it there. One consequence worth knowing, because it is the kind
+  only a measurement finds: **a project-level `SYMROOT` beats `-derivedDataPath`**
+  (verified with `-showBuildSettings`), so `qa/phase77`'s separate
+  `build/Release-DerivedData` silently stopped being honoured and its Release bundle began
+  landing in the shared tree — which is why that harness now names the shared path. Its
+  budgets still hold; it was measured. `build/` is git-ignored, so a clone creates it on
+  its first build.

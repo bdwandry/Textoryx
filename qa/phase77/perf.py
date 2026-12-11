@@ -4,9 +4,11 @@
 What is measured, and why it is the Release bundle
 --------------------------------------------------
 Startup, file open, session restore and memory, on fixtures whose digests are pinned in
-golden/fixtures.tsv. Everything here runs against `build/Release-DerivedData`, because the
-Debug bundle the suite family uses is built `-O0`: its numbers describe the absence of
-optimization, not the product. `perf.py` refuses a non-Release bundle.
+golden/fixtures.tsv. Everything here runs against the Release bundle in `build/DerivedData`
+— the one directory the project pins as its product location, so the Xcode build button,
+`xcodebuild` and this harness all read the same tree — because the Debug bundle the suite
+family uses is built `-O0`: its numbers describe the absence of optimization, not the
+product. `perf.py` refuses a non-Release bundle.
 
 Wine is deliberately not measured. The reference on this machine is the user's own running
 CrossOver `notepad++.exe`; launching a second copy to time it would steal focus and add
@@ -59,7 +61,7 @@ FX = os.environ.get("NPP_QA_P77_FX", "/tmp/p77-fx")
 WORK = os.environ.get("NPP_QA_P77_WORK", "/tmp/p77-perf")
 BIN = os.environ.get(
     "NPP_QA_P77_BIN",
-    os.path.join(ROOT, "build/Release-DerivedData/Build/Products/Release/Notepad++.app/Contents/MacOS/Notepad++"))
+    os.path.join(ROOT, "build/DerivedData/Build/Products/Release/Notepad++.app/Contents/MacOS/Notepad++"))
 CGWINLIST = os.path.join(ROOT, "tools/cgwinlist")
 # Anchored at argv[0] for the reason run.sh's comment gives: unanchored, `pkill -f`
 # matches any command line that mentions the bundle path, and this must never kill the
@@ -105,8 +107,7 @@ def require_release_bundle(path):
         fail(f"{path} is not a Release bundle; a -O0 Debug build measures the wrong thing. "
              "Build it first:\n"
              "  xcodebuild -project NotepadPlusPlus.xcodeproj -scheme 'Notepad++' "
-             "-configuration Release -destination 'platform=macOS' "
-             "-derivedDataPath build/Release-DerivedData build")
+             "-configuration Release -destination 'platform=macOS' build")
     if not os.path.exists(path):
         fail(f"{path} does not exist — build the Release bundle first")
 

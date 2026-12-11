@@ -63,7 +63,8 @@ additive, and every earlier harness keeps the number it was written against.
 
 ## The measurement matrix
 
-Release bundle (`build/Release-DerivedData`), 3 launches per subject, median. The Debug bundle
+Release bundle (`build/DerivedData/Build/Products/Release` — the one product directory the
+project pins, so the Xcode build button puts it there too), 3 launches per subject, median. The Debug bundle
 the suite family uses is `-O0` and measures the absence of optimization, so `perf.py` refuses
 it. Wine is never timed: a second `notepad++.exe` would steal focus and put windows on the
 user's screen, and its numbers would not be the authority — the reference's *source* is.
@@ -199,8 +200,11 @@ P77_PERF=0 ./run.sh          everything except the Release-build measurement
 
 ```
 xcodebuild -project NotepadPlusPlus.xcodeproj -scheme 'Notepad++' -configuration Release \
-  -destination 'platform=macOS' -derivedDataPath build/Release-DerivedData build
+  -destination 'platform=macOS' build
 ```
+
+No `-derivedDataPath` is needed: `project.yml` pins `SYMROOT` to `build/DerivedData`, so
+that is where every product goes — from the GUI, from this command, and from the harnesses.
 
 Every launch carries `NPP_QA_NO_DOCK=1` and its own `-settingsDir` + `NPP_QA_INSTANCE_DIR`;
 the harness refuses to start if an instance from this build tree is already running (measuring
