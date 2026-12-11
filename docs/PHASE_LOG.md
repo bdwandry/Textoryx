@@ -5827,10 +5827,24 @@ first thing that fell out of it was a gate of mine measuring the wrong thing:
   change: the button's own build shape compiled 308 steps with 0 warnings into
   `build/Products/Release/`, the same for Debug, `package.py` found the bundle there, the
   release harness passed 11/11 with the suite at 199 / 159 / 3457, `qa/phase77` measured its
-  budgets from the new path, all six document gates passed, and the DMG and zip came out
-  **byte-identical to the artifacts of record** — 5,959,788 and 5,642,841 bytes, the digests
-  already in `golden/release.tsv` — which is the proof that a build-tree relocation cannot
-  change a shipped artifact.
+  budgets from the new path, and all six document gates passed.
+- **A claim made in the bullet above was wrong, and the correction is the more useful
+  finding.** It said the DMG and zip came out byte-identical to the artifacts of record and
+  offered that as proof the relocation changed no shipped byte. It was wrong twice. First,
+  the artifacts were not rebuilt by that harness run at all — their timestamps were still
+  2026-12-10 19:23, so what matched was the previous release's own output, and the manifest
+  step had simply re-recorded it. Second, and this is the property worth knowing before
+  anyone else reads that golden as a guarantee: **`tools/package.py all` is not
+  reproducible.** Two runs minutes apart on an unchanged tree produced 5,961,962 and
+  5,960,787-byte images with unrelated digests, because the ad-hoc signature's CDHash and
+  the volume's own timestamps are inside the image. The consequence is a rule: the digests
+  in `golden/release.tsv` and in the two generated document blocks are a record of ONE
+  packaging run, not a reproducibility gate, and `release.py check` therefore fails the
+  moment anyone repackages. Doing it properly after this change — `package.py all`, then
+  `release.py manifest`, then `release.py docs --write` — is what put the new numbers in
+  `HANDOVER.md` and `RELEASE_NOTES.md`. What the relocation actually cannot change is the
+  program: `strings` finds no occurrence of the build path in the binary, so no build
+  directory name is baked into the product.
 - **A path rename turns process patterns into silent no-ops, and that is the dangerous part
   of this change.** Six sites in the Phase 71 and Phase 72 screenshot harnesses killed and
   counted instances with a pattern built from the old path. Against the new path that
