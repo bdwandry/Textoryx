@@ -1,0 +1,552 @@
+# XcodeGen project definition — single source of truth for NotepadPlusPlus.xcodeproj
+# Regenerate with: `xcodegen generate` (run from this folder).
+name: NotepadPlusPlus
+options:
+  bundleIdPrefix: org.notepadpp
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    CLANG_CXX_LANGUAGE_STANDARD: c++20
+    CLANG_ENABLE_OBJC_ARC: "YES"
+    GCC_ENABLE_CPP_EXCEPTIONS: "YES"
+    GCC_ENABLE_CPP_RTTI: "YES"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEAD_CODE_STRIPPING: "YES"
+    ENABLE_HARDENED_RUNTIME: "NO"
+
+targets:
+  # ------------------------------------------------------------------
+  # ScintillaLib — the Scintilla 5.6.9 engine + native Cocoa frontend,
+  # vendored from the reference repo (Vendor/scintilla/VENDORED.md).
+  # Same engine the Windows build compiles; macOS platform layer is
+  # scintilla/cocoa (counterpart of scintilla/win32).
+  # Upstream build settings mirrored: C++17 + ARC, Cocoa + QuartzCore.
+  # ------------------------------------------------------------------
+  ScintillaLib:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Vendor/scintilla/src
+        headerVisibility: project
+      - path: Vendor/scintilla/include
+        headerVisibility: project
+      - path: Vendor/scintilla/cocoa
+        headerVisibility: project
+    settings:
+      base:
+        PRODUCT_NAME: scintilla
+        # Vendored third-party sources: a few deprecated AppKit calls warn on the
+        # modern SDK — vendored code is never edited, so its warnings are
+        # inhibited (the port's own targets keep the zero-warning discipline).
+        GCC_WARN_INHIBIT_ALL_WARNINGS: "YES"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_ENABLE_OBJC_ARC: "YES"
+        # Phase 26 — SCI_OWNREGEX drops the default BuiltinRegex factory
+        # (Document.cxx:3651 `#ifndef SCI_OWNREGEX`) so BoostRegexLib's
+        # Scintilla::Internal::CreateRegexSearch (BoostRegExSearch.cxx:267)
+        # becomes the engine, exactly as the Windows build wires it
+        # (boostregex/nppSpecifics.mak: `CXXFLAGS … -DSCI_OWNREGEX`).
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - $(inherited)
+          - SCI_OWNREGEX
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/scintilla/src
+          - $(SRCROOT)/Vendor/scintilla/include
+          - $(SRCROOT)/Vendor/scintilla/cocoa
+
+  # ------------------------------------------------------------------
+  # BoostRegexLib — Notepad++'s Boost.Regex search engine (Phase 26).
+  # The reference compiles boostregex/BoostRegExSearch.cxx +
+  # UTF8DocumentIterator.cxx into the Scintilla library
+  # (boostregex/nppSpecifics.mak); the port keeps them in their own
+  # static library linked right after ScintillaLib (the CreateRegexSearch
+  # factory the Document objects resolve at final link). The bundled
+  # boost/ subset is the header-only standalone Boost.Regex
+  # (BOOST_REGEX_STANDALONE, same as the Windows build).
+  # ------------------------------------------------------------------
+  BoostRegexLib:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Vendor/boostregex
+        headerVisibility: project
+        excludes:
+          - "boost/**"
+          - "*.mak"
+    settings:
+      base:
+        PRODUCT_NAME: boostregex
+        # Vendored third-party sources (see the ScintillaLib note).
+        GCC_WARN_INHIBIT_ALL_WARNINGS: "YES"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - $(inherited)
+          - SCI_OWNREGEX
+          - BOOST_REGEX_STANDALONE
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/boostregex
+          - $(SRCROOT)/Vendor/scintilla/src
+          - $(SRCROOT)/Vendor/scintilla/include
+
+  # ------------------------------------------------------------------
+  # LexillaLib — Lexilla 5.5.5 lexer library (128 language lexers),
+  # vendored from the reference repo (Vendor/lexilla/VENDORED.md).
+  # Linked statically: Lexilla::CreateLexer() is called directly by
+  # the app, and the returned ILexer5 is installed via SCI_SETILEXER
+  # (same pattern as scintilla/cocoa/ScintillaTest on macOS).
+  # ------------------------------------------------------------------
+  LexillaLib:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Vendor/lexilla/src
+        headerVisibility: project
+      - path: Vendor/lexilla/lexlib
+        headerVisibility: project
+      - path: Vendor/lexilla/lexers
+        headerVisibility: project
+      - path: Vendor/lexilla/include
+        headerVisibility: project
+    settings:
+      base:
+        PRODUCT_NAME: lexilla
+        # Vendored third-party sources (see the ScintillaLib note).
+        GCC_WARN_INHIBIT_ALL_WARNINGS: "YES"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/lexilla/winshim
+          - $(SRCROOT)/Vendor/lexilla/lexlib
+          - $(SRCROOT)/Vendor/lexilla/include
+          - $(SRCROOT)/Vendor/scintilla/include
+
+  # ------------------------------------------------------------------
+  # UchardetLib — uchardet (Mozilla universal charset detection, the
+  # fork vendored in the reference repo at PowerEditor/src/uchardet),
+  # copied verbatim (Vendor/uchardet/VENDORED.md). FileManager::
+  # detectCodepage (Buffer.cpp:2022) calls the uchardet_* C API through
+  # it — the same library the Windows build compiles.
+  # ------------------------------------------------------------------
+  UchardetLib:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Vendor/uchardet
+        excludes:
+          - "*.md"
+        headerVisibility: project
+    settings:
+      base:
+        PRODUCT_NAME: uchardet
+        # Vendored third-party sources (see the ScintillaLib note).
+        GCC_WARN_INHIBIT_ALL_WARNINGS: "YES"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/uchardet
+
+  # ------------------------------------------------------------------
+  # NppCore — platform-independent C++ logic ported from the Windows
+  # source (PowerEditor/src). No AppKit/Win32 headers allowed here.
+  # ------------------------------------------------------------------
+  NppCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: NppCore
+        headerVisibility: project
+      # pugixml 1.16 vendored verbatim (Vendor/pugixml/VENDORED.md). The
+      # reference pugiconfig.hpp defines PUGIXML_HEADER_ONLY, so only the
+      # headers participate in the build; pugixml.cpp is kept for tree
+      # fidelity and excluded.
+      - path: Vendor/pugixml
+        excludes:
+          - "pugixml.cpp"
+          - "*.md"
+        headerVisibility: project
+    settings:
+      base:
+        PRODUCT_NAME: NppCore
+        # Phase 26 — same define as ScintillaLib/BoostRegexLib: NppFinder.cpp
+        # reads the Boost engine's g_exceptionMessage for the invalid-regex
+        # strip message (BoostRegexSearch.h guards the extern with it).
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - $(inherited)
+          - SCI_OWNREGEX
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/NppCore/include
+          # Scintilla.h message constants only (pure C header, platform-neutral):
+          # the ported core sends SCI_* numbers through the abstract view seam
+          # (NppScintillaEditView.h) without depending on the engine implementation.
+          - $(SRCROOT)/Vendor/scintilla/include
+          # uchardet.h C API (FileManager::detectCodepage, Phase 19); the
+          # symbols link at the app target from UchardetLib.
+          - $(SRCROOT)/Vendor/uchardet
+          # <pugixml.hpp> for the verbatim NppXml wrapper (Phase 21 config.xml).
+          - $(SRCROOT)/Vendor/pugixml
+
+  # ------------------------------------------------------------------
+  # NppTestPlugin — the plugin fixture of the Phase-63 loader tests.
+  # A real .bundle package (Mach-O + Info.plist), i.e. exactly the layout
+  # NppPluginsManager loads, so the suite's dlopen/dlsym path is the genuine
+  # one. Never linked, never embedded: the app finds it next to its own
+  # products dir (BUILD_PRODUCTS_DIR) from the self-test only.
+  # ------------------------------------------------------------------
+  NppTestPlugin:
+    type: bundle
+    platform: macOS
+    sources:
+      - path: TestFixtures/plugins
+    settings:
+      base:
+        PRODUCT_NAME: NppTestPlugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.testplugin
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGNING_ALLOWED: "NO"
+        # The plugin ABI header only — a plugin links nothing from the host.
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/NppCore/include
+
+  # ------------------------------------------------------------------
+  # NppSamplePlugin — the example plugin authors copy (Phase 66).
+  # The macOS port of github.com/npp-plugins/plugintemplate, kept to the
+  # template's four steps and its file roles (PluginDefinition.{h,cpp} for the
+  # logic, the entry file for the six exports and the one platform call). Unlike
+  # the NppTestPlugin fixture this is a *real* plugin: it stamps a version
+  # (CFBundleShortVersionString, the Tier-3 counterpart of the DLL's file-version
+  # resource the Debug Info list reads), and qa/phase66/run.sh installs it into
+  # the real plugin root, drives it through the real menu and uninstalls it again.
+  # Built with the app, never linked, never embedded.
+  # ------------------------------------------------------------------
+  NppSamplePlugin:
+    type: bundle
+    platform: macOS
+    sources:
+      - path: SamplePlugin
+    settings:
+      base:
+        PRODUCT_NAME: NppSamplePlugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.sampleplugin
+        GENERATE_INFOPLIST_FILE: "YES"
+        MARKETING_VERSION: "1.0.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/NppCore/include
+          - $(SRCROOT)/Vendor/scintilla/include
+          - $(SRCROOT)/Vendor/lexilla/include
+        # The one platform framework the plugin touches — AppKit, for the NSAlert
+        # that stands in for the template's MessageBox. A plugin never links the
+        # host: the host's services arrive through the handles setInfo hands over.
+        OTHER_LDFLAGS:
+          - "-framework"
+          - "AppKit"
+
+  # ------------------------------------------------------------------
+  # NppWinStylePlugin — the Phase-67 migration fixture: a plugin written the way
+  # a Windows plugin is written (<windows.h>, TEXT(), TCHAR, ::SendMessage,
+  # __declspec(dllexport), a DllMain behind _WIN32), carried over with only the
+  # edits docs/PLUGIN_MIGRATION.md lists. The fixture IS the guide's proof: the
+  # one thing that makes its source compile is the wincompat include directory
+  # below, so every claim the guide makes about that layer is compiled, dlopen'd
+  # and asserted by the suite's Phase-67 block. Never linked, never embedded.
+  # ------------------------------------------------------------------
+  NppWinStylePlugin:
+    type: bundle
+    platform: macOS
+    sources:
+      - path: TestFixtures/plugins-winstyle
+    settings:
+      base:
+        PRODUCT_NAME: NppWinStylePlugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.winstyleplugin
+        GENERATE_INFOPLIST_FILE: "YES"
+        MARKETING_VERSION: "2.0.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        HEADER_SEARCH_PATHS:
+          # The opt-in Win32 name layer — first, so <windows.h> and the
+          # reference's PluginInterface.h / Notepad_plus_msgs.h resolve here.
+          - $(SRCROOT)/NppCore/include/wincompat
+          - $(SRCROOT)/NppCore/include
+          - $(SRCROOT)/Vendor/scintilla/include
+          - $(SRCROOT)/Vendor/lexilla/include
+
+  # ------------------------------------------------------------------
+  # Notepad++ — the macOS application (Objective-C++ / AppKit UI shell)
+  # ------------------------------------------------------------------
+  NotepadPlusPlus:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/App
+      # Phase 14: toolbar icons (tools/convert_toolbar_icons.py output; see
+      # NppToolbarView.h for the std-/reg-/fil- set prefixes).
+      - path: Resources/toolbar
+        buildPhase: resources
+      # Phase 15: tab bar icons (tools/convert_tab_icons.py output; see
+      # NppTabBarView.h for the tab- prefix set).
+      - path: Resources/tabbar
+        buildPhase: resources
+      # Phase 17: docked-caption close button art (tools/convert_dock_icons.py
+      # output; CloseUp/CloseDown.bmp of DockingWnd).
+      - path: Resources/docking
+        buildPhase: resources
+      # Phase 18: application icon (tools/convert_app_icon.py output; the
+      # original PowerEditor/src/icons/npp.ico, pixel-verbatim).
+      - path: Resources/AppIcon.icns
+        buildPhase: resources
+      # Phase 35: the language-definition model template — shipped verbatim
+      # from PowerEditor/src/langs.model.xml (Windows installs it next to
+      # the exe; NppParameters::loadLangsXml copies it to the user dir on
+      # first run, same as the reference's CopyFile bootstrap).
+      - path: Resources/langs.model.xml
+        buildPhase: resources
+      # Phase 37: the styler-definition model template — shipped verbatim
+      # from PowerEditor/src/stylers.model.xml (Windows installs it next to
+      # the exe; NppParameters::loadStylersXml copies it to the user dir on
+      # first run, same as the reference's CopyFile bootstrap).
+      - path: Resources/stylers.model.xml
+        buildPhase: resources
+      # Phase 38: the 22 shipped themes — verbatim copies of
+      # PowerEditor/installer/themes/*.xml (the Windows install dir the
+      # ThemeSwitcher scans; the port's scan reads the bundle Resources
+      # themes/ dir, docs/PLATFORM_MAPPING.md). type: folder keeps the
+      # themes/ directory intact in the bundle (a plain resources entry
+      # flattens its contents).
+      - path: Resources/themes
+        buildPhase: resources
+        type: folder
+
+      # Phase 61: the localization packs — verbatim copies of
+      # PowerEditor/installer/nativeLang/*.xml (the Windows installer lays
+      # these down as <nppDir>\localization\; nsisInclude/langs4Npp.nsh).
+      # The reference's shipped bottle carries english.xml alone, so this
+      # folder ships english.xml alone too (verified: the live reference's
+      # localization dir holds exactly one file). type: folder keeps the
+      # directory intact (same reason as themes). The LocalizationSwitcher
+      # boot scan (Notepad_plus_Window.cpp:220-226) reads this dir.
+      - path: Resources/localization
+        buildPhase: resources
+        type: folder
+
+      # Phase 40: the API files of the auto-completion feature — verbatim
+      # copies of PowerEditor/installer/APIs/*.xml, which the Windows
+      # installer (nsisInclude/autoCompletion.nsh:22) lays down as
+      # <installDir>\autoCompletion\; AutoCompletion::setLanguage loads
+      # <nppPath>/autoCompletion/<api>.xml from the bundle Resources.
+      # type: folder keeps the autoCompletion/ directory intact.
+      - path: Resources/autoCompletion
+        buildPhase: resources
+        type: folder
+
+      # Phase 41: the Function List parser rule files — verbatim copies of
+      # PowerEditor/installer/functionList/*.xml (48 files, overrideMap.xml
+      # included), which the Windows installer lays down as
+      # <installDir>\functionList\; FunctionParsersManager loads
+      # <nppPath>/functionList/<overrideId|lexerName>.xml from the bundle
+      # Resources (the user config dir's functionList/ keeps priority, same
+      # two-path lookup as Windows). type: folder keeps the directory intact.
+      - path: Resources/functionList
+        buildPhase: resources
+        type: folder
+
+      # Phase 65: the plugin index — the nppPluginList document Plugins Admin
+      # reads. The reference ships the same JSON inside the
+      # <install>\plugins\Config\nppPluginList.dll resource
+      # (IDR_PLUGINLISTJSONFILE, pluginsAdmin.cpp:832-867) and reads it as a
+      # plain nppPluginList.json in debug builds (:808-816); the port has the
+      # JSON form (Tier-3, docs/PLATFORM_MAPPING.md). The Windows installer lays
+      # the file down in the install dir; the port's read-only bundle is the same
+      # install side, and the boot copies it into the writable
+      # <userPath>/plugins/Config on first run — the shape the reference's own
+      # local mode uses (Parameters.cpp:1339-1340). type: folder keeps
+      # plugins/Config/ intact in the bundle.
+      - path: Resources/plugins
+        buildPhase: resources
+        type: folder
+
+      # Phase 41: the Function List icon set (tools/convert_funclist_icons.py) —
+      # the tree's root/node/leaf images (IDI_FUNCLIST_ROOT/NODE/LEAF, the three
+      # sets TreeView::getImageIds selects between), the panel toolbar's
+      # sort/reload/preferences buttons and the dock tab caption icon
+      # (IDR_FUNC_LIST_ICO*). Flattened into the bundle Resources so
+      # [NSImage imageNamed:@"funclist-node"] resolves, like Resources/tabbar.
+      - path: Resources/funcList
+        buildPhase: resources
+      # Phase 46: the Document List dock tab caption icon set
+      # (tools/convert_doclist_icons.py — panels/tabbar/docList.ico, the
+      # IDR_DOCLIST_ICO* triplet launchDocumentListPanel hands loadPanelIcon).
+      # The panel's row icons are the tab bar's own set (Resources/tabbar),
+      # because the Windows list shares the main tab bar's image list.
+      - path: Resources/docList
+        buildPhase: resources
+      # Phase 47: the Folder as Workspace (File Browser) panel icon set
+      # (tools/convert_fav_icons.py — panels/tabbar/fileBrowser.ico for the
+      # dock tab caption, the panels/treeview/ node icons and the
+      # panels/toolbar/ strip glyphs). [NSImage imageNamed:@"fav-*"] resolves
+      # the three node-icon variants (standard/dark/light) the panel picks per
+      # the active theme, like Resources/funcList.
+      - path: Resources/fav
+        buildPhase: resources
+      # Phase 48: the Project Panel icon set (tools/convert_project_icons.py —
+      # panels/tabbar/projectPanel.ico for the dock tab caption and the
+      # panels/treeview/ project_work_space(+dirty)/project_root/folder/
+      # file(+invalid) node icons). [NSImage imageNamed:@"proj-*"] resolves the
+      # standard/dark/light variants the panel picks per the active theme.
+      - path: Resources/project
+        buildPhase: resources
+      # Phase 49: the Clipboard History panel icon (tools/convert_clipboard_icons.py
+      # — panels/tabbar/clipboardPanel.ico only: the panel's list is text-only,
+      # CBHListView has one width-only column and its LVITEM mask is LVIF_TEXT).
+      # [NSImage imageNamed:@"clipboard-panel"] resolves the standard variant,
+      # the -dark/-light ones join the Phase-55 theme switch.
+      - path: Resources/clipboard
+        buildPhase: resources
+      # Phase 50: the Document Map panel icon (tools/convert_docmap_icons.py —
+      # panels/tabbar/docMap.ico only: the map is a Scintilla view, so it has no
+      # image list at all). [NSImage imageNamed:@"docmap-panel"] resolves the
+      # standard variant, the -dark/-light ones join the Phase-55 theme switch.
+      - path: Resources/docmap
+        buildPhase: resources
+      # Phase 50: the ASCII Codes Insertion panel icon
+      # (tools/convert_docmap_icons.py — panels/tabbar/asciiPanel.ico only: the
+      # list's six columns are text-only, asciiListView.cpp:564-573).
+      # [NSImage imageNamed:@"ansichar-panel"] resolves the standard variant.
+      - path: Resources/ansichar
+        buildPhase: resources
+      # Phase 74: the Search Results panel's own docked-tab icon
+      # (IDI_FIND_RESULT_ICON, Notepad_plus.rc:293 -> panels/tabbar/findResult.ico).
+      # The reference registers the standard variant only — no _ICO2, no _ICO_DM,
+      # unlike the other seven panels — so this dir carries findresult-panel.png
+      # alone and nppPanelIcon()'s -dark/-light suffix falls back to it. Before this
+      # the panel drew an SF Symbol, the port's one invented glyph.
+      - path: Resources/searchResult
+        buildPhase: resources
+      # Phase 74: the Find dialog's "there is a reason to read" glyph
+      # (IDI_GET_INFO_FROM_TOOLTIP, Notepad_plus.rc:441 -> icons/moreOnTooltip.ico),
+      # drawn after the strip message by FindReplaceDlg::StatusBarDrawItem:5764-5790.
+      - path: Resources/findDialog
+        buildPhase: resources
+      # Phase 74: the About dialog's chameleon, light and dark
+      # (IDI_CHAMELEON / IDI_CHAMELEON_DM, Notepad_plus.rc:60-61, loaded at
+      # scale(80) by AboutDlg.cpp:207). Extracted with the rest of the tree and
+      # wired by the phase that ports the About dialog — the Help menu has no
+      # IDM_HELP_* handler yet, so wiring it now would invent an unmeasured surface.
+      - path: Resources/about
+        buildPhase: resources
+      # Phase 81 (Packaging): the files the Windows installer lays down, which a
+      # bundle has to carry because a bundle is the install directory
+      # (`_nppPath` is Contents/Resources — the Phase-35 mapping the model XMLs,
+      # themes\, localization\ and autoCompletion\ already use). Each of these is
+      # an `installer/nppSetup.nsi`/`packageAll.bat:69-115` step in the reference,
+      # and every one of them is inert data the user may copy or edit — the port
+      # does not read the two `_example` files or the UDLs, exactly as the
+      # reference's application code does not read them either. The preinstalled
+      # Markdown UDL is the one whose *presence in the user's folder* is the
+      # reference's shipped behaviour; the port ships the file but does not seed
+      # it, and docs/PACKAGING.md's install map says so with the reason.
+      - path: Resources/userDefineLangs
+        buildPhase: resources
+        type: folder
+      - path: Resources/tabContextMenu_example.xml
+        buildPhase: resources
+      - path: Resources/toolbarButtonsConf_example.xml
+        buildPhase: resources
+      - path: Resources/LICENSE
+        buildPhase: resources
+        # The GPL-3.0 text the reference installs as `<INSTDIR>\LICENSE`
+        # (mainSectionFuncs.nsh:92). A folder entry named "LICENSE" would be
+        # renamed by Xcode's resource flattening, so it ships as a plain file and
+        # `tools/package.py` also puts a copy at the DMG's root, where Finder
+        # shows it — the macOS counterpart of the license sitting beside the exe.
+    dependencies:
+      - target: NppCore
+      - target: ScintillaLib
+      - target: BoostRegexLib
+      - target: LexillaLib
+      - target: UchardetLib
+      # Phase 63 — the loader's .bundle fixture: built with the app, but not
+      # linked or embedded (the suite dlopens it from the products dir).
+      - target: NppTestPlugin
+        link: false
+        embed: false
+      # Phase 66 — the example plugin: same rule. It is the suite's second
+      # subject and the harness's installable package, and nothing links it.
+      - target: NppSamplePlugin
+        link: false
+        embed: false
+      # Phase 67 — the migration fixture: same rule again (the suite's third
+      # plugin subject, built through the wincompat layer).
+      - target: NppWinStylePlugin
+        link: false
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: Notepad++
+        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos
+        INFOPLIST_FILE: Sources/App/Info.plist
+        COMBINE_HIDPI_IMAGES: "YES"
+        ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_EXTENSIONS: "NO"
+        OTHER_LDFLAGS:
+          - "-framework"
+          - Cocoa
+          - "-framework"
+          - QuartzCore
+          # Phase 24: UTType — session-file extension filters on the
+          # Load/Save Session panels (allowedContentTypes, macOS 12+ API).
+          - "-framework"
+          - UniformTypeIdentifiers
+          # Phase 38: CTFontManagerCopyAvailableFontFamilyNames — the
+          # Style Configurator's font-family list (NppFontFamilies.mm).
+          - "-framework"
+          - CoreText
+          # Phase 19: WcharMbcsConvertor (iconv Tier-3 codepage conversion).
+          - "-liconv"
+          # Phase 44: NppHmac.cpp's getMachineGUID — IOPlatformUUID on the
+          # IOPlatformExpertDevice (the native counterpart of the registry's
+          # MachineGuid, the key of the shortcuts.xml integrity HMAC).
+          - "-framework"
+          - IOKit
+          # Phase 44: NppShortcut.cpp's mapOemVirtualKeys — Carbon TIS +
+          # UCKeyTranslate, the native counterpart of MapVirtualKeyW's
+          # MAPVK_VK_TO_CHAR (the Shortcut popup's key names).
+          - "-framework"
+          - Carbon
+          # Phase 71: NppUpdater.cpp's checkModule — SecStaticCode validity +
+          # Team Identifier, the Tier-2 counterpart of the reference's
+          # SecurityGuard::checkModule (verifySignedfile.cpp). The code is
+          # Release-only (the reference's gate is too), but the static
+          # NppCore library needs the symbols resolved here either way.
+          - "-framework"
+          - Security
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/NppCore/include
+          - $(SRCROOT)/Vendor/scintilla/cocoa
+          - $(SRCROOT)/Vendor/scintilla/include
+          - $(SRCROOT)/Vendor/lexilla/include
+          - $(SRCROOT)/Vendor/pugixml
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+
+# One scheme, and its default configuration is Release: pressing Build or Run in the
+# Xcode GUI is what produces the shipping program, so that a clone needs no instructions
+# to get a production build. Debug is the flip (Edit Scheme ▸ Run ▸ Build Configuration)
+# and it is the one a maintainer wants when the work is the C++ self-test suite — the
+# suite is `#if DEBUG`, so a Release build cannot run it at all. Every harness and tool
+# here names `-configuration` explicitly, so none of them depends on this default.
+schemes:
+  "Notepad++":
+    build:
+      targets:
+        NotepadPlusPlus: all
+    run:
+      config: Release
+    test:
+      config: Release
+    profile:
+      config: Release
+    archive:
+      config: Release

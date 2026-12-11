@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>Notepad++</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.notepadpp.macos</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Notepad++</string>
+	<key>CFBundleDisplayName</key>
+	<string>Notepad++</string>
+	<!-- Phase 18: the original app icon (npp.ico -> AppIcon.icns,
+	     tools/convert_app_icon.py). -->
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<!-- Phase 81 — the version block, and the reference's ONE version in its
+	     macOS notations (resource.h:20-30, mirrored by NppCore.h).
+
+	     Windows keeps one version in one place: notepad++.exe's VERSIONINFO
+	     resource, which Explorer, the About dialog, the installer's file list and
+	     the plugin index all read. The port has the same single source
+	     (NppCore::version() = VERSION_DIGITALVALUE 8, 9, 9, 1) and spells it out
+	     here as the two fields a bundle has:
+
+	       CFBundleShortVersionString = 8.9.9    ← VERSION_PRODUCT_VALUE's first
+	                                               three fields, the form this key
+	                                               requires (up to three integers)
+	       CFBundleVersion            = 8.9.9.1  ← VERSION_PRODUCT_VALUE verbatim,
+	                                               the field the reference's own
+	                                               packages are named after
+	                                               (npp.8.9.9.1.Installer.x64.exe)
+
+	     The number the *application* reports to plugins and to NPPM_GETNPPVERSION
+	     is the internal notation of the same version — "8.991" (resource.h:25,
+	     NppAppDefaults.h) — and `qa/phase81/pkg.py` fails the package unless the
+	     bundle, the Debug Info dialog's first line and the artifact file name all
+	     come from that one struct. Before this phase the bundle said 1.0 while the
+	     app reported 8.991, which is the disagreement a user finds by looking at
+	     Finder. See docs/PACKAGING.md, "One version, in the reference's
+	     four notations". -->
+	<key>CFBundleShortVersionString</key>
+	<string>8.9.9</string>
+	<key>CFBundleVersion</key>
+	<string>8.9.9.1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Notepad++ for macOS — port of the Notepad++ Windows application.</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.developer-tools</string>
+	<!-- Phase 68 — the document types (open-with / Finder integration).
+
+	     The extension groups are defExtArray (regExtDlg.cpp:32-69), the table the
+	     reference's File Association page registers into HKCR; the port's copy is
+	     kRegExtGroups (Sources/App/NppPreferenceDialog.mm), and the p68: suite block
+	     fails the launch if this list and that table ever drift apart. The dots are
+	     dropped because CFBundleTypeExtensions wants bare extensions (HKCR keys want
+	     them present) — everything else is the same list, in the same order, under
+	     the same group names.
+
+	     Windows needs no such key: its installer registers the context-menu handler
+	     and the File Association page writes shell\open\command per type, so
+	     double-clicking a file reaches notepad++.exe through the registry. Launch
+	     Services reads this key instead, and LSHandlerRank=Alternate is what keeps
+	     the port honest about its standing — Notepad++ offers itself as an editor for
+	     these types (it appears in "Open With" and accepts the open) without claiming
+	     to be their owner or becoming anybody's default. See
+	     docs/PLATFORM_MAPPING.md, "File associations".
+
+	     76 extensions is defExtArray's own total (2+2+15+5+27+11+5+7+2+0), and the
+	     p70: suite check asserts that number per group, so the table cannot be cut
+	     short again without failing the launch.
+
+	     The last two entries are macOS-side additions with no HKCR counterpart:
+	     .npp, the session format this app's own session writer produces, and the
+	     generic content types, which cover the extensionless text a developer
+	     actually keeps (README, Makefile, LICENSE, dotfiles). -->
+	<!-- Phase 70 — the Services verb.
+
+	     What the reference puts in the Finder is a shell extension:
+
+	       HKCR\*\shell\ANotepad++64          = "Notepad++ Context menu"
+	       HKCR\*\shell\ANotepad++64          ExplorerCommandHandler = {B298D29A-...}
+	       HKCR\CLSID\{B298D29A-...}\InProcServer32 = <INSTDIR>\contextMenu\NppShell.dll
+	       + the Win11 sparse package (Add-AppxPackage NppShell.msix)
+
+	     (installer/nppSetup.nsi:367-411, installer/msi/nppInstall.wxs:84-113). Its
+	     verb is "Edit with Notepad++" and its command line is
+	     `"<INSTDIR>\notepad++.exe" "%1"`, offered for every item type
+	     (desktop5:ItemType Type="*"). The extension's source is not in this
+	     repository — it was deleted in 2bcc32cb9 (2023-03-25) and the installer ships
+	     prebuilt binaries — so the installer's registry writes are the live spec.
+
+	     macOS has no in-process shell extension a normal app can install, and a
+	     Finder Sync app extension needs its own target, bundle id and signed
+	     container, which a build tree is not. A Service is the OS-sanctioned way to
+	     put a verb of your own into the Finder's menu (Services is a submenu of the
+	     very context menu the reference's CLSID extends), so the verb is a Service:
+	     the reference's title verbatim, the reference's scope (public.item is "*"),
+	     and the reference's effect — the selected paths go to Notepad++, in the
+	     instance that is already up, through the same command-line rules.
+
+	     NSUpdateDynamicServices() at boot is what makes the verb live for an app that
+	     was never "installed" (a build tree); on a real install Launch Services
+	     harvests this key itself. -->
+	<key>NSServices</key>
+	<array>
+	<dict>
+		<key>NSMenuItem</key>
+		<dict>
+			<key>default</key>
+			<string>Edit with Notepad++</string>
+		</dict>
+		<key>NSMessage</key>
+		<string>editWithNotepadPlusPlus</string>
+		<key>NSPortName</key>
+		<string>NotepadPlusPlus</string>
+		<key>NSSendFileTypes</key>
+		<array>
+			<string>public.item</string>
+		</array>
+		<key>NSSendTypes</key>
+		<array>
+			<string>public.file-url</string>
+		</array>
+	</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>Notepad</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>txt</string>
+			<string>log</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>ms ini/inf</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>ini</string>
+			<string>inf</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>c, c++, objc</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>h</string>
+			<string>hh</string>
+			<string>hpp</string>
+			<string>hxx</string>
+			<string>c</string>
+			<string>cpp</string>
+			<string>cxx</string>
+			<string>cc</string>
+			<string>m</string>
+			<string>mm</string>
+			<string>vcxproj</string>
+			<string>vcproj</string>
+			<string>props</string>
+			<string>vsprops</string>
+			<string>manifest</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>java, c#, pascal</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>java</string>
+			<string>cs</string>
+			<string>pas</string>
+			<string>pp</string>
+			<string>inc</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>web script</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>html</string>
+			<string>htm</string>
+			<string>shtml</string>
+			<string>shtm</string>
+			<string>hta</string>
+			<string>asp</string>
+			<string>aspx</string>
+			<string>css</string>
+			<string>js</string>
+			<string>json</string>
+			<string>mjs</string>
+			<string>jsm</string>
+			<string>jsp</string>
+			<string>php</string>
+			<string>php3</string>
+			<string>php4</string>
+			<string>php5</string>
+			<string>phps</string>
+			<string>phpt</string>
+			<string>phtml</string>
+			<string>xml</string>
+			<string>xhtml</string>
+			<string>xht</string>
+			<string>xul</string>
+			<string>kml</string>
+			<string>xaml</string>
+			<string>xsml</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>public script</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>sh</string>
+			<string>bsh</string>
+			<string>bash</string>
+			<string>bat</string>
+			<string>cmd</string>
+			<string>nsi</string>
+			<string>nsh</string>
+			<string>lua</string>
+			<string>pl</string>
+			<string>pm</string>
+			<string>py</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>property script</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>rc</string>
+			<string>as</string>
+			<string>mx</string>
+			<string>vb</string>
+			<string>vbs</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>fortran, TeX, SQL</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>f</string>
+			<string>for</string>
+			<string>f90</string>
+			<string>f95</string>
+			<string>f2k</string>
+			<string>tex</string>
+			<string>sql</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>misc</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>nfo</string>
+			<string>mak</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>Notepad++ session</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Owner</string>
+		<key>CFBundleTypeExtensions</key>
+		<array>
+			<string>npp</string>
+		</array>
+	</dict>
+	<dict>
+		<key>CFBundleTypeName</key>
+		<string>Plain text</string>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>LSHandlerRank</key>
+		<string>Alternate</string>
+		<key>LSItemContentTypes</key>
+		<array>
+			<string>public.plain-text</string>
+			<string>public.source-code</string>
+			<string>public.shell-script</string>
+		</array>
+	</dict>
+	</array>
+</dict>
+</plist>

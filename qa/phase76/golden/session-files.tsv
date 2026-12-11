@@ -1,0 +1,20 @@
+# Phase 76 golden: the session model, one row per <File>, in document order.
+# Derived by parsing the fixtures with Python's own XML reader — never by the
+# port. Defaults and filters are the reference's, cited per column.
+# getBoolAttribute (Parameters.cpp:719-729) accepts ONLY "yes"/"no"; the
+# Mark/Fold loops drop any line <= -1 (Parameters.cpp:3636-3652);
+# backupFilePath becomes {userPath}/backup/<basename> (the port's documented
+# equivalent of PathCanonicalize + confinement: Parameters.cpp:3575-3617 and
+# port Parameters.cpp:6716-6728). {userPath} is substituted by the p76 block.
+# Columns: fixture, view (0=main 1=sub), index, filename, lang, encoding,
+#          position attributes, map attributes, boolean attributes,
+#          tabColourId, backupFilePath, tsLow, tsHigh, marks, folds.
+fixture	view	index	filename	lang	encoding	firstVisibleLine	xOffset	scrollWidth	startPos	endPos	selMode	offset	wrapCount	mapFirstVisibleDisplayLine	mapFirstVisibleDocLine	mapLastVisibleDocLine	mapNbLine	mapHigherPos	mapWidth	mapHeight	mapWrapIndentMode	mapKByteInDoc	userReadOnly	tabPinned	RTL	untitleTabRenamed	mapIsWrap	tabColourId	backupFilePath	tsLow	tsHigh	marks	folds
+rich	0	0	/tmp/p76 session/日本語 & <a "b">.php	PHP	950	12	40	1024	100	250	2	3	4	5	6	40	120	999	160	300	1	42	true	true	true	false	true	2		3141592653	2718281828	3,7,42	5,9
+rich	0	1	/tmp/p76 session/minimal.txt		-1	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	false	false	-1		0	0		
+rich	0	2	new 3		-1	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	true	false	-1		0	0		
+rich	1	0	/tmp/p76 session/sub.py	Python	1252	1	2	640	7	11	0	0	0	0	0	10	10	0	100	200	0	512	false	false	false	false	false	-1		1	0	1	
+minimal	0	0	/tmp/p76 session/bare.txt		-1	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	false	false	-1		0	0		
+minimal	0	1	/tmp/p76 session/bools.txt	SQL	65001	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	false	false	0		0	0	4	
+backup	0	0	/tmp/p76 session/kept.txt		-1	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	false	false	-1	{userPath}/backup/kept.txt.bak	0	0		
+backup	0	1	/tmp/p76 session/nobackup.txt		-1	0	0	1	0	0	0	0	0	-1	-1	-1	-1	-1	-1	-1	-1	512	false	false	false	false	false	-1		0	0		

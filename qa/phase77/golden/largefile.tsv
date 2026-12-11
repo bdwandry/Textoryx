@@ -1,0 +1,72 @@
+# Phase 77 golden: the large-file subsystem, derived from the reference's source.
+# Every row is computed from an expression in PowerEditor/src — the comparison operator,
+# the threshold arithmetic and the allow* formula are READ out of the reference by
+# qa/phase77/largefile.py, never typed. `largefile.py contract` proves the port's source
+# still carries the same expressions; this table is what the app block runs the port on.
+#
+# kind=threshold  fileSizeMB -> _largeFileSizeDefInByte (Parameters.cpp, largeFileRestriction).
+#                 The values are the Performance page's own range: getRangeDefaultAttribute
+#                 accepts 1..4096 MB, so 1 and 4096 are its ends and 2048 is the largest
+#                 value that must NOT overflow the multiplication. Checked at runtime.
+# kind=detect     isLargeFile = isEnabled && fileSize >= threshold (Buffer.cpp, loadFile).
+#                 The operator in this file is the reference's, read at generation time.
+#                 Checked at runtime, on real files, through Buffer::isLargeFile(): every
+#                 size below is a file the app block really writes, which is why the
+#                 off-restriction row uses 16MB and not the 2GB it is really about.
+# kind=allow      the four feature predicates (Buffer.cpp, allow*). All 8 combinations of
+#                 (isLargeFile, allow*, isEnabled), because the reference's expression is
+#                 an OR of two guards and only the full table shows which guard answers.
+# kind=allocover  the 2GB branch (Buffer.cpp, loadFileData): fileSize + min(1MiB, size/6)
+#                 > INT_MAX. Checked by the contract only, never at runtime: a file past
+#                 that boundary needs 2GB+ of live memory, and a QA run must not ask a
+#                 person's machine for that.
+# Columns: kind, key, input, input2, input3, expected.
+threshold	fileSizeMB=1	1			1048576
+threshold	fileSizeMB=20	20			20971520
+threshold	fileSizeMB=200	200			209715200
+threshold	fileSizeMB=1024	1024			1073741824
+threshold	fileSizeMB=2048	2048			2147483648
+threshold	fileSizeMB=4096	4096			4294967296
+detect	one byte under the threshold	yes	1048575	1048576	no
+detect	exactly at the threshold	yes	1048576	1048576	yes
+detect	one byte over the threshold	yes	1048577	1048576	yes
+detect	16MB but the restriction is off	no	16777216	1048576	no
+detect	empty file	yes	0	1048576	no
+allow	allowBraceMach	no	no	no	yes
+allow	allowBraceMach	no	no	yes	yes
+allow	allowBraceMach	no	yes	no	yes
+allow	allowBraceMach	no	yes	yes	yes
+allow	allowBraceMach	yes	no	no	yes
+allow	allowBraceMach	yes	no	yes	no
+allow	allowBraceMach	yes	yes	no	yes
+allow	allowBraceMach	yes	yes	yes	yes
+allow	allowAutoCompletion	no	no	no	yes
+allow	allowAutoCompletion	no	no	yes	yes
+allow	allowAutoCompletion	no	yes	no	yes
+allow	allowAutoCompletion	no	yes	yes	yes
+allow	allowAutoCompletion	yes	no	no	yes
+allow	allowAutoCompletion	yes	no	yes	no
+allow	allowAutoCompletion	yes	yes	no	yes
+allow	allowAutoCompletion	yes	yes	yes	yes
+allow	allowSmartHilite	no	no	no	yes
+allow	allowSmartHilite	no	no	yes	yes
+allow	allowSmartHilite	no	yes	no	yes
+allow	allowSmartHilite	no	yes	yes	yes
+allow	allowSmartHilite	yes	no	no	yes
+allow	allowSmartHilite	yes	no	yes	no
+allow	allowSmartHilite	yes	yes	no	yes
+allow	allowSmartHilite	yes	yes	yes	yes
+allow	allowClickableLink	no	no	no	yes
+allow	allowClickableLink	no	no	yes	yes
+allow	allowClickableLink	no	yes	no	yes
+allow	allowClickableLink	no	yes	yes	yes
+allow	allowClickableLink	yes	no	no	yes
+allow	allowClickableLink	yes	no	yes	no
+allow	allowClickableLink	yes	yes	no	yes
+allow	allowClickableLink	yes	yes	yes	yes
+allocover	fileSize=0	0	0		no
+allocover	fileSize=1048576	1048576	1223338		no
+allocover	fileSize=2146435071	2146435071	2147483647		no
+allocover	fileSize=2147483647	2147483647	2148532223		yes
+allocover	fileSize=2147483648	2147483648	2148532224		yes
+allocover	fileSize=2148532224	2148532224	2149580800		yes

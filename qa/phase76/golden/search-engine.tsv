@@ -1,0 +1,30 @@
+# Phase 76 golden: what the engine reports for golden/search-doc.txt.
+# Positions are UTF-8 byte offsets (what Scintilla counts). The expected
+# hits come from Python's own str.find / re over the same bytes, with the
+# flags the reference maps (FindReplaceDlg.h:141) and the direction/wrap
+# rules of processFindNext (FindReplaceDlg.cpp:3028-3160): a downward
+# search looks from the caret to the end first, then from the beginning
+# (that is `wrapped`), and an upward one the other way round.
+# Whole-word fixtures stay in the ASCII word set, where Python's \b and
+# Scintilla's IsWordChar agree.
+# Columns: id, start, end, wrapped (true/false), then the spec for context.
+#          spec: needle, matchCase, wholeWord, regex, direction, wrap, from.
+id	start	end	wrapped	needle	matchCase	wholeWord	regex	direction	wrap	from
+plain-down	6	10	false	beta	1	0	0	down	1	0
+plain-down-mid	6	10	false	beta	1	0	0	down	1	5
+plain-case	6	10	false	beta	0	0	0	down	1	0
+plain-nowrap-end	-1	-1	false	Alpha	1	0	0	down	0	40
+plain-wrap-end	0	5	true	Alpha	1	0	0	down	1	40
+plain-up	33	36	false	fox	1	0	0	up	1	60
+plain-up-nowrap	-1	-1	false	fox	1	0	0	up	0	20
+plain-up-wrap	33	36	true	fox	1	0	0	up	1	20
+word-beta	6	10	false	beta	1	1	0	down	1	0
+word-alpha	0	5	false	alpha	0	1	0	down	1	0
+word-dup-last	166	169	false	dup	1	1	0	down	1	150
+absent	-1	-1	false	zebra	1	0	0	down	1	0
+regex-class	6	10	false	[bn]eta	1	0	1	down	1	0
+regex-alt	67	71	false	BETA|Beta	1	0	1	down	1	30
+regex-word	6	10	false	\bbeta\b	1	0	1	down	1	5
+regex-digits	91	94	false	\d+	1	0	1	down	1	0
+regex-line	86	120	false	.+42	1	0	1	down	1	0
+tab	124	129	false	\there	1	0	0	down	1	0

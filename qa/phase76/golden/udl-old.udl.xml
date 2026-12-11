@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NotepadPlus>
+    <UserLang name="P76 Legacy" ext="p76old">
+        <Settings>
+            <Global caseIgnored="no" foldCompact="no" />
+            <Prefix words1="yes" words2="no" words3="yes" words4="no" words5="yes" />
+        </Settings>
+        <KeywordLists>
+            <Keywords name="Delimiters">0([{,}</Keywords>
+            <Keywords name="Comment">0# 1 2 0((EOL))</Keywords>
+            <Keywords name="Words1">alpha beta</Keywords>
+            <Keywords name="Words2">gamma</Keywords>
+            <Keywords name="Operators">+ -</Keywords>
+            <Keywords name="Folder+">BEGIN</Keywords>
+            <Keywords name="Folder-">END</Keywords>
+        </KeywordLists>
+        <Styles>
+            <WordsStyle name="DEFAULT" fgColor="000000" bgColor="FFFFFF" fontStyle="0" />
+        </Styles>
+    </UserLang>
+</NotepadPlus>

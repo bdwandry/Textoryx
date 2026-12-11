@@ -1,0 +1,59 @@
+# Phase 76 golden: the effective GlobalMappers tables.
+# Extracted from the reference's own constructor (UserDefineDialog.h:60-243):
+# keywordNameMapper uses operator[] (newest name wins), keywordIdMapper uses
+# insert() (every alias survives, first wins on a repeated name).
+# Columns: kind (keyword|style), id, the id->name the reference ends up with,
+#          every name that maps to that id (source order).
+kind	id	name	aliases
+keyword	0	Comments	Comments
+keyword	1	Numbers, prefix1	Numbers, prefix1
+keyword	2	Numbers, prefix2	Numbers, prefixes;Numbers, prefix2
+keyword	3	Numbers, extras1	Numbers, extras1
+keyword	4	Numbers, extras2	Numbers, extras with prefixes;Numbers, extras2
+keyword	5	Numbers, suffix1	Numbers, suffix1
+keyword	6	Numbers, suffix2	Numbers, suffixes;Numbers, suffix2
+keyword	7	Numbers, range	Numbers, additional;Numbers, range
+keyword	8	Operators1	Operators;Operators1
+keyword	9	Operators2	Operators2
+keyword	10	Folders in code1, open	Folder+;Folders in code1, open
+keyword	11	Folders in code1, middle	Folders in code1, middle
+keyword	12	Folders in code1, close	Folder-;Folders in code1, close
+keyword	13	Folders in code2, open	Folders in code2, open
+keyword	14	Folders in code2, middle	Folders in code2, middle
+keyword	15	Folders in code2, close	Folders in code2, close
+keyword	16	Folders in comment, open	Folders in comment, open
+keyword	17	Folders in comment, middle	Folders in comment, middle
+keyword	18	Folders in comment, close	Folders in comment, close
+keyword	19	Keywords1	Words1;Keywords1
+keyword	20	Keywords2	Words2;Keywords2
+keyword	21	Keywords3	Words3;Keywords3
+keyword	22	Keywords4	Words4;Keywords4
+keyword	23	Keywords5	Keywords5
+keyword	24	Keywords6	Keywords6
+keyword	25	Keywords7	Keywords7
+keyword	26	Keywords8	Keywords8
+keyword	27	Delimiters	Delimiters
+style	0	DEFAULT	DEFAULT
+style	1	COMMENTS	COMMENT;COMMENTS
+style	2	LINE COMMENTS	COMMENT LINE;LINE COMMENTS
+style	3	NUMBERS	NUMBER;NUMBERS
+style	4	KEYWORDS1	KEYWORD1;KEYWORDS1
+style	5	KEYWORDS2	KEYWORD2;KEYWORDS2
+style	6	KEYWORDS3	KEYWORD3;KEYWORDS3
+style	7	KEYWORDS4	KEYWORD4;KEYWORDS4
+style	8	KEYWORDS5	KEYWORDS5
+style	9	KEYWORDS6	KEYWORDS6
+style	10	KEYWORDS7	KEYWORDS7
+style	11	KEYWORDS8	KEYWORDS8
+style	12	OPERATORS	OPERATOR;OPERATORS
+style	13	FOLDER IN CODE1	FOLDEROPEN;FOLDERCLOSE;FOLDER IN CODE1
+style	14	FOLDER IN CODE2	FOLDER IN CODE2
+style	15	FOLDER IN COMMENT	FOLDER IN COMMENT
+style	16	DELIMITERS1	DELIMINER1;DELIMITERS1
+style	17	DELIMITERS2	DELIMINER2;DELIMITERS2
+style	18	DELIMITERS3	DELIMINER3;DELIMITERS3
+style	19	DELIMITERS4	DELIMITERS4
+style	20	DELIMITERS5	DELIMITERS5
+style	21	DELIMITERS6	DELIMITERS6
+style	22	DELIMITERS7	DELIMITERS7
+style	23	DELIMITERS8	DELIMITERS8

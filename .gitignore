@@ -1,0 +1,134 @@
+# .gitignore — what a clone does not need
+#
+# The rule this file keeps: a clone contains the things that are *inputs* — the
+# sources, the vendored engines, the resources the build reads, the harnesses, the
+# documents, the golden tables the gates compare against, and the archived reference
+# captures those gates measure — and nothing else. Everything here is either written
+# by a build, written by a harness run, or written by macOS, and `docs/BUILD.md` and
+# each `qa/phaseNN/README.md` say how to make it again.
+#
+# Two consequences worth knowing before you clone and build:
+#
+#   * a clone opens in Xcode and builds. `NotepadPlusPlus.xcodeproj` is tracked, so
+#     the flow is: open the project, pick the `Notepad++` scheme, press Build (or ⌘R
+#     to run). Nothing has to be generated first. What does not change is that
+#     `project.yml` is the source of truth: its per-target `sources` globs are what
+#     pick up a new file, so adding or deleting a source means running
+#     `xcodegen generate` and committing the regenerated project in the same change.
+#     A project file that has not been regenerated quietly leaves your new file out
+#     of the build, and it is the one tracked file here that is not hand-edited.
+#   * the evidence directories are records of runs, so a fresh clone has none until
+#     you do the runs. `qa/phase82 evidence` and `qa/phase83 evidence` will say so
+#     rather than pass, and that is the correct verdict, not a broken repository.
+
+# ---------------------------------------------------------------------------
+# the build: xcodebuild + tools/package.py
+#
+# `build/` is where `tools/package.py` and every QA harness put their derived data
+# (`-derivedDataPath build/DerivedData`), and it holds the Release products the
+# artifacts are made from: 1.8 GB and 12,000 files on the machine that built it,
+# none of which is a source. `docs/BUILD.md` is the recipe.
+# ---------------------------------------------------------------------------
+build/
+DerivedData/
+*.o
+*.a
+*.dylib
+*.app/
+*.app.dSYM/
+*.dSYM/
+*.dmg
+*.zip
+
+# ---------------------------------------------------------------------------
+# Xcode's per-user state, inside the tracked project
+#
+# The project file itself ships (see the note above); this is the part Xcode rewrites
+# for whoever has it open last — breakpoints, window layout, the last-run scheme, the
+# derived-data location. Tracking it turns every build into a merge conflict.
+# ---------------------------------------------------------------------------
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.perspectivev3
+*.xccheckout
+
+# ---------------------------------------------------------------------------
+# the two helper binaries that rebuild themselves
+#
+# qa/phase75/run.sh and tools/nppshot.py compile these on demand, so tracking them
+# only puts a Mach-O in git that no diff can read. `tools/nppax` is deliberately NOT
+# listed: no harness builds it, and qa/phase79's accessibility gate reads it, so it
+# stays tracked. Rebuild it by hand with the same flags the others use:
+#   clang -fobjc-arc -framework AppKit -framework ApplicationServices tools/nppax.m -o tools/nppax
+# ---------------------------------------------------------------------------
+tools/cgwinlist
+tools/nppocr
+
+# ---------------------------------------------------------------------------
+# harness run artifacts
+#
+# Logs are the record that a gate ran — `qa/phase83/run.sh` writes one per step and
+# its `evidence` step proves they are non-empty — but they are a record of *this*
+# machine on *this* minute, and the next run rewrites them.
+# ---------------------------------------------------------------------------
+qa/**/logs/
+*.log
+qa/phase82/current/
+*.new
+*.tmp
+*.orig
+*.rej
+*.bak
+
+# ---------------------------------------------------------------------------
+# screenshots
+#
+# ~150 MB of the working tree is per-phase captures: each phase photographed its own
+# state, wrote it down in its README, and nothing reads the PNG again. The exception
+# is the archive of *reference* captures that qa/phase82/shots.py measures and
+# qa/phase75 compares against — those 22 files are inputs, and `docs/REGRESSION.md`
+# is not reproducible without them. The keep-list below is that archive, and it is
+# the set named in `qa/phase82/evidence/index.tsv`; if a later phase archives a new
+# reference capture, it gets a line here, and `shots.py catalogue` failing on an
+# orphaned capture is what keeps the two lists honest.
+# ---------------------------------------------------------------------------
+qa/**/*.png
+qa/**/*.jpg
+!qa/phase54/*.png
+!qa/phase55/*.png
+!qa/phase55/ref/*.png
+!qa/phase56/*.png
+!qa/phase56/ref/*.png
+!qa/phase60/*.png
+!qa/interlude-light-menu/*.png
+!qa/phase75/ref/*.png
+!qa/phase75/port/*.png
+
+# The accepted evidence set of Phase 82 — the 21 side-by-side composites and the one
+# pair photographed from the live reference and the shipping build in the same minute.
+# It stays tracked because the second half cannot be re-photographed anywhere else:
+# it needs the Windows reference running on this machine.
+!qa/phase82/evidence/
+!qa/phase82/evidence/**
+
+# ---------------------------------------------------------------------------
+# Python and editor noise
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------------------------------------------------------------------------
+# macOS
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes

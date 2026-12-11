@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NotepadPlus>
+    <Session activeView="1">
+        <mainView activeIndex="0">
+            <File filename="/tmp/p76 session/bare.txt" />
+            <File lang="SQL" encoding="65001" userReadOnly="true" filename="/tmp/p76 session/bools.txt" tabColourId="0" RTL="1" tabPinned="YES">
+                <Mark line="-1" />
+                <Mark line="4" />
+                <Fold line="-5" />
+            </File>
+        </mainView>
+        <subView activeIndex="0" />
+        <FileBrowser latestSelectedItem="/tmp/p76 session/sub.py">
+            <root foldername="/tmp/p76 session/">
+                <expanded path="/tmp/p76 session/subdir" />
+                <expanded path="/tmp/p76 session/subdir/deep" />
+            </root>
+            <root foldername="/tmp/p76 other/" />
+        </FileBrowser>
+    </Session>
+</NotepadPlus>

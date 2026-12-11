@@ -1,0 +1,59 @@
+# golden/tree.tsv — the port's drawn chrome as an AXUIElement client reads it
+# (tools/nppax, from outside the process). Regenerate with
+#   NPP_QA_P79_BLESS=1 python3 qa/phase79/checklist.py tree
+# surface	depth	role	subrole	name	name-attribute	verbs	enabled
+menubar	2	AXMenuBarItem	-	File	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Edit	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Search	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	View	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Encoding	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Language	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Settings	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Tools	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Macro	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Run	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Plugins	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	Window	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	?	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	＋	AXTitle	AXPress	true
+menubar	2	AXMenuBarItem	-	▼	AXTitle	AXShowMenu,AXPress	true
+menubar	2	AXMenuBarItem	-	✕	AXTitle	AXPress	true
+toolbar	2	AXButton	-	New	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Open...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Save	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Save All	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Close	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Close All	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Print...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Cut	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Copy	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Paste	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Undo	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Redo	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Find...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Replace...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Zoom In (Ctrl+Mouse Wheel Up)	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Zoom Out (Ctrl+Mouse Wheel Down)	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Synchronize Vertical Scrolling	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Synchronize Horizontal Scrolling	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Word wrap	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Show All Characters	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Show Indent Guide	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Define your language...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Document Map	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Document List	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Function List	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Folder as Workspace	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Monitoring (tail -f)	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Start Recording	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Stop Recording	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Playback	AXTitle	AXPress	false
+toolbar	2	AXButton	-	Run a Macro Multiple Times...	AXTitle	AXPress	true
+toolbar	2	AXButton	-	Save Current Recorded Macro...	AXTitle	AXPress	false
+tabbar	3	AXRadioButton	AXTabButton	new 1	AXTitle	AXPress	true
+statusbar	2	AXStaticText	-	Normal text file	AXValue	-	true
+statusbar	2	AXStaticText	-	length: 0    lines: 1	AXValue	-	true
+statusbar	2	AXStaticText	-	Ln: 1    Col: 1    Pos: 1	AXValue	-	true
+statusbar	2	AXStaticText	-	Unix (LF)	AXValue	-	true
+statusbar	2	AXStaticText	-	UTF-8	AXValue	-	true
+statusbar	2	AXStaticText	-	INS	AXValue	-	true

@@ -1,0 +1,23 @@
+# pairs.tsv — written by qa/phase82/shots.py on 2026-12-10. The three measurements of every pair in qa/phase82/shots.py's catalogue: device px of each half, each half's client-area top in points, and the words each half shows. Re-measured from the images on disk, so a replaced or cropped capture fails the gate.
+id	phase	comparable	ref_w	ref_h	port_w	port_h	client_ref	client_port	words_ref	words_port	words_common	noise_ref	noise_port	words_only_ref	words_only_port	list_rows_ref	list_rows_port
+main	75	no	1720	1006	2000	1344	29	25	34	29	25	-	-	administrator;bun;c;cal;cr;f;la;p;windows	col;ln;run;unix	-	-
+editing1	54	yes	1740	820	1740	770	29	23	100	98	98	-	-	i;vi	-	-	-
+editing2	54	yes	1740	820	1740	770	29	23	72	68	66	-	-	characters;clickyselection;ctri;non;printing;vi	click;ctrl	-	-
+pref-light	55	yes	1740	820	1740	770	29	23	67	66	65	cyani	cyan	o	-	-	-
+pref-dark	55	yes	1740	820	1740	770	-	-	66	66	64	ired	red	o	cyan	-	-
+pref-light-restore	55	yes	1740	820	1740	770	29	23	68	66	66	made	-	o	-	-	-
+page-dir	56	yes	1740	820	1740	770	30	23	58	57	56	perrormance	performance	o	-	-	-
+page-history	56	yes	1740	820	1740	770	30	23	65	64	63	pertormance	performance	10	-	-	-
+page-assoc	56	yes	1740	820	1740	770	30	23	60	59	58	lava	java	extensions	-	0	14
+page-lang	56	yes	1740	820	1740	770	30	23	55	54	53	pertormance;sanquage	performance	-	-	13	13
+page-indent	56	yes	1740	820	1740	770	30	23	70	67	65	defaulti;pertormance	performance	a;ll;o	4	-	-
+page-hilite	56	yes	1740	820	1740	770	30	23	68	68	66	-	-	phplasp;y	asp;php	-	-
+run-dlg	60	yes	1206	316	1206	304	29	23	6	10	6	-	-	-	command;npp;phase60;saved	-	-
+run-dlg-1x	60	no	603	158	1206	304	15	23	6	10	6	-	-	-	command;npp;phase60;saved	-	-
+run-menu	60	no	720	260	582	266	87	2	3	23	1	-	-	plugins;window	alt;count;f1;f3;f5;f6;file;get;help;in;instance;new;open;path;php;search;selected;shortcuts;validate;wikipedia;word;xml	-	-
+run-var	60	no	603	158	1846	744	15	-	10	42	9	-	-	bun	a;active;car;caret;column;directory;exe;ext;extension;file;i;line;linestr;name;notepad;npp;number;of;open;or;part;pathfull;pid;ports;s;selected;text;textedit;u;under;with;without;word	-	-
+run-err	60	no	300	182	520	724	-	-	18	21	17	-	-	abcmd	no;npp;phase60;such	-	-
+run-err-empty	60	no	300	182	520	724	-	-	18	21	14	-	-	11;bad;commanda;format	31;failure;general;no;npp;phase60;such	-	-
+idle-band	interlude	no	1728	440	2000	480	29	32	20	15	13	-	-	2;a;administrator;bun;e;ta;tgols	run;tools	-	-
+file-menu	interlude	no	1728	1400	2000	1120	-	-	100	54	50	epcoding;saye	encoding;eolder	0;03;2;20;2026;23;3;4;7;8;administrator;at;bun;c;caprogram;change;closed;col;cr;ctrito;empty;f4;files;ictri;ins;kb;kind;lf;list;log;macos;main;markdown;o00;odified;plus;pm;pos;program;py;recent;restore;size;t;txt;utf;windows;wy	o;run	-	-
+tab-band	interlude	no	656	220	800	600	54	-	0	36	0	-	-	-	a;all;alt;as;bin;close;containing;copy;ctri;ctrl;default;disk;documents;folder;from;in;load;move;multiple;n;new;o;okens;open;r;recycle;reload;rename;s;save;session;shift;to;viewer;w;workspace	-	-

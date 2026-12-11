@@ -1,0 +1,718 @@
+menu	positions	kind	path	label	id	value	mnemonic	verdict	note
+0	0	popup	File	File			0	parity	
+0	0.0	item	File/New	New	IDM_FILE_NEW	41001	0	parity	
+0	0.1	item	File/Open...	Open...	IDM_FILE_OPEN	41002	0	parity	
+0	0.2	popup	File/Open Containing Folder	Open Containing Folder			16	parity	
+0	0.2.0	item	File/Open Containing Folder/Explorer	Explorer	IDM_FILE_OPEN_FOLDER	41019	-1	parity	
+0	0.2.1	item	File/Open Containing Folder/cmd	cmd	IDM_FILE_OPEN_CMD	41020	-1	parity	
+0	0.2.2	item	File/Open Containing Folder/PowerShell	PowerShell	IDM_FILE_OPEN_POWERSHELL	41027	-1	parity	
+0	0.2.3	sep	File/Open Containing Folder				-1	structural	
+0	0.2.4	item	File/Open Containing Folder/Folder as Workspace	Folder as Workspace	IDM_FILE_CONTAININGFOLDERASWORKSPACE	41025	-1	parity	
+0	0.3	item	File/Open in Default Viewer	Open in Default Viewer	IDM_FILE_OPEN_DEFAULT_VIEWER	41023	8	parity	
+0	0.4	item	File/Open Folder as Workspace...	Open Folder as Workspace...	IDM_FILE_OPENFOLDERASWORKSPACE	41022	15	parity	
+0	0.5	item	File/Reload from Disk	Reload from Disk	IDM_FILE_RELOAD	41014	2	parity	
+0	0.6	item	File/Save	Save	IDM_FILE_SAVE	41006	0	parity	
+0	0.7	item	File/Save As...	Save As...	IDM_FILE_SAVEAS	41008	5	parity	
+0	0.8	item	File/Save a Copy As...	Save a Copy As...	IDM_FILE_SAVECOPYAS	41015	10	parity	
+0	0.9	item	File/Save All	Save All	IDM_FILE_SAVEALL	41007	2	parity	
+0	0.10	item	File/Rename...	Rename...	IDM_FILE_RENAME	41017	0	parity	
+0	0.11	item	File/Close	Close	IDM_FILE_CLOSE	41003	0	parity	
+0	0.12	item	File/Close All	Close All	IDM_FILE_CLOSEALL	41004	4	parity	
+0	0.13	popup	File/Close Multiple Documents	Close Multiple Documents			6	parity	
+0	0.13.0	item	File/Close Multiple Documents/Close All but Active Document	Close All but Active Document	IDM_FILE_CLOSEALL_BUT_CURRENT	41005	-1	parity	
+0	0.13.1	item	File/Close Multiple Documents/Close All but Pinned Documents	Close All but Pinned Documents	IDM_FILE_CLOSEALL_BUT_PINNED	41026	-1	parity	
+0	0.13.2	item	File/Close Multiple Documents/Close All to the Left	Close All to the Left	IDM_FILE_CLOSEALL_TOLEFT	41009	-1	parity	
+0	0.13.3	item	File/Close Multiple Documents/Close All to the Right	Close All to the Right	IDM_FILE_CLOSEALL_TORIGHT	41018	-1	parity	
+0	0.13.4	item	File/Close Multiple Documents/Close All Unchanged	Close All Unchanged	IDM_FILE_CLOSEALL_UNCHANGED	41024	-1	parity	
+0	0.14	item	File/Move to Recycle Bin	Move to Recycle Bin	IDM_FILE_DELETE	41016	16	parity	
+0	0.15	sep	File				-1	structural	
+0	0.16	item	File/Load Session...	Load Session...	IDM_FILE_LOADSESSION	41012	9	parity	
+0	0.17	item	File/Save Session...	Save Session...	IDM_FILE_SAVESESSION	41013	9	parity	
+0	0.18	sep	File				-1	structural	
+0	0.19	item	File/Print...	Print...	IDM_FILE_PRINT	41010	0	parity	
+0	0.20	item	File/Print Now	Print Now	IDM_FILE_PRINTNOW	1001	8	parity	
+0	0.21	sep	File				-1	structural	
+0	0.22	item	File/Exit	Exit	IDM_FILE_EXIT	41011	1	parity	
+1	1	popup	Edit	Edit			0	parity	
+1	1.0	item	Edit/Undo	Undo	IDM_EDIT_UNDO	42003	0	parity	
+1	1.1	item	Edit/Redo	Redo	IDM_EDIT_REDO	42004	0	parity	
+1	1.2	sep	Edit				-1	structural	
+1	1.3	item	Edit/Cut	Cut	IDM_EDIT_CUT	42001	2	parity	
+1	1.4	item	Edit/Copy	Copy	IDM_EDIT_COPY	42002	0	parity	
+1	1.5	item	Edit/Paste	Paste	IDM_EDIT_PASTE	42005	0	parity	
+1	1.6	item	Edit/Delete	Delete	IDM_EDIT_DELETE	42006	0	parity	
+1	1.7	item	Edit/Select All	Select All	IDM_EDIT_SELECTALL	42007	0	parity	
+1	1.8	item	Edit/Begin/End Select	Begin/End Select	IDM_EDIT_BEGINENDSELECT	42020	10	parity	
+1	1.9	item	Edit/Begin/End Select in Column Mode	Begin/End Select in Column Mode	IDM_EDIT_BEGINENDSELECT_COLUMNMODE	42089	-1	parity	
+1	1.10	sep	Edit				-1	structural	
+1	1.11	popup	Edit/Insert	Insert			-1	parity	
+1	1.11.0	item	Edit/Insert/Date Time (short)	Date Time (short)	IDM_EDIT_INSERT_DATETIME_SHORT	42084	-1	parity	
+1	1.11.1	item	Edit/Insert/Date Time (long)	Date Time (long)	IDM_EDIT_INSERT_DATETIME_LONG	42085	-1	parity	
+1	1.11.2	item	Edit/Insert/Date Time (customized)	Date Time (customized)	IDM_EDIT_INSERT_DATETIME_CUSTOMIZED	42086	-1	parity	
+1	1.12	popup	Edit/Copy to Clipboard	Copy to Clipboard			3	parity	
+1	1.12.0	item	Edit/Copy to Clipboard/Copy Current Full File path	Copy Current Full File path	IDM_EDIT_FULLPATHTOCLIP	42029	-1	parity	
+1	1.12.1	item	Edit/Copy to Clipboard/Copy Current Filename	Copy Current Filename	IDM_EDIT_FILENAMETOCLIP	42030	-1	parity	
+1	1.12.2	item	Edit/Copy to Clipboard/Copy Current Dir. Path	Copy Current Dir. Path	IDM_EDIT_CURRENTDIRTOCLIP	42031	-1	parity	
+1	1.12.3	sep	Edit/Copy to Clipboard				-1	structural	
+1	1.12.4	item	Edit/Copy to Clipboard/Copy All Filenames	Copy All Filenames	IDM_EDIT_COPY_ALL_NAMES	42087	-1	parity	
+1	1.12.5	item	Edit/Copy to Clipboard/Copy All File Paths	Copy All File Paths	IDM_EDIT_COPY_ALL_PATHS	42088	-1	parity	
+1	1.13	popup	Edit/Indent	Indent			0	parity	
+1	1.13.0	item	Edit/Indent/Increase Line Indent	Increase Line Indent	IDM_EDIT_INS_TAB	42008	-1	parity	
+1	1.13.1	item	Edit/Indent/Decrease Line Indent	Decrease Line Indent	IDM_EDIT_RMV_TAB	42009	-1	parity	
+1	1.14	popup	Edit/Convert Case to	Convert Case to			3	parity	
+1	1.14.0	item	Edit/Convert Case to/UPPERCASE	UPPERCASE	IDM_EDIT_UPPERCASE	42016	0	parity	
+1	1.14.1	item	Edit/Convert Case to/lowercase	lowercase	IDM_EDIT_LOWERCASE	42017	0	parity	
+1	1.14.2	item	Edit/Convert Case to/Proper Case	Proper Case	IDM_EDIT_PROPERCASE_FORCE	42067	0	parity	
+1	1.14.3	item	Edit/Convert Case to/Proper Case (blend)	Proper Case (blend)	IDM_EDIT_PROPERCASE_BLEND	42068	-1	parity	
+1	1.14.4	item	Edit/Convert Case to/Sentence case	Sentence case	IDM_EDIT_SENTENCECASE_FORCE	42069	0	parity	
+1	1.14.5	item	Edit/Convert Case to/Sentence case (blend)	Sentence case (blend)	IDM_EDIT_SENTENCECASE_BLEND	42070	-1	parity	
+1	1.14.6	item	Edit/Convert Case to/iNVERT cASE	iNVERT cASE	IDM_EDIT_INVERTCASE	42071	0	parity	
+1	1.14.7	item	Edit/Convert Case to/ranDOm CasE	ranDOm CasE	IDM_EDIT_RANDOMCASE	42072	0	parity	
+1	1.15	popup	Edit/Line Operations	Line Operations			0	parity	
+1	1.15.0	item	Edit/Line Operations/Duplicate Current Line	Duplicate Current Line	IDM_EDIT_DUP_LINE	42010	-1	parity	
+1	1.15.1	item	Edit/Line Operations/Remove Duplicate Lines	Remove Duplicate Lines	IDM_EDIT_REMOVE_ANY_DUP_LINES	42079	-1	parity	
+1	1.15.2	item	Edit/Line Operations/Remove Consecutive Duplicate Lines	Remove Consecutive Duplicate Lines	IDM_EDIT_REMOVE_CONSECUTIVE_DUP_LINES	42077	-1	parity	
+1	1.15.3	item	Edit/Line Operations/Split Lines	Split Lines	IDM_EDIT_SPLIT_LINES	42012	-1	parity	
+1	1.15.4	item	Edit/Line Operations/Join Lines	Join Lines	IDM_EDIT_JOIN_LINES	42013	-1	parity	
+1	1.15.5	item	Edit/Line Operations/Move Up Current Line	Move Up Current Line	IDM_EDIT_LINE_UP	42014	-1	parity	
+1	1.15.6	item	Edit/Line Operations/Move Down Current Line	Move Down Current Line	IDM_EDIT_LINE_DOWN	42015	-1	parity	
+1	1.15.7	item	Edit/Line Operations/Remove Empty Lines	Remove Empty Lines	IDM_EDIT_REMOVEEMPTYLINES	42055	-1	parity	
+1	1.15.8	item	Edit/Line Operations/Remove Empty Lines (Containing Blank characters)	Remove Empty Lines (Containing Blank characters)	IDM_EDIT_REMOVEEMPTYLINESWITHBLANK	42056	-1	parity	
+1	1.15.9	item	Edit/Line Operations/Insert Blank Line Above Current	Insert Blank Line Above Current	IDM_EDIT_BLANKLINEABOVECURRENT	42057	-1	parity	
+1	1.15.10	item	Edit/Line Operations/Insert Blank Line Below Current	Insert Blank Line Below Current	IDM_EDIT_BLANKLINEBELOWCURRENT	42058	-1	parity	
+1	1.15.11	item	Edit/Line Operations/Reverse Line Order	Reverse Line Order	IDM_EDIT_SORTLINES_REVERSE_ORDER	42083	-1	parity	
+1	1.15.12	item	Edit/Line Operations/Randomize Line Order	Randomize Line Order	IDM_EDIT_SORTLINES_RANDOMLY	42078	-1	parity	
+1	1.15.13	sep	Edit/Line Operations				-1	structural	
+1	1.15.14	item	Edit/Line Operations/Sort Lines Lexicographically Ascending	Sort Lines Lexicographically Ascending	IDM_EDIT_SORTLINES_LEXICOGRAPHIC_ASCENDING	42059	-1	parity	
+1	1.15.15	item	Edit/Line Operations/Sort Lines Lex. Ascending Ignoring Case	Sort Lines Lex. Ascending Ignoring Case	IDM_EDIT_SORTLINES_LEXICO_CASE_INSENS_ASCENDING	42080	-1	parity	
+1	1.15.16	item	Edit/Line Operations/Sort Lines In Locale Order Ascending	Sort Lines In Locale Order Ascending	IDM_EDIT_SORTLINES_LOCALE_ASCENDING	42100	-1	parity	
+1	1.15.17	item	Edit/Line Operations/Sort Lines As Integers Ascending	Sort Lines As Integers Ascending	IDM_EDIT_SORTLINES_INTEGER_ASCENDING	42061	-1	parity	
+1	1.15.18	item	Edit/Line Operations/Sort Lines As Decimals (Comma) Ascending	Sort Lines As Decimals (Comma) Ascending	IDM_EDIT_SORTLINES_DECIMALCOMMA_ASCENDING	42063	-1	parity	
+1	1.15.19	item	Edit/Line Operations/Sort Lines As Decimals (Dot) Ascending	Sort Lines As Decimals (Dot) Ascending	IDM_EDIT_SORTLINES_DECIMALDOT_ASCENDING	42065	-1	parity	
+1	1.15.20	item	Edit/Line Operations/Sort Lines By Length Ascending	Sort Lines By Length Ascending	IDM_EDIT_SORTLINES_LENGTH_ASCENDING	42104	-1	parity	
+1	1.15.21	sep	Edit/Line Operations				-1	structural	
+1	1.15.22	item	Edit/Line Operations/Sort Lines Lexicographically Descending	Sort Lines Lexicographically Descending	IDM_EDIT_SORTLINES_LEXICOGRAPHIC_DESCENDING	42060	-1	parity	
+1	1.15.23	item	Edit/Line Operations/Sort Lines Lex. Descending Ignoring Case	Sort Lines Lex. Descending Ignoring Case	IDM_EDIT_SORTLINES_LEXICO_CASE_INSENS_DESCENDING	42081	-1	parity	
+1	1.15.24	item	Edit/Line Operations/Sort Lines In Locale Order Descending	Sort Lines In Locale Order Descending	IDM_EDIT_SORTLINES_LOCALE_DESCENDING	42101	-1	parity	
+1	1.15.25	item	Edit/Line Operations/Sort Lines As Integers Descending	Sort Lines As Integers Descending	IDM_EDIT_SORTLINES_INTEGER_DESCENDING	42062	-1	parity	
+1	1.15.26	item	Edit/Line Operations/Sort Lines As Decimals (Comma) Descending	Sort Lines As Decimals (Comma) Descending	IDM_EDIT_SORTLINES_DECIMALCOMMA_DESCENDING	42064	-1	parity	
+1	1.15.27	item	Edit/Line Operations/Sort Lines As Decimals (Dot) Descending	Sort Lines As Decimals (Dot) Descending	IDM_EDIT_SORTLINES_DECIMALDOT_DESCENDING	42066	-1	parity	
+1	1.15.28	item	Edit/Line Operations/Sort Lines By Length Descending	Sort Lines By Length Descending	IDM_EDIT_SORTLINES_LENGTH_DESCENDING	42105	-1	parity	
+1	1.16	popup	Edit/Comment/Uncomment	Comment/Uncomment			2	parity	
+1	1.16.0	item	Edit/Comment/Uncomment/Toggle Single Line Comment	Toggle Single Line Comment	IDM_EDIT_BLOCK_COMMENT	42022	-1	parity	
+1	1.16.1	item	Edit/Comment/Uncomment/Single Line Comment	Single Line Comment	IDM_EDIT_BLOCK_COMMENT_SET	42035	-1	parity	
+1	1.16.2	item	Edit/Comment/Uncomment/Single Line Uncomment	Single Line Uncomment	IDM_EDIT_BLOCK_UNCOMMENT	42036	-1	parity	
+1	1.16.3	item	Edit/Comment/Uncomment/Block Comment	Block Comment	IDM_EDIT_STREAM_COMMENT	42023	-1	parity	
+1	1.16.4	item	Edit/Comment/Uncomment/Block Uncomment	Block Uncomment	IDM_EDIT_STREAM_UNCOMMENT	42047	-1	parity	
+1	1.17	popup	Edit/Auto-Completion	Auto-Completion			0	parity	
+1	1.17.0	item	Edit/Auto-Completion/Function Completion	Function Completion	IDM_EDIT_AUTOCOMPLETE	50000	-1	parity	
+1	1.17.1	item	Edit/Auto-Completion/Word Completion	Word Completion	IDM_EDIT_AUTOCOMPLETE_CURRENTFILE	50001	-1	parity	
+1	1.17.2	item	Edit/Auto-Completion/Function Parameters Hint	Function Parameters Hint	IDM_EDIT_FUNCCALLTIP	50002	-1	parity	
+1	1.17.3	item	Edit/Auto-Completion/Function Parameters Previous Hint	Function Parameters Previous Hint	IDM_EDIT_FUNCCALLTIP_PREVIOUS	50010	-1	parity	
+1	1.17.4	item	Edit/Auto-Completion/Function Parameters Next Hint	Function Parameters Next Hint	IDM_EDIT_FUNCCALLTIP_NEXT	50011	-1	parity	
+1	1.17.5	item	Edit/Auto-Completion/Path Completion	Path Completion	IDM_EDIT_AUTOCOMPLETE_PATH	50006	-1	parity	
+1	1.18	popup	Edit/EOL Conversion	EOL Conversion			0	parity	
+1	1.18.0	item	Edit/EOL Conversion/Windows (CR LF)	Windows (CR LF)	IDM_FORMAT_TODOS	45001	-1	parity	
+1	1.18.1	item	Edit/EOL Conversion/Unix (LF)	Unix (LF)	IDM_FORMAT_TOUNIX	45002	-1	parity	
+1	1.18.2	item	Edit/EOL Conversion/Macintosh (CR)	Macintosh (CR)	IDM_FORMAT_TOMAC	45003	-1	parity	
+1	1.19	popup	Edit/Blank Operations	Blank Operations			0	parity	
+1	1.19.0	item	Edit/Blank Operations/Trim Trailing Space	Trim Trailing Space	IDM_EDIT_TRIMTRAILING	42024	-1	parity	
+1	1.19.1	item	Edit/Blank Operations/Trim Leading Space	Trim Leading Space	IDM_EDIT_TRIMLINEHEAD	42042	-1	parity	
+1	1.19.2	item	Edit/Blank Operations/Trim Leading and Trailing Space	Trim Leading and Trailing Space	IDM_EDIT_TRIM_BOTH	42043	-1	parity	
+1	1.19.3	item	Edit/Blank Operations/EOL to Space	EOL to Space	IDM_EDIT_EOL2WS	42044	-1	parity	
+1	1.19.4	item	Edit/Blank Operations/Trim both and EOL to Space	Trim both and EOL to Space	IDM_EDIT_TRIMALL	42045	-1	parity	
+1	1.19.5	sep	Edit/Blank Operations				-1	structural	
+1	1.19.6	item	Edit/Blank Operations/TAB to Space	TAB to Space	IDM_EDIT_TAB2SW	42046	-1	parity	
+1	1.19.7	item	Edit/Blank Operations/Space to TAB (All)	Space to TAB (All)	IDM_EDIT_SW2TAB_ALL	42054	-1	parity	
+1	1.19.8	item	Edit/Blank Operations/Space to TAB (Leading)	Space to TAB (Leading)	IDM_EDIT_SW2TAB_LEADING	42053	-1	parity	
+1	1.20	popup	Edit/Paste Special	Paste Special			0	parity	
+1	1.20.0	item	Edit/Paste Special/Paste HTML Content	Paste HTML Content	IDM_EDIT_PASTE_AS_HTML	42038	-1	parity	
+1	1.20.1	item	Edit/Paste Special/Paste RTF Content	Paste RTF Content	IDM_EDIT_PASTE_AS_RTF	42039	-1	parity	
+1	1.20.2	sep	Edit/Paste Special				-1	structural	
+1	1.20.3	item	Edit/Paste Special/Copy Binary Content	Copy Binary Content	IDM_EDIT_COPY_BINARY	42048	-1	parity	
+1	1.20.4	item	Edit/Paste Special/Cut Binary Content	Cut Binary Content	IDM_EDIT_CUT_BINARY	42049	-1	parity	
+1	1.20.5	item	Edit/Paste Special/Paste Binary Content	Paste Binary Content	IDM_EDIT_PASTE_BINARY	42050	-1	parity	
+1	1.21	popup	Edit/On Selection	On Selection			0	parity	
+1	1.21.0	item	Edit/On Selection/Open File	Open File	IDM_EDIT_OPENSELECTEDFILETOEDIT	42073	-1	parity	
+1	1.21.1	item	Edit/On Selection/Open Containing Folder in Explorer	Open Containing Folder in Explorer	IDM_EDIT_OPENSELECTEDFILEFOLDERINEXPLORER	42074	-1	parity	
+1	1.21.2	sep	Edit/On Selection				-1	structural	
+1	1.21.3	item	Edit/On Selection/Redact Selection █ (Shift: ●)	Redact Selection █ (Shift: ●)	IDM_EDIT_REDACT_SELECTION	42106	0	parity	
+1	1.21.4	sep	Edit/On Selection				-1	structural	
+1	1.21.5	item	Edit/On Selection/Search on Internet	Search on Internet	IDM_EDIT_SEARCHONINTERNET	42075	-1	parity	
+1	1.21.6	item	Edit/On Selection/Change Search Engine...	Change Search Engine...	IDM_EDIT_CHANGESEARCHENGINE	42076	-1	parity	
+1	1.22	sep	Edit				-1	structural	
+1	1.23	popup	Edit/Multi-select All	Multi-select All			-1	parity	
+1	1.23.0	item	Edit/Multi-select All/Ignore Case & Whole Word	Ignore Case & Whole Word	IDM_EDIT_MULTISELECTALL	42090	-1	parity	
+1	1.23.1	item	Edit/Multi-select All/Match Case Only	Match Case Only	IDM_EDIT_MULTISELECTALLMATCHCASE	42091	-1	parity	
+1	1.23.2	item	Edit/Multi-select All/Match Whole Word Only	Match Whole Word Only	IDM_EDIT_MULTISELECTALLWHOLEWORD	42092	-1	parity	
+1	1.23.3	item	Edit/Multi-select All/Match Case & Whole Word	Match Case & Whole Word	IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD	42093	-1	parity	
+1	1.24	popup	Edit/Multi-select Next	Multi-select Next			-1	parity	
+1	1.24.0	item	Edit/Multi-select Next/Ignore Case & Whole Word	Ignore Case & Whole Word	IDM_EDIT_MULTISELECTNEXT	42094	-1	parity	
+1	1.24.1	item	Edit/Multi-select Next/Match Case Only	Match Case Only	IDM_EDIT_MULTISELECTNEXTMATCHCASE	42095	-1	parity	
+1	1.24.2	item	Edit/Multi-select Next/Match Whole Word Only	Match Whole Word Only	IDM_EDIT_MULTISELECTNEXTWHOLEWORD	42096	-1	parity	
+1	1.24.3	item	Edit/Multi-select Next/Match Case & Whole Word	Match Case & Whole Word	IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD	42097	-1	parity	
+1	1.25	item	Edit/Undo the Latest Added Multi-Select	Undo the Latest Added Multi-Select	IDM_EDIT_MULTISELECTUNDO	42098	-1	parity	
+1	1.26	item	Edit/Skip Current & Go to Next Multi-select	Skip Current & Go to Next Multi-select	IDM_EDIT_MULTISELECTSSKIP	42099	-1	parity	
+1	1.27	sep	Edit				-1	structural	
+1	1.28	item	Edit/Column Mode...	Column Mode...	IDM_EDIT_COLUMNMODETIP	42037	-1	parity	
+1	1.29	item	Edit/Column Editor...	Column Editor...	IDM_EDIT_COLUMNMODE	42034	5	parity	
+1	1.30	item	Edit/Character Panel	Character Panel	IDM_EDIT_CHAR_PANEL	42051	10	parity	
+1	1.31	item	Edit/Clipboard History	Clipboard History	IDM_EDIT_CLIPBOARDHISTORY_PANEL	42052	10	parity	
+1	1.32	sep	Edit				-1	structural	
+1	1.33	popup	Edit/Read-Only in Notepad++	Read-Only in Notepad++			5	parity	
+1	1.33.0	item	Edit/Read-Only in Notepad++/Read-Only on Current Document	Read-Only on Current Document	IDM_EDIT_TOGGLEREADONLY	42028	-1	parity	
+1	1.33.1	item	Edit/Read-Only in Notepad++/Read-Only for All Documents	Read-Only for All Documents	IDM_EDIT_SETREADONLYFORALLDOCS	42102	-1	parity	
+1	1.33.2	item	Edit/Read-Only in Notepad++/Clear Read-Only for All Documents	Clear Read-Only for All Documents	IDM_EDIT_CLEARREADONLYFORALLDOCS	42103	-1	parity	
+1	1.34	item	Edit/Read-Only Attribute in Windows	Read-Only Attribute in Windows	IDM_EDIT_TOGGLESYSTEMREADONLY	42033	-1	parity	
+2	2	popup	Search	Search			0	parity	
+2	2.0	item	Search/Find...	Find...	IDM_SEARCH_FIND	43001	0	parity	
+2	2.1	item	Search/Find in Files...	Find in Files...	IDM_SEARCH_FINDINFILES	43013	10	parity	
+2	2.2	item	Search/Find Next	Find Next	IDM_SEARCH_FINDNEXT	43002	5	parity	
+2	2.3	item	Search/Find Previous	Find Previous	IDM_SEARCH_FINDPREV	43010	5	parity	
+2	2.4	item	Search/Select and Find Next	Select and Find Next	IDM_SEARCH_SETANDFINDNEXT	43048	0	parity	
+2	2.5	item	Search/Select and Find Previous	Select and Find Previous	IDM_SEARCH_SETANDFINDPREV	43049	0	parity	
+2	2.6	item	Search/Find (Volatile) Next	Find (Volatile) Next	IDM_SEARCH_VOLATILE_FINDNEXT	43014	6	parity	
+2	2.7	item	Search/Find (Volatile) Previous	Find (Volatile) Previous	IDM_SEARCH_VOLATILE_FINDPREV	43015	6	parity	
+2	2.8	item	Search/Replace...	Replace...	IDM_SEARCH_REPLACE	43003	0	parity	
+2	2.9	item	Search/Incremental Search	Incremental Search	IDM_SEARCH_FINDINCREMENT	43011	0	parity	
+2	2.10	item	Search/Search Results Window	Search Results Window	IDM_FOCUS_ON_FOUND_RESULTS	43045	15	parity	
+2	2.11	item	Search/Next Search Result	Next Search Result	IDM_SEARCH_GOTONEXTFOUND	43046	17	parity	
+2	2.12	item	Search/Previous Search Result	Previous Search Result	IDM_SEARCH_GOTOPREVFOUND	43047	21	parity	
+2	2.13	item	Search/Go to...	Go to...	IDM_SEARCH_GOTOLINE	43004	0	parity	
+2	2.14	item	Search/Go to Matching Brace	Go to Matching Brace	IDM_SEARCH_GOTOMATCHINGBRACE	43009	6	parity	
+2	2.15	item	Search/Select All In-between {} [] or ()	Select All In-between {} [] or ()	IDM_SEARCH_SELECTMATCHINGBRACES	43053	18	parity	
+2	2.16	item	Search/Mark...	Mark...	IDM_SEARCH_MARK	43054	3	parity	
+2	2.17	sep	Search				-1	structural	
+2	2.18	popup	Search/Change History	Change History			-1	parity	
+2	2.18.0	item	Search/Change History/Go to Next Change	Go to Next Change	IDM_SEARCH_CHANGED_NEXT	43067	-1	parity	
+2	2.18.1	item	Search/Change History/Go to Previous Change	Go to Previous Change	IDM_SEARCH_CHANGED_PREV	43068	-1	parity	
+2	2.18.2	item	Search/Change History/Clear Change History	Clear Change History	IDM_SEARCH_CLEAR_CHANGE_HISTORY	43069	-1	parity	
+2	2.19	sep	Search				-1	structural	
+2	2.20	popup	Search/Style All Occurrences of Token	Style All Occurrences of Token			6	parity	
+2	2.20.0	item	Search/Style All Occurrences of Token/Using 1st Style	Using 1st Style	IDM_SEARCH_MARKALLEXT1	43022	-1	parity	
+2	2.20.1	item	Search/Style All Occurrences of Token/Using 2nd Style	Using 2nd Style	IDM_SEARCH_MARKALLEXT2	43024	-1	parity	
+2	2.20.2	item	Search/Style All Occurrences of Token/Using 3rd Style	Using 3rd Style	IDM_SEARCH_MARKALLEXT3	43026	-1	parity	
+2	2.20.3	item	Search/Style All Occurrences of Token/Using 4th Style	Using 4th Style	IDM_SEARCH_MARKALLEXT4	43028	-1	parity	
+2	2.20.4	item	Search/Style All Occurrences of Token/Using 5th Style	Using 5th Style	IDM_SEARCH_MARKALLEXT5	43030	-1	parity	
+2	2.21	popup	Search/Style One Token	Style One Token			6	parity	
+2	2.21.0	item	Search/Style One Token/Using 1st Style	Using 1st Style	IDM_SEARCH_MARKONEEXT1	43062	-1	parity	
+2	2.21.1	item	Search/Style One Token/Using 2nd Style	Using 2nd Style	IDM_SEARCH_MARKONEEXT2	43063	-1	parity	
+2	2.21.2	item	Search/Style One Token/Using 3rd Style	Using 3rd Style	IDM_SEARCH_MARKONEEXT3	43064	-1	parity	
+2	2.21.3	item	Search/Style One Token/Using 4th Style	Using 4th Style	IDM_SEARCH_MARKONEEXT4	43065	-1	parity	
+2	2.21.4	item	Search/Style One Token/Using 5th Style	Using 5th Style	IDM_SEARCH_MARKONEEXT5	43066	-1	parity	
+2	2.22	popup	Search/Clear Style	Clear Style			-1	parity	
+2	2.22.0	item	Search/Clear Style/Clear 1st Style	Clear 1st Style	IDM_SEARCH_UNMARKALLEXT1	43023	-1	parity	
+2	2.22.1	item	Search/Clear Style/Clear 2nd Style	Clear 2nd Style	IDM_SEARCH_UNMARKALLEXT2	43025	-1	parity	
+2	2.22.2	item	Search/Clear Style/Clear 3rd Style	Clear 3rd Style	IDM_SEARCH_UNMARKALLEXT3	43027	-1	parity	
+2	2.22.3	item	Search/Clear Style/Clear 4th Style	Clear 4th Style	IDM_SEARCH_UNMARKALLEXT4	43029	-1	parity	
+2	2.22.4	item	Search/Clear Style/Clear 5th Style	Clear 5th Style	IDM_SEARCH_UNMARKALLEXT5	43031	-1	parity	
+2	2.22.5	item	Search/Clear Style/Clear all Styles	Clear all Styles	IDM_SEARCH_CLEARALLMARKS	43032	-1	parity	
+2	2.23	popup	Search/Jump Up	Jump Up			0	parity	
+2	2.23.0	item	Search/Jump Up/1st Style	1st Style	IDM_SEARCH_GOPREVMARKER1	43033	-1	parity	
+2	2.23.1	item	Search/Jump Up/2nd Style	2nd Style	IDM_SEARCH_GOPREVMARKER2	43034	-1	parity	
+2	2.23.2	item	Search/Jump Up/3rd Style	3rd Style	IDM_SEARCH_GOPREVMARKER3	43035	-1	parity	
+2	2.23.3	item	Search/Jump Up/4th Style	4th Style	IDM_SEARCH_GOPREVMARKER4	43036	-1	parity	
+2	2.23.4	item	Search/Jump Up/5th Style	5th Style	IDM_SEARCH_GOPREVMARKER5	43037	-1	parity	
+2	2.23.5	item	Search/Jump Up/Find Mark Style	Find Mark Style	IDM_SEARCH_GOPREVMARKER_DEF	43038	-1	parity	
+2	2.24	popup	Search/Jump Down	Jump Down			5	parity	
+2	2.24.0	item	Search/Jump Down/1st Style	1st Style	IDM_SEARCH_GONEXTMARKER1	43039	-1	parity	
+2	2.24.1	item	Search/Jump Down/2nd Style	2nd Style	IDM_SEARCH_GONEXTMARKER2	43040	-1	parity	
+2	2.24.2	item	Search/Jump Down/3rd Style	3rd Style	IDM_SEARCH_GONEXTMARKER3	43041	-1	parity	
+2	2.24.3	item	Search/Jump Down/4th Style	4th Style	IDM_SEARCH_GONEXTMARKER4	43042	-1	parity	
+2	2.24.4	item	Search/Jump Down/5th Style	5th Style	IDM_SEARCH_GONEXTMARKER5	43043	-1	parity	
+2	2.24.5	item	Search/Jump Down/Find Mark Style	Find Mark Style	IDM_SEARCH_GONEXTMARKER_DEF	43044	-1	parity	
+2	2.25	popup	Search/Copy Styled Text	Copy Styled Text			0	parity	
+2	2.25.0	item	Search/Copy Styled Text/1st Style	1st Style	IDM_SEARCH_STYLE1TOCLIP	43055	-1	parity	
+2	2.25.1	item	Search/Copy Styled Text/2nd Style	2nd Style	IDM_SEARCH_STYLE2TOCLIP	43056	-1	parity	
+2	2.25.2	item	Search/Copy Styled Text/3rd Style	3rd Style	IDM_SEARCH_STYLE3TOCLIP	43057	-1	parity	
+2	2.25.3	item	Search/Copy Styled Text/4th Style	4th Style	IDM_SEARCH_STYLE4TOCLIP	43058	-1	parity	
+2	2.25.4	item	Search/Copy Styled Text/5th Style	5th Style	IDM_SEARCH_STYLE5TOCLIP	43059	-1	parity	
+2	2.25.5	item	Search/Copy Styled Text/All Styles	All Styles	IDM_SEARCH_ALLSTYLESTOCLIP	43060	-1	parity	
+2	2.25.6	item	Search/Copy Styled Text/Find Mark Style	Find Mark Style	IDM_SEARCH_MARKEDTOCLIP	43061	-1	parity	
+2	2.26	sep	Search				-1	structural	
+2	2.27	popup	Search/Bookmark	Bookmark			0	parity	
+2	2.27.0	item	Search/Bookmark/Toggle Bookmark	Toggle Bookmark	IDM_SEARCH_TOGGLE_BOOKMARK	43005	-1	parity	
+2	2.27.1	item	Search/Bookmark/Next Bookmark	Next Bookmark	IDM_SEARCH_NEXT_BOOKMARK	43006	-1	parity	
+2	2.27.2	item	Search/Bookmark/Previous Bookmark	Previous Bookmark	IDM_SEARCH_PREV_BOOKMARK	43007	-1	parity	
+2	2.27.3	item	Search/Bookmark/Clear All Bookmarks	Clear All Bookmarks	IDM_SEARCH_CLEAR_BOOKMARKS	43008	-1	parity	
+2	2.27.4	item	Search/Bookmark/Cut Bookmarked Lines	Cut Bookmarked Lines	IDM_SEARCH_CUTMARKEDLINES	43018	-1	parity	
+2	2.27.5	item	Search/Bookmark/Copy Bookmarked Lines	Copy Bookmarked Lines	IDM_SEARCH_COPYMARKEDLINES	43019	-1	parity	
+2	2.27.6	item	Search/Bookmark/Paste to (Replace) Bookmarked Lines	Paste to (Replace) Bookmarked Lines	IDM_SEARCH_PASTEMARKEDLINES	43020	-1	parity	
+2	2.27.7	item	Search/Bookmark/Remove Bookmarked Lines	Remove Bookmarked Lines	IDM_SEARCH_DELETEMARKEDLINES	43021	-1	parity	
+2	2.27.8	item	Search/Bookmark/Remove Non-Bookmarked Lines	Remove Non-Bookmarked Lines	IDM_SEARCH_DELETEUNMARKEDLINES	43051	-1	parity	
+2	2.27.9	item	Search/Bookmark/Inverse Bookmarks	Inverse Bookmarks	IDM_SEARCH_INVERSEMARKS	43050	-1	parity	
+2	2.28	sep	Search				-1	structural	
+2	2.29	item	Search/Find characters in range...	Find characters in range...	IDM_SEARCH_FINDCHARINRANGE	43052	23	parity	
+3	3	popup	View	View			0	parity	
+3	3.0	item	View/Always on Top	Always on Top	IDM_VIEW_ALWAYSONTOP	44034	10	parity	
+3	3.1	item	View/Toggle Full Screen Mode	Toggle Full Screen Mode	IDM_VIEW_FULLSCREENTOGGLE	44032	2	parity	
+3	3.2	item	View/Post-It	Post-It	IDM_VIEW_POSTIT	44009	0	parity	
+3	3.3	item	View/Distraction Free Mode	Distraction Free Mode	IDM_VIEW_DISTRACTIONFREE	44011	1	parity	
+3	3.4	sep	View				-1	structural	
+3	3.5	popup	View/View Current File in	View Current File in			0	parity	
+3	3.5.0	item	View/View Current File in/Firefox	Firefox	IDM_VIEW_IN_FIREFOX	44100	0	parity	
+3	3.5.1	item	View/View Current File in/Chrome	Chrome	IDM_VIEW_IN_CHROME	44101	0	parity	
+3	3.5.2	item	View/View Current File in/Edge	Edge	IDM_VIEW_IN_EDGE	44102	0	parity	
+3	3.5.3	item	View/View Current File in/IE	IE	IDM_VIEW_IN_IE	44103	0	parity	
+3	3.6	sep	View				-1	structural	
+3	3.7	popup	View/Show Symbol	Show Symbol			6	parity	
+3	3.7.0	item	View/Show Symbol/Show Space and Tab	Show Space and Tab	IDM_VIEW_TAB_SPACE	44025	-1	parity	
+3	3.7.1	item	View/Show Symbol/Show End of Line	Show End of Line	IDM_VIEW_EOL	44026	-1	parity	
+3	3.7.2	item	View/Show Symbol/Show Non-Printing Characters	Show Non-Printing Characters	IDM_VIEW_NPC	44130	-1	parity	
+3	3.7.3	item	View/Show Symbol/Show Control Characters & Unicode EOL	Show Control Characters & Unicode EOL	IDM_VIEW_NPC_CCUNIEOL	44131	-1	parity	
+3	3.7.4	item	View/Show Symbol/Show All Characters	Show All Characters	IDM_VIEW_ALL_CHARACTERS	44019	-1	parity	
+3	3.7.5	sep	View/Show Symbol				-1	structural	
+3	3.7.6	item	View/Show Symbol/Show Indent Guide	Show Indent Guide	IDM_VIEW_INDENT_GUIDE	44020	-1	parity	
+3	3.7.7	item	View/Show Symbol/Show Wrap Symbol	Show Wrap Symbol	IDM_VIEW_WRAP_SYMBOL	44041	-1	parity	
+3	3.8	popup	View/Zoom	Zoom			0	parity	
+3	3.8.0	item	View/Zoom/Zoom In (Ctrl+Mouse Wheel Up)	Zoom In (Ctrl+Mouse Wheel Up)	IDM_VIEW_ZOOMIN	44023	5	parity	
+3	3.8.1	item	View/Zoom/Zoom Out (Ctrl+Mouse Wheel Down)	Zoom Out (Ctrl+Mouse Wheel Down)	IDM_VIEW_ZOOMOUT	44024	5	parity	
+3	3.8.2	item	View/Zoom/Restore Default Zoom	Restore Default Zoom	IDM_VIEW_ZOOMRESTORE	44033	0	parity	
+3	3.8.3	sep	View/Zoom				-1	structural	
+3	3.8.4	item	View/Zoom/Synchronize Across Views	Synchronize Across Views	IDM_VIEW_ZOOM_SYNC	44027	0	parity	
+3	3.9	popup	View/Move/Clone Current Document	Move/Clone Current Document			0	parity	
+3	3.9.0	item	View/Move/Clone Current Document/Move to Other View	Move to Other View	IDM_VIEW_GOTO_ANOTHER_VIEW	10001	0	parity	
+3	3.9.1	item	View/Move/Clone Current Document/Clone to Other View	Clone to Other View	IDM_VIEW_CLONE_TO_ANOTHER_VIEW	10002	0	parity	
+3	3.9.2	item	View/Move/Clone Current Document/Move to New Instance	Move to New Instance	IDM_VIEW_GOTO_NEW_INSTANCE	10003	2	parity	
+3	3.9.3	item	View/Move/Clone Current Document/Open in New Instance	Open in New Instance	IDM_VIEW_LOAD_IN_NEW_INSTANCE	10004	0	parity	
+3	3.10	popup	View/Tab	Tab			2	parity	
+3	3.10.0	item	View/Tab/1st Tab	1st Tab	IDM_VIEW_TAB1	44086	-1	parity	
+3	3.10.1	item	View/Tab/2nd Tab	2nd Tab	IDM_VIEW_TAB2	44087	-1	parity	
+3	3.10.2	item	View/Tab/3rd Tab	3rd Tab	IDM_VIEW_TAB3	44088	-1	parity	
+3	3.10.3	item	View/Tab/4th Tab	4th Tab	IDM_VIEW_TAB4	44089	-1	parity	
+3	3.10.4	item	View/Tab/5th Tab	5th Tab	IDM_VIEW_TAB5	44090	-1	parity	
+3	3.10.5	item	View/Tab/6th Tab	6th Tab	IDM_VIEW_TAB6	44091	-1	parity	
+3	3.10.6	item	View/Tab/7th Tab	7th Tab	IDM_VIEW_TAB7	44092	-1	parity	
+3	3.10.7	item	View/Tab/8th Tab	8th Tab	IDM_VIEW_TAB8	44093	-1	parity	
+3	3.10.8	item	View/Tab/9th Tab	9th Tab	IDM_VIEW_TAB9	44094	-1	parity	
+3	3.10.9	sep	View/Tab				-1	structural	
+3	3.10.10	item	View/Tab/First Tab	First Tab	IDM_VIEW_TAB_START	44116	-1	parity	
+3	3.10.11	item	View/Tab/Last Tab	Last Tab	IDM_VIEW_TAB_END	44117	-1	parity	
+3	3.10.12	item	View/Tab/Next Tab	Next Tab	IDM_VIEW_TAB_NEXT	44095	-1	parity	
+3	3.10.13	item	View/Tab/Previous Tab	Previous Tab	IDM_VIEW_TAB_PREV	44096	-1	parity	
+3	3.10.14	sep	View/Tab				-1	structural	
+3	3.10.15	item	View/Tab/Move to Start	Move to Start	IDM_VIEW_GOTO_START	10005	-1	parity	
+3	3.10.16	item	View/Tab/Move to End	Move to End	IDM_VIEW_GOTO_END	10006	-1	parity	
+3	3.10.17	item	View/Tab/Move Tab Forward	Move Tab Forward	IDM_VIEW_TAB_MOVEFORWARD	44098	-1	parity	
+3	3.10.18	item	View/Tab/Move Tab Backward	Move Tab Backward	IDM_VIEW_TAB_MOVEBACKWARD	44099	-1	parity	
+3	3.10.19	sep	View/Tab				-1	structural	
+3	3.10.20	item	View/Tab/Apply Color 1	Apply Color 1	IDM_VIEW_TAB_COLOUR_1	44111	-1	parity	
+3	3.10.21	item	View/Tab/Apply Color 2	Apply Color 2	IDM_VIEW_TAB_COLOUR_2	44112	-1	parity	
+3	3.10.22	item	View/Tab/Apply Color 3	Apply Color 3	IDM_VIEW_TAB_COLOUR_3	44113	-1	parity	
+3	3.10.23	item	View/Tab/Apply Color 4	Apply Color 4	IDM_VIEW_TAB_COLOUR_4	44114	-1	parity	
+3	3.10.24	item	View/Tab/Apply Color 5	Apply Color 5	IDM_VIEW_TAB_COLOUR_5	44115	-1	parity	
+3	3.10.25	item	View/Tab/Remove Color	Remove Color	IDM_VIEW_TAB_COLOUR_NONE	44110	-1	parity	
+3	3.11	item	View/Word wrap	Word wrap	IDM_VIEW_WRAP	44022	0	parity	
+3	3.12	item	View/Focus on Another View	Focus on Another View	IDM_VIEW_SWITCHTO_OTHER_VIEW	44072	9	parity	
+3	3.13	item	View/Hide Lines	Hide Lines	IDM_VIEW_HIDELINES	44042	0	parity	
+3	3.14	sep	View				-1	structural	
+3	3.15	item	View/Fold All	Fold All	IDM_VIEW_FOLDALL	44010	-1	parity	
+3	3.16	item	View/Unfold All	Unfold All	IDM_VIEW_UNFOLDALL	44029	-1	parity	
+3	3.17	item	View/Fold Current Level	Fold Current Level	IDM_VIEW_FOLD_CURRENT	44030	-1	parity	
+3	3.18	item	View/Unfold Current Level	Unfold Current Level	IDM_VIEW_UNFOLD_CURRENT	44031	-1	parity	
+3	3.19	popup	View/Fold Level	Fold Level			-1	parity	
+3	3.19.0	item	View/Fold Level/1	1	IDM_VIEW_FOLD_1	44051	-1	parity	
+3	3.19.1	item	View/Fold Level/2	2	IDM_VIEW_FOLD_2	44052	-1	parity	
+3	3.19.2	item	View/Fold Level/3	3	IDM_VIEW_FOLD_3	44053	-1	parity	
+3	3.19.3	item	View/Fold Level/4	4	IDM_VIEW_FOLD_4	44054	-1	parity	
+3	3.19.4	item	View/Fold Level/5	5	IDM_VIEW_FOLD_5	44055	-1	parity	
+3	3.19.5	item	View/Fold Level/6	6	IDM_VIEW_FOLD_6	44056	-1	parity	
+3	3.19.6	item	View/Fold Level/7	7	IDM_VIEW_FOLD_7	44057	-1	parity	
+3	3.19.7	item	View/Fold Level/8	8	IDM_VIEW_FOLD_8	44058	-1	parity	
+3	3.20	popup	View/Unfold Level	Unfold Level			-1	parity	
+3	3.20.0	item	View/Unfold Level/1	1	IDM_VIEW_UNFOLD_1	44061	-1	parity	
+3	3.20.1	item	View/Unfold Level/2	2	IDM_VIEW_UNFOLD_2	44062	-1	parity	
+3	3.20.2	item	View/Unfold Level/3	3	IDM_VIEW_UNFOLD_3	44063	-1	parity	
+3	3.20.3	item	View/Unfold Level/4	4	IDM_VIEW_UNFOLD_4	44064	-1	parity	
+3	3.20.4	item	View/Unfold Level/5	5	IDM_VIEW_UNFOLD_5	44065	-1	parity	
+3	3.20.5	item	View/Unfold Level/6	6	IDM_VIEW_UNFOLD_6	44066	-1	parity	
+3	3.20.6	item	View/Unfold Level/7	7	IDM_VIEW_UNFOLD_7	44067	-1	parity	
+3	3.20.7	item	View/Unfold Level/8	8	IDM_VIEW_UNFOLD_8	44068	-1	parity	
+3	3.21	sep	View				-1	structural	
+3	3.22	item	View/Summary...	Summary...	IDM_VIEW_SUMMARY	44049	0	parity	
+3	3.23	sep	View				-1	structural	
+3	3.24	popup	View/Project Panels	Project Panels			3	parity	
+3	3.24.0	item	View/Project Panels/Project Panel 1	Project Panel 1	IDM_VIEW_PROJECT_PANEL_1	44081	14	parity	
+3	3.24.1	item	View/Project Panels/Project Panel 2	Project Panel 2	IDM_VIEW_PROJECT_PANEL_2	44082	14	parity	
+3	3.24.2	item	View/Project Panels/Project Panel 3	Project Panel 3	IDM_VIEW_PROJECT_PANEL_3	44083	14	parity	
+3	3.25	item	View/Folder as Workspace	Folder as Workspace	IDM_VIEW_FILEBROWSER	44085	13	parity	
+3	3.26	item	View/Document Map	Document Map	IDM_VIEW_DOC_MAP	44080	0	parity	
+3	3.27	item	View/Document List	Document List	IDM_VIEW_DOCLIST	44070	1	parity	
+3	3.28	item	View/Function List	Function List	IDM_VIEW_FUNC_LIST	44084	9	parity	
+3	3.29	sep	View				-1	structural	
+3	3.30	item	View/Synchronize Vertical Scrolling	Synchronize Vertical Scrolling	IDM_VIEW_SYNSCROLLV	44035	2	parity	
+3	3.31	item	View/Synchronize Horizontal Scrolling	Synchronize Horizontal Scrolling	IDM_VIEW_SYNSCROLLH	44036	3	parity	
+3	3.32	sep	View				-1	structural	
+3	3.33	item	View/Text Direction RTL	Text Direction RTL	IDM_EDIT_RTL	42026	1	parity	
+3	3.34	item	View/Text Direction LTR	Text Direction LTR	IDM_EDIT_LTR	42027	2	parity	
+3	3.35	sep	View				-1	structural	
+3	3.36	item	View/Monitoring (tail -f)	Monitoring (tail -f)	IDM_VIEW_MONITORING	44097	6	parity	
+4	4	popup	Encoding	Encoding			1	parity	
+4	4.0	item	Encoding/ANSI	ANSI	IDM_FORMAT_ANSI	45004	-1	parity	
+4	4.1	item	Encoding/UTF-8	UTF-8	IDM_FORMAT_AS_UTF_8	45008	-1	parity	
+4	4.2	item	Encoding/UTF-8-BOM	UTF-8-BOM	IDM_FORMAT_UTF_8	45005	-1	parity	
+4	4.3	item	Encoding/UTF-16 BE BOM	UTF-16 BE BOM	IDM_FORMAT_UTF_16BE	45006	-1	parity	
+4	4.4	item	Encoding/UTF-16 LE BOM	UTF-16 LE BOM	IDM_FORMAT_UTF_16LE	45007	-1	parity	
+4	4.5	popup	Encoding/Character sets	Character sets			-1	parity	
+4	4.5.0	popup	Encoding/Character sets/Arabic	Arabic			-1	parity	
+4	4.5.0.0	item	Encoding/Character sets/Arabic/ISO 8859-6	ISO 8859-6	IDM_FORMAT_ISO_8859_6	45034	-1	parity	
+4	4.5.0.1	item	Encoding/Character sets/Arabic/OEM 720	OEM 720	IDM_FORMAT_DOS_720	45045	-1	parity	
+4	4.5.0.2	item	Encoding/Character sets/Arabic/Windows-1256	Windows-1256	IDM_FORMAT_WIN_1256	45026	-1	parity	
+4	4.5.1	popup	Encoding/Character sets/Baltic	Baltic			-1	parity	
+4	4.5.1.0	item	Encoding/Character sets/Baltic/ISO 8859-4	ISO 8859-4	IDM_FORMAT_ISO_8859_4	45032	-1	parity	
+4	4.5.1.1	item	Encoding/Character sets/Baltic/ISO 8859-13	ISO 8859-13	IDM_FORMAT_ISO_8859_13	45040	-1	parity	
+4	4.5.1.2	item	Encoding/Character sets/Baltic/OEM 775	OEM 775	IDM_FORMAT_DOS_775	45047	-1	parity	
+4	4.5.1.3	item	Encoding/Character sets/Baltic/Windows-1257	Windows-1257	IDM_FORMAT_WIN_1257	45027	-1	parity	
+4	4.5.2	popup	Encoding/Character sets/Celtic	Celtic			-1	parity	
+4	4.5.2.0	item	Encoding/Character sets/Celtic/ISO 8859-14	ISO 8859-14	IDM_FORMAT_ISO_8859_14	45041	-1	parity	
+4	4.5.3	popup	Encoding/Character sets/Cyrillic	Cyrillic			-1	parity	
+4	4.5.3.0	item	Encoding/Character sets/Cyrillic/ISO 8859-5	ISO 8859-5	IDM_FORMAT_ISO_8859_5	45033	-1	parity	
+4	4.5.3.1	item	Encoding/Character sets/Cyrillic/KOI8-R	KOI8-R	IDM_FORMAT_KOI8R_CYRILLIC	45068	-1	parity	
+4	4.5.3.2	item	Encoding/Character sets/Cyrillic/KOI8-U	KOI8-U	IDM_FORMAT_KOI8U_CYRILLIC	45067	-1	parity	
+4	4.5.3.3	item	Encoding/Character sets/Cyrillic/Macintosh	Macintosh	IDM_FORMAT_MAC_CYRILLIC	45066	-1	parity	
+4	4.5.3.4	item	Encoding/Character sets/Cyrillic/OEM 855	OEM 855	IDM_FORMAT_DOS_855	45050	-1	parity	
+4	4.5.3.5	item	Encoding/Character sets/Cyrillic/OEM 866	OEM 866	IDM_FORMAT_DOS_866	45058	-1	parity	
+4	4.5.3.6	item	Encoding/Character sets/Cyrillic/Windows-1251	Windows-1251	IDM_FORMAT_WIN_1251	45021	-1	parity	
+4	4.5.4	popup	Encoding/Character sets/Central European	Central European			-1	parity	
+4	4.5.4.0	item	Encoding/Character sets/Central European/OEM 852	OEM 852	IDM_FORMAT_DOS_852	45049	-1	parity	
+4	4.5.4.1	item	Encoding/Character sets/Central European/Windows-1250	Windows-1250	IDM_FORMAT_WIN_1250	45020	-1	parity	
+4	4.5.5	popup	Encoding/Character sets/Chinese	Chinese			-1	parity	
+4	4.5.5.0	item	Encoding/Character sets/Chinese/Big5 (Traditional)	Big5 (Traditional)	IDM_FORMAT_BIG5	45060	-1	parity	
+4	4.5.5.1	item	Encoding/Character sets/Chinese/GB2312 (Simplified)	GB2312 (Simplified)	IDM_FORMAT_GB2312	45061	-1	parity	
+4	4.5.6	popup	Encoding/Character sets/Eastern European	Eastern European			-1	parity	
+4	4.5.6.0	item	Encoding/Character sets/Eastern European/ISO 8859-2	ISO 8859-2	IDM_FORMAT_ISO_8859_2	45030	-1	parity	
+4	4.5.7	popup	Encoding/Character sets/Greek	Greek			-1	parity	
+4	4.5.7.0	item	Encoding/Character sets/Greek/ISO 8859-7	ISO 8859-7	IDM_FORMAT_ISO_8859_7	45035	-1	parity	
+4	4.5.7.1	item	Encoding/Character sets/Greek/OEM 737	OEM 737	IDM_FORMAT_DOS_737	45046	-1	parity	
+4	4.5.7.2	item	Encoding/Character sets/Greek/OEM 869	OEM 869	IDM_FORMAT_DOS_869	45059	-1	parity	
+4	4.5.7.3	item	Encoding/Character sets/Greek/Windows-1253	Windows-1253	IDM_FORMAT_WIN_1253	45023	-1	parity	
+4	4.5.8	popup	Encoding/Character sets/Hebrew	Hebrew			-1	parity	
+4	4.5.8.0	item	Encoding/Character sets/Hebrew/ISO 8859-8	ISO 8859-8	IDM_FORMAT_ISO_8859_8	45036	-1	parity	
+4	4.5.8.1	item	Encoding/Character sets/Hebrew/OEM 862	OEM 862	IDM_FORMAT_DOS_862	45055	-1	parity	
+4	4.5.8.2	item	Encoding/Character sets/Hebrew/Windows-1255	Windows-1255	IDM_FORMAT_WIN_1255	45025	-1	parity	
+4	4.5.9	popup	Encoding/Character sets/Japanese	Japanese			-1	parity	
+4	4.5.9.0	item	Encoding/Character sets/Japanese/Shift-JIS	Shift-JIS	IDM_FORMAT_SHIFT_JIS	45062	-1	parity	
+4	4.5.10	popup	Encoding/Character sets/Korean	Korean			-1	parity	
+4	4.5.10.0	item	Encoding/Character sets/Korean/Windows 949	Windows 949	IDM_FORMAT_KOREAN_WIN	45063	-1	parity	
+4	4.5.10.1	item	Encoding/Character sets/Korean/EUC-KR	EUC-KR	IDM_FORMAT_EUC_KR	45064	-1	parity	
+4	4.5.11	popup	Encoding/Character sets/North European	North European			-1	parity	
+4	4.5.11.0	item	Encoding/Character sets/North European/OEM 861 : Icelandic	OEM 861 : Icelandic	IDM_FORMAT_DOS_861	45054	-1	parity	
+4	4.5.11.1	item	Encoding/Character sets/North European/OEM 865 : Nordic	OEM 865 : Nordic	IDM_FORMAT_DOS_865	45057	-1	parity	
+4	4.5.12	popup	Encoding/Character sets/Thai	Thai			-1	parity	
+4	4.5.12.0	item	Encoding/Character sets/Thai/TIS-620	TIS-620	IDM_FORMAT_TIS_620	45065	-1	parity	
+4	4.5.13	popup	Encoding/Character sets/Turkish	Turkish			-1	parity	
+4	4.5.13.0	item	Encoding/Character sets/Turkish/ISO 8859-3	ISO 8859-3	IDM_FORMAT_ISO_8859_3	45031	-1	parity	
+4	4.5.13.1	item	Encoding/Character sets/Turkish/ISO 8859-9	ISO 8859-9	IDM_FORMAT_ISO_8859_9	45037	-1	parity	
+4	4.5.13.2	item	Encoding/Character sets/Turkish/OEM 857	OEM 857	IDM_FORMAT_DOS_857	45051	-1	parity	
+4	4.5.13.3	item	Encoding/Character sets/Turkish/Windows-1254	Windows-1254	IDM_FORMAT_WIN_1254	45024	-1	parity	
+4	4.5.14	popup	Encoding/Character sets/Western European	Western European			-1	parity	
+4	4.5.14.0	item	Encoding/Character sets/Western European/ISO 8859-1	ISO 8859-1	IDM_FORMAT_ISO_8859_1	45029	-1	parity	
+4	4.5.14.1	item	Encoding/Character sets/Western European/ISO 8859-15	ISO 8859-15	IDM_FORMAT_ISO_8859_15	45042	-1	parity	
+4	4.5.14.2	item	Encoding/Character sets/Western European/OEM 850	OEM 850	IDM_FORMAT_DOS_850	45048	-1	parity	
+4	4.5.14.3	item	Encoding/Character sets/Western European/OEM 858	OEM 858	IDM_FORMAT_DOS_858	45052	-1	parity	
+4	4.5.14.4	item	Encoding/Character sets/Western European/OEM 860 : Portuguese	OEM 860 : Portuguese	IDM_FORMAT_DOS_860	45053	-1	parity	
+4	4.5.14.5	item	Encoding/Character sets/Western European/OEM 863 : French	OEM 863 : French	IDM_FORMAT_DOS_863	45056	-1	parity	
+4	4.5.14.6	item	Encoding/Character sets/Western European/OEM-US : CP437	OEM-US : CP437	IDM_FORMAT_DOS_437	45044	-1	parity	
+4	4.5.14.7	item	Encoding/Character sets/Western European/Windows-1252	Windows-1252	IDM_FORMAT_WIN_1252	45022	-1	parity	
+4	4.5.15	popup	Encoding/Character sets/Vietnamese	Vietnamese			-1	parity	
+4	4.5.15.0	item	Encoding/Character sets/Vietnamese/Windows-1258	Windows-1258	IDM_FORMAT_WIN_1258	45028	-1	parity	
+4	4.6	sep	Encoding				-1	structural	
+4	4.7	item	Encoding/Convert to ANSI	Convert to ANSI	IDM_FORMAT_CONV2_ANSI	45009	-1	parity	
+4	4.8	item	Encoding/Convert to UTF-8	Convert to UTF-8	IDM_FORMAT_CONV2_AS_UTF_8	45010	-1	parity	
+4	4.9	item	Encoding/Convert to UTF-8-BOM	Convert to UTF-8-BOM	IDM_FORMAT_CONV2_UTF_8	45011	-1	parity	
+4	4.10	item	Encoding/Convert to UTF-16 BE BOM	Convert to UTF-16 BE BOM	IDM_FORMAT_CONV2_UTF_16BE	45012	-1	parity	
+4	4.11	item	Encoding/Convert to UTF-16 LE BOM	Convert to UTF-16 LE BOM	IDM_FORMAT_CONV2_UTF_16LE	45013	-1	parity	
+5	5	popup	Language	Language			0	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.0	item	Language/None (Normal Text)	None (Normal Text)	IDM_LANG_TEXT	46016	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.1	sep	Language				-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.2	item	Language/ActionScript	ActionScript	IDM_LANG_FLASH	46028	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.3	item	Language/Ada	Ada	IDM_LANG_ADA	46042	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.4	item	Language/ASN.1	ASN.1	IDM_LANG_ASN1	46064	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.5	item	Language/ASP	ASP	IDM_LANG_ASP	46009	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.6	item	Language/Assembly	Assembly	IDM_LANG_ASM	46033	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.7	item	Language/AutoIt	AutoIt	IDM_LANG_AU3	46044	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.8	item	Language/AviSynth	AviSynth	IDM_LANG_AVS	46065	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.9	item	Language/BaanC	BaanC	IDM_LANG_BAANC	46059	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.10	item	Language/Batch	Batch	IDM_LANG_BATCH	46022	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.11	item	Language/Blitzbasic	Blitzbasic	IDM_LANG_BLITZBASIC	46066	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.12	item	Language/C	C	IDM_LANG_C	46002	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.13	item	Language/C#	C#	IDM_LANG_CS	46023	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.14	item	Language/C++	C++	IDM_LANG_CPP	46003	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.15	item	Language/Caml	Caml	IDM_LANG_CAML	46040	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.16	item	Language/CMake	CMake	IDM_LANG_CMAKE	46048	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.17	item	Language/COBOL	COBOL	IDM_LANG_COBOL	46050	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.18	item	Language/CSound	CSound	IDM_LANG_CSOUND	46069	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.19	item	Language/CoffeeScript	CoffeeScript	IDM_LANG_COFFEESCRIPT	46056	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.20	item	Language/CSS	CSS	IDM_LANG_CSS	46010	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.21	item	Language/D	D	IDM_LANG_D	46051	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.22	item	Language/Diff	Diff	IDM_LANG_DIFF	46034	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.23	item	Language/Erlang	Erlang	IDM_LANG_ERLANG	46070	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.24	item	Language/ErrorList	ErrorList	IDM_LANG_ERRORLIST	46093	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.25	item	Language/Escape Sequence (ANSI)	Escape Sequence (ANSI)	IDM_LANG_ESCSEQ	46094	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.26	item	Language/ESCRIPT	ESCRIPT	IDM_LANG_ESCRIPT	46071	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.27	item	Language/Forth	Forth	IDM_LANG_FORTH	46072	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.28	item	Language/Fortran (free form)	Fortran (free form)	IDM_LANG_FORTRAN	46026	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.29	item	Language/Fortran (fixed form)	Fortran (fixed form)	IDM_LANG_FORTRAN_77	46058	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.30	item	Language/Freebasic	Freebasic	IDM_LANG_FREEBASIC	46068	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.31	item	Language/GDScript	GDScript	IDM_LANG_GDSCRIPT	46087	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.32	item	Language/Go	Go	IDM_LANG_GOLANG	46089	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.33	item	Language/Gui4Cli	Gui4Cli	IDM_LANG_GUI4CLI	46052	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.34	item	Language/Haskell	Haskell	IDM_LANG_HASKELL	46046	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.35	item	Language/Hollywood	Hollywood	IDM_LANG_HOLLYWOOD	46088	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.36	item	Language/HTML	HTML	IDM_LANG_HTML	46005	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.37	item	Language/INI file	INI file	IDM_LANG_INI	46019	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.38	item	Language/Inno Setup	Inno Setup	IDM_LANG_INNO	46047	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.39	item	Language/Intel HEX	Intel HEX	IDM_LANG_IHEX	46061	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.40	item	Language/Java	Java	IDM_LANG_JAVA	46004	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.41	item	Language/JavaScript	JavaScript	IDM_LANG_JS	46007	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.42	item	Language/JSON	JSON	IDM_LANG_JSON	46057	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.43	item	Language/JSON5	JSON5	IDM_LANG_JSON5	46085	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.44	item	Language/JSP	JSP	IDM_LANG_JSP	46055	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.45	item	Language/KIXtart	KIXtart	IDM_LANG_KIX	46041	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.46	item	Language/LISP	LISP	IDM_LANG_LISP	46031	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.47	item	Language/LaTeX	LaTeX	IDM_LANG_LATEX	46073	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.48	item	Language/Lua	Lua	IDM_LANG_LUA	46024	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.49	item	Language/Makefile	Makefile	IDM_LANG_MAKEFILE	46018	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.50	item	Language/Matlab	Matlab	IDM_LANG_MATLAB	46045	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.51	item	Language/Microsoft Transact-SQL	Microsoft Transact-SQL	IDM_LANG_MSSQL	46086	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.52	item	Language/MMIXAL	MMIXAL	IDM_LANG_MMIXAL	46074	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.53	item	Language/MS-DOS Style	MS-DOS Style	IDM_LANG_ASCII	46015	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.54	item	Language/Nim	Nim	IDM_LANG_NIM	46075	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.55	item	Language/Nncrontab	Nncrontab	IDM_LANG_NNCRONTAB	46076	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.56	item	Language/NSIS	NSIS	IDM_LANG_NSIS	46029	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.57	item	Language/Objective-C	Objective-C	IDM_LANG_OBJC	46014	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.58	item	Language/OScript	OScript	IDM_LANG_OSCRIPT	46077	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.59	item	Language/Pascal	Pascal	IDM_LANG_PASCAL	46011	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.60	item	Language/Perl	Perl	IDM_LANG_PERL	46013	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.61	item	Language/PHP	PHP	IDM_LANG_PHP	46008	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.62	item	Language/PostScript	PostScript	IDM_LANG_PS	46036	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.63	item	Language/PowerShell	PowerShell	IDM_LANG_POWERSHELL	46053	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.64	item	Language/Properties	Properties	IDM_LANG_PROPS	46035	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.65	item	Language/Purebasic	Purebasic	IDM_LANG_PUREBASIC	46067	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.66	item	Language/Python	Python	IDM_LANG_PYTHON	46012	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.67	item	Language/R	R	IDM_LANG_R	46054	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.68	item	Language/Raku	Raku	IDM_LANG_RAKU	46090	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.69	item	Language/REBOL	REBOL	IDM_LANG_REBOL	46078	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.70	item	Language/Registry	Registry	IDM_LANG_REGISTRY	46079	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.71	item	Language/Resource file	Resource file	IDM_LANG_RC	46017	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.72	item	Language/Ruby	Ruby	IDM_LANG_RUBY	46037	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.73	item	Language/Rust	Rust	IDM_LANG_RUST	46080	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.74	item	Language/SAS	SAS	IDM_LANG_SAS	46092	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.75	item	Language/Shell	Shell	IDM_LANG_BASH	46027	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.76	item	Language/Scheme	Scheme	IDM_LANG_SCHEME	46032	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.77	item	Language/Smalltalk	Smalltalk	IDM_LANG_SMALLTALK	46038	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.78	item	Language/Spice	Spice	IDM_LANG_SPICE	46081	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.79	item	Language/SQL	SQL	IDM_LANG_SQL	46020	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.80	item	Language/Structured Text	Structured Text	IDM_LANG_STTXT	46095	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.81	item	Language/Swift	Swift	IDM_LANG_SWIFT	46063	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.82	item	Language/S-Record	S-Record	IDM_LANG_SREC	46060	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.83	item	Language/TCL	TCL	IDM_LANG_TCL	46030	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.84	item	Language/Tektronix extended HEX	Tektronix extended HEX	IDM_LANG_TEHEX	46062	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.85	item	Language/TeX	TeX	IDM_LANG_TEX	46025	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.86	item	Language/TOML	TOML	IDM_LANG_TOML	46091	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.87	item	Language/txt2tags	txt2tags	IDM_LANG_TXT2TAGS	46082	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.88	item	Language/TypeScript	TypeScript	IDM_LANG_TYPESCRIPT	46084	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.89	item	Language/Verilog	Verilog	IDM_LANG_VERILOG	46043	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.90	item	Language/VHDL	VHDL	IDM_LANG_VHDL	46039	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.91	item	Language/Visual Basic	Visual Basic	IDM_LANG_VB	46021	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.92	item	Language/Visual Prolog	Visual Prolog	IDM_LANG_VISUALPROLOG	46083	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.93	item	Language/XML	XML	IDM_LANG_XML	46006	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.94	item	Language/YAML	YAML	IDM_LANG_YAML	46049	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.95	sep	Language				-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.96	item	Language/Define your language...	Define your language...	IDM_LANG_USER_DLG	46250	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.97	item	Language/Open User Defined Language folder...	Open User Defined Language folder...	IDM_LANG_OPENUDLDIR	46300	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.98	item	Language/Notepad++ User Defined Languages Collection	Notepad++ User Defined Languages Collection	IDM_LANG_UDLCOLLECTION_PROJECT_SITE	46301	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+5	5.99	item	Language/User-Defined	User-Defined	IDM_LANG_USER	46180	-1	variant-inactive	the resource's other &Language popup: the boot removes it (Notepad_plus.cpp:280-287), so neither product shows it
+6	6	popup	Language	Language			0	parity	
+6	6.0	item	Language/None (Normal Text)	None (Normal Text)	IDM_LANG_TEXT	46016	-1	parity	
+6	6.1	sep	Language				-1	structural	
+6	6.2	popup	Language/A	A			-1	parity	
+6	6.2.0	item	Language/A/ActionScript	ActionScript	IDM_LANG_FLASH	46028	-1	parity	
+6	6.2.1	item	Language/A/Ada	Ada	IDM_LANG_ADA	46042	-1	parity	
+6	6.2.2	item	Language/A/ASN.1	ASN.1	IDM_LANG_ASN1	46064	-1	parity	
+6	6.2.3	item	Language/A/ASP	ASP	IDM_LANG_ASP	46009	-1	parity	
+6	6.2.4	item	Language/A/Assembly	Assembly	IDM_LANG_ASM	46033	-1	parity	
+6	6.2.5	item	Language/A/AutoIt	AutoIt	IDM_LANG_AU3	46044	-1	parity	
+6	6.2.6	item	Language/A/AviSynth	AviSynth	IDM_LANG_AVS	46065	-1	parity	
+6	6.3	popup	Language/B	B			-1	parity	
+6	6.3.0	item	Language/B/BaanC	BaanC	IDM_LANG_BAANC	46059	-1	parity	
+6	6.3.1	item	Language/B/Batch	Batch	IDM_LANG_BATCH	46022	-1	parity	
+6	6.3.2	item	Language/B/Blitzbasic	Blitzbasic	IDM_LANG_BLITZBASIC	46066	-1	parity	
+6	6.4	popup	Language/C	C			-1	parity	
+6	6.4.0	item	Language/C/C	C	IDM_LANG_C	46002	-1	parity	
+6	6.4.1	item	Language/C/C#	C#	IDM_LANG_CS	46023	-1	parity	
+6	6.4.2	item	Language/C/C++	C++	IDM_LANG_CPP	46003	-1	parity	
+6	6.4.3	item	Language/C/Caml	Caml	IDM_LANG_CAML	46040	-1	parity	
+6	6.4.4	item	Language/C/CMake	CMake	IDM_LANG_CMAKE	46048	-1	parity	
+6	6.4.5	item	Language/C/COBOL	COBOL	IDM_LANG_COBOL	46050	-1	parity	
+6	6.4.6	item	Language/C/CSound	CSound	IDM_LANG_CSOUND	46069	-1	parity	
+6	6.4.7	item	Language/C/CoffeeScript	CoffeeScript	IDM_LANG_COFFEESCRIPT	46056	-1	parity	
+6	6.4.8	item	Language/C/CSS	CSS	IDM_LANG_CSS	46010	-1	parity	
+6	6.5	popup	Language/D	D			-1	parity	
+6	6.5.0	item	Language/D/D	D	IDM_LANG_D	46051	-1	parity	
+6	6.5.1	item	Language/D/Diff	Diff	IDM_LANG_DIFF	46034	-1	parity	
+6	6.6	popup	Language/E	E			-1	parity	
+6	6.6.0	item	Language/E/Erlang	Erlang	IDM_LANG_ERLANG	46070	-1	parity	
+6	6.6.1	item	Language/E/ErrorList	ErrorList	IDM_LANG_ERRORLIST	46093	-1	parity	
+6	6.6.2	item	Language/E/Escape Sequence (ANSI)	Escape Sequence (ANSI)	IDM_LANG_ESCSEQ	46094	-1	parity	
+6	6.6.3	item	Language/E/ESCRIPT	ESCRIPT	IDM_LANG_ESCRIPT	46071	-1	parity	
+6	6.7	popup	Language/F	F			-1	parity	
+6	6.7.0	item	Language/F/Forth	Forth	IDM_LANG_FORTH	46072	-1	parity	
+6	6.7.1	item	Language/F/Fortran (free form)	Fortran (free form)	IDM_LANG_FORTRAN	46026	-1	parity	
+6	6.7.2	item	Language/F/Fortran (fixed form)	Fortran (fixed form)	IDM_LANG_FORTRAN_77	46058	-1	parity	
+6	6.7.3	item	Language/F/Freebasic	Freebasic	IDM_LANG_FREEBASIC	46068	-1	parity	
+6	6.8	popup	Language/G	G			-1	parity	
+6	6.8.0	item	Language/G/GDScript	GDScript	IDM_LANG_GDSCRIPT	46087	-1	parity	
+6	6.8.1	item	Language/G/Go	Go	IDM_LANG_GOLANG	46089	-1	parity	
+6	6.8.2	item	Language/G/Gui4Cli	Gui4Cli	IDM_LANG_GUI4CLI	46052	-1	parity	
+6	6.9	popup	Language/H	H			-1	parity	
+6	6.9.0	item	Language/H/Haskell	Haskell	IDM_LANG_HASKELL	46046	-1	parity	
+6	6.9.1	item	Language/H/Hollywood	Hollywood	IDM_LANG_HOLLYWOOD	46088	-1	parity	
+6	6.9.2	item	Language/H/HTML	HTML	IDM_LANG_HTML	46005	-1	parity	
+6	6.10	popup	Language/I	I			-1	parity	
+6	6.10.0	item	Language/I/INI file	INI file	IDM_LANG_INI	46019	-1	parity	
+6	6.10.1	item	Language/I/Inno Setup	Inno Setup	IDM_LANG_INNO	46047	-1	parity	
+6	6.10.2	item	Language/I/Intel HEX	Intel HEX	IDM_LANG_IHEX	46061	-1	parity	
+6	6.11	popup	Language/J	J			-1	parity	
+6	6.11.0	item	Language/J/Java	Java	IDM_LANG_JAVA	46004	-1	parity	
+6	6.11.1	item	Language/J/JavaScript	JavaScript	IDM_LANG_JS	46007	-1	parity	
+6	6.11.2	item	Language/J/JSON	JSON	IDM_LANG_JSON	46057	-1	parity	
+6	6.11.3	item	Language/J/JSON5	JSON5	IDM_LANG_JSON5	46085	-1	parity	
+6	6.11.4	item	Language/J/JSP	JSP	IDM_LANG_JSP	46055	-1	parity	
+6	6.12	item	Language/KIXtart	KIXtart	IDM_LANG_KIX	46041	-1	parity	
+6	6.13	popup	Language/L	L			-1	parity	
+6	6.13.0	item	Language/L/LaTeX	LaTeX	IDM_LANG_LATEX	46073	-1	parity	
+6	6.13.1	item	Language/L/LISP	LISP	IDM_LANG_LISP	46031	-1	parity	
+6	6.13.2	item	Language/L/Lua	Lua	IDM_LANG_LUA	46024	-1	parity	
+6	6.14	popup	Language/M	M			-1	parity	
+6	6.14.0	item	Language/M/Makefile	Makefile	IDM_LANG_MAKEFILE	46018	-1	parity	
+6	6.14.1	item	Language/M/Matlab	Matlab	IDM_LANG_MATLAB	46045	-1	parity	
+6	6.14.2	item	Language/M/Microsoft Transact-SQL	Microsoft Transact-SQL	IDM_LANG_MSSQL	46086	-1	parity	
+6	6.14.3	item	Language/M/MMIXAL	MMIXAL	IDM_LANG_MMIXAL	46074	-1	parity	
+6	6.14.4	item	Language/M/MS-DOS Style	MS-DOS Style	IDM_LANG_ASCII	46015	-1	parity	
+6	6.15	popup	Language/N	N			-1	parity	
+6	6.15.0	item	Language/N/Nim	Nim	IDM_LANG_NIM	46075	-1	parity	
+6	6.15.1	item	Language/N/Nncrontab	Nncrontab	IDM_LANG_NNCRONTAB	46076	-1	parity	
+6	6.15.2	item	Language/N/NSIS	NSIS	IDM_LANG_NSIS	46029	-1	parity	
+6	6.16	popup	Language/O	O			-1	parity	
+6	6.16.0	item	Language/O/Objective-C	Objective-C	IDM_LANG_OBJC	46014	-1	parity	
+6	6.16.1	item	Language/O/OScript	OScript	IDM_LANG_OSCRIPT	46077	-1	parity	
+6	6.17	popup	Language/P	P			-1	parity	
+6	6.17.0	item	Language/P/Pascal	Pascal	IDM_LANG_PASCAL	46011	-1	parity	
+6	6.17.1	item	Language/P/Perl	Perl	IDM_LANG_PERL	46013	-1	parity	
+6	6.17.2	item	Language/P/PHP	PHP	IDM_LANG_PHP	46008	-1	parity	
+6	6.17.3	item	Language/P/PostScript	PostScript	IDM_LANG_PS	46036	-1	parity	
+6	6.17.4	item	Language/P/PowerShell	PowerShell	IDM_LANG_POWERSHELL	46053	-1	parity	
+6	6.17.5	item	Language/P/Properties	Properties	IDM_LANG_PROPS	46035	-1	parity	
+6	6.17.6	item	Language/P/Purebasic	Purebasic	IDM_LANG_PUREBASIC	46067	-1	parity	
+6	6.17.7	item	Language/P/Python	Python	IDM_LANG_PYTHON	46012	-1	parity	
+6	6.18	popup	Language/R	R			-1	parity	
+6	6.18.0	item	Language/R/R	R	IDM_LANG_R	46054	-1	parity	
+6	6.18.1	item	Language/R/Raku	Raku	IDM_LANG_RAKU	46090	-1	parity	
+6	6.18.2	item	Language/R/REBOL	REBOL	IDM_LANG_REBOL	46078	-1	parity	
+6	6.18.3	item	Language/R/Registry	Registry	IDM_LANG_REGISTRY	46079	-1	parity	
+6	6.18.4	item	Language/R/Resource file	Resource file	IDM_LANG_RC	46017	-1	parity	
+6	6.18.5	item	Language/R/Ruby	Ruby	IDM_LANG_RUBY	46037	-1	parity	
+6	6.18.6	item	Language/R/Rust	Rust	IDM_LANG_RUST	46080	-1	parity	
+6	6.19	popup	Language/S	S			-1	parity	
+6	6.19.0	item	Language/S/SAS	SAS	IDM_LANG_SAS	46092	-1	parity	
+6	6.19.1	item	Language/S/Shell	Shell	IDM_LANG_BASH	46027	-1	parity	
+6	6.19.2	item	Language/S/Scheme	Scheme	IDM_LANG_SCHEME	46032	-1	parity	
+6	6.19.3	item	Language/S/Smalltalk	Smalltalk	IDM_LANG_SMALLTALK	46038	-1	parity	
+6	6.19.4	item	Language/S/Spice	Spice	IDM_LANG_SPICE	46081	-1	parity	
+6	6.19.5	item	Language/S/SQL	SQL	IDM_LANG_SQL	46020	-1	parity	
+6	6.19.6	item	Language/S/Structured Text	Structured Text	IDM_LANG_STTXT	46095	-1	parity	
+6	6.19.7	item	Language/S/Swift	Swift	IDM_LANG_SWIFT	46063	-1	parity	
+6	6.19.8	item	Language/S/S-Record	S-Record	IDM_LANG_SREC	46060	-1	parity	
+6	6.20	popup	Language/T	T			-1	parity	
+6	6.20.0	item	Language/T/TCL	TCL	IDM_LANG_TCL	46030	-1	parity	
+6	6.20.1	item	Language/T/Tektronix extended HEX	Tektronix extended HEX	IDM_LANG_TEHEX	46062	-1	parity	
+6	6.20.2	item	Language/T/TeX	TeX	IDM_LANG_TEX	46025	-1	parity	
+6	6.20.3	item	Language/T/TOML	TOML	IDM_LANG_TOML	46091	-1	parity	
+6	6.20.4	item	Language/T/txt2tags	txt2tags	IDM_LANG_TXT2TAGS	46082	-1	parity	
+6	6.20.5	item	Language/T/TypeScript	TypeScript	IDM_LANG_TYPESCRIPT	46084	-1	parity	
+6	6.21	popup	Language/V	V			-1	parity	
+6	6.21.0	item	Language/V/Visual Basic	Visual Basic	IDM_LANG_VB	46021	-1	parity	
+6	6.21.1	item	Language/V/Visual Prolog	Visual Prolog	IDM_LANG_VISUALPROLOG	46083	-1	parity	
+6	6.21.2	item	Language/V/VHDL	VHDL	IDM_LANG_VHDL	46039	-1	parity	
+6	6.21.3	item	Language/V/Verilog	Verilog	IDM_LANG_VERILOG	46043	-1	parity	
+6	6.22	item	Language/XML	XML	IDM_LANG_XML	46006	-1	parity	
+6	6.23	item	Language/YAML	YAML	IDM_LANG_YAML	46049	-1	parity	
+6	6.24	sep	Language				-1	structural	
+6	6.25	popup	Language/User Defined Language	User Defined Language			-1	parity	
+6	6.25.0	item	Language/User Defined Language/Define your language...	Define your language...	IDM_LANG_USER_DLG	46250	-1	parity	
+6	6.25.1	item	Language/User Defined Language/Open User Defined Language folder...	Open User Defined Language folder...	IDM_LANG_OPENUDLDIR	46300	-1	parity	
+6	6.25.2	item	Language/User Defined Language/Notepad++ User Defined Languages Collection	Notepad++ User Defined Languages Collection	IDM_LANG_UDLCOLLECTION_PROJECT_SITE	46301	-1	parity	
+6	6.26	item	Language/User-Defined	User-Defined	IDM_LANG_USER	46180	-1	parity	
+7	7	popup	Settings	Settings			2	parity	
+7	7.0	item	Settings/Preferences...	Preferences...	IDM_SETTING_PREFERENCE	48011	-1	parity	
+7	7.1	item	Settings/Style Configurator...	Style Configurator...	IDM_LANGSTYLE_CONFIG_DLG	46001	-1	parity	
+7	7.2	item	Settings/Shortcut Mapper...	Shortcut Mapper...	IDM_SETTING_SHORTCUT_MAPPER	48009	-1	parity	
+7	7.3	sep	Settings				-1	structural	
+7	7.4	popup	Settings/Import	Import			-1	parity	
+7	7.4.0	item	Settings/Import/Import plugin(s)...	Import plugin(s)...	IDM_SETTING_IMPORTPLUGIN	48005	-1	parity	
+7	7.4.1	item	Settings/Import/Import style theme(s)...	Import style theme(s)...	IDM_SETTING_IMPORTSTYLETHEMES	48006	-1	parity	
+7	7.5	sep	Settings				-1	structural	
+7	7.6	item	Settings/Edit Popup ContextMenu	Edit Popup ContextMenu	IDM_SETTING_EDITCONTEXTMENU	48018	-1	parity	
+8	8	popup	Tools	Tools			1	parity	
+8	8.0	popup	Tools/MD5	MD5			-1	parity	
+8	8.0.0	item	Tools/MD5/Generate...	Generate...	IDM_TOOL_MD5_GENERATE	48501	-1	parity	
+8	8.0.1	item	Tools/MD5/Generate from files...	Generate from files...	IDM_TOOL_MD5_GENERATEFROMFILE	48502	-1	parity	
+8	8.0.2	item	Tools/MD5/Generate from selection into clipboard	Generate from selection into clipboard	IDM_TOOL_MD5_GENERATEINTOCLIPBOARD	48503	-1	parity	
+8	8.1	popup	Tools/SHA-1	SHA-1			-1	parity	
+8	8.1.0	item	Tools/SHA-1/Generate...	Generate...	IDM_TOOL_SHA1_GENERATE	48507	-1	parity	
+8	8.1.1	item	Tools/SHA-1/Generate from files...	Generate from files...	IDM_TOOL_SHA1_GENERATEFROMFILE	48508	-1	parity	
+8	8.1.2	item	Tools/SHA-1/Generate from selection into clipboard	Generate from selection into clipboard	IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD	48509	-1	parity	
+8	8.2	popup	Tools/SHA-256	SHA-256			-1	parity	
+8	8.2.0	item	Tools/SHA-256/Generate...	Generate...	IDM_TOOL_SHA256_GENERATE	48504	-1	parity	
+8	8.2.1	item	Tools/SHA-256/Generate from files...	Generate from files...	IDM_TOOL_SHA256_GENERATEFROMFILE	48505	-1	parity	
+8	8.2.2	item	Tools/SHA-256/Generate from selection into clipboard	Generate from selection into clipboard	IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD	48506	-1	parity	
+8	8.3	popup	Tools/SHA-512	SHA-512			-1	parity	
+8	8.3.0	item	Tools/SHA-512/Generate...	Generate...	IDM_TOOL_SHA512_GENERATE	48510	-1	parity	
+8	8.3.1	item	Tools/SHA-512/Generate from files...	Generate from files...	IDM_TOOL_SHA512_GENERATEFROMFILE	48511	-1	parity	
+8	8.3.2	item	Tools/SHA-512/Generate from selection into clipboard	Generate from selection into clipboard	IDM_TOOL_SHA512_GENERATEINTOCLIPBOARD	48512	-1	parity	
+9	9	popup	Macro	Macro			0	parity	
+9	9.0	item	Macro/Start Recording	Start Recording	IDM_MACRO_STARTRECORDINGMACRO	42018	8	parity	
+9	9.1	item	Macro/Stop Recording	Stop Recording	IDM_MACRO_STOPRECORDINGMACRO	42019	1	parity	
+9	9.2	item	Macro/Playback	Playback	IDM_MACRO_PLAYBACKRECORDEDMACRO	42021	0	parity	
+9	9.3	item	Macro/Save Current Recorded Macro...	Save Current Recorded Macro...	IDM_MACRO_SAVECURRENTMACRO	42025	0	parity	
+9	9.4	item	Macro/Run a Macro Multiple Times...	Run a Macro Multiple Times...	IDM_MACRO_RUNMULTIMACRODLG	42032	0	parity	
+10	10	popup	Run	Run			0	parity	
+10	10.0	item	Run/Run...	Run...	IDM_EXECUTE	49000	0	parity	
+10	10.1	sep	Run				-1	structural	
+10	10.2	item	Run/Validate shortcuts.xml	Validate shortcuts.xml	IDM_EXECUTE_VALIDATE_SHORTCUTSXML	49001	-1	parity	
+11	11	popup	Plugins	Plugins			0	parity	
+11	11.0	item	Plugins/Open Plugins Folder...	Open Plugins Folder...	IDM_SETTING_OPENPLUGINSDIR	48014	-1	parity	
+12	12	popup	Window	Window			0	parity	
+12	12.0	popup	Window/Sort By	Sort By			-1	parity	
+12	12.0.0	item	Window/Sort By/Name A to Z	Name A to Z	IDM_WINDOW_SORT_FN_ASC	11002	-1	parity	
+12	12.0.1	item	Window/Sort By/Name Z to A	Name Z to A	IDM_WINDOW_SORT_FN_DSC	11003	-1	parity	
+12	12.0.2	item	Window/Sort By/Path A to Z	Path A to Z	IDM_WINDOW_SORT_FP_ASC	11004	-1	parity	
+12	12.0.3	item	Window/Sort By/Path Z to A	Path Z to A	IDM_WINDOW_SORT_FP_DSC	11005	-1	parity	
+12	12.0.4	item	Window/Sort By/Type A to Z	Type A to Z	IDM_WINDOW_SORT_FT_ASC	11006	-1	parity	
+12	12.0.5	item	Window/Sort By/Type Z to A	Type Z to A	IDM_WINDOW_SORT_FT_DSC	11007	-1	parity	
+12	12.0.6	item	Window/Sort By/Content Length Ascending	Content Length Ascending	IDM_WINDOW_SORT_FS_ASC	11008	-1	parity	
+12	12.0.7	item	Window/Sort By/Content Length Descending	Content Length Descending	IDM_WINDOW_SORT_FS_DSC	11009	-1	parity	
+12	12.0.8	item	Window/Sort By/Modified Time Ascending	Modified Time Ascending	IDM_WINDOW_SORT_FD_ASC	11010	-1	parity	
+12	12.0.9	item	Window/Sort By/Modified Time Descending	Modified Time Descending	IDM_WINDOW_SORT_FD_DSC	11011	-1	parity	
+12	12.1	item	Window/Windows...	Windows...	IDM_WINDOW_WINDOWS	11001	0	parity	
+12	12.2	sep	Window				-1	structural	
+12	12.3	item	Window/Recent Window	Recent Window	IDM_WINDOW_MRU_FIRST	11020	-1	parity	
+13	13	popup	?	?			0	parity	
+13	13.0	item	?/Command Line Arguments...	Command Line Arguments...	IDM_CMDLINEARGUMENTS	47010	-1	parity	
+13	13.1	sep	?				-1	structural	
+13	13.2	item	?/Notepad++ Home	Notepad++ Home	IDM_HOMESWEETHOME	47001	-1	parity	
+13	13.3	item	?/Notepad++ Project Page	Notepad++ Project Page	IDM_PROJECTPAGE	47002	-1	parity	
+13	13.4	item	?/Notepad++ Online User Manual	Notepad++ Online User Manual	IDM_ONLINEDOCUMENT	47003	-1	parity	
+13	13.5	item	?/Notepad++ Community (Forum)	Notepad++ Community (Forum)	IDM_FORUM	47004	-1	parity	
+13	13.6	sep	?				-1	structural	
+13	13.7	item	?/Update Notepad++	Update Notepad++	IDM_UPDATE_NPP	47006	-1	delta	the reference keeps this row in the resource and DELETES it at menu-init time when there is no updater helper or disableNppAutoUpdate.xml forbids updating (Notepad_plus.cpp:572-581: DeleteMenu by command for the two rows, then DeleteMenu by position for the separator they leave behind). The port deletes the same three rows by the same rule (_buildHelpMenu), and on macOS there is no GUP helper, so NppGUI::_doesExistUpdater is false (main.mm:409) and both products show the 9-entry no-updater help menu. The command itself is ported (NppCommandDispatcher.mm `case IDM_UPDATE_NPP`), so a build that ships an updater gets the row back — and this row turns into parity, which the harness reports
+13	13.8	item	?/Set Updater Proxy...	Set Updater Proxy...	IDM_CONFUPDATERPROXY	47009	-1	delta	the same delete as IDM_UPDATE_NPP above: the row is the updater's proxy page, and it goes with the updater. Ported as a command (NppCommandDispatcher.mm `case IDM_CONFUPDATERPROXY`, which opens the same proxy page the Settings dialog uses), hidden by the same reference rule
+13	13.9	sep	?				-1	structural	
+13	13.10	item	?/Debug Info...	Debug Info...	IDM_DEBUGINFO	47012	-1	parity	
+13	13.11	item	?/About Notepad++	About Notepad++	IDM_ABOUT	47000	-1	parity	
+14	14	item	＋	＋	IDM_FILE_NEW	41001	-1	parity	
+15	15	popup	▼	▼			-1	delta	the resource appends three bare MENUITEMs after "&?" — "＋" (IDM_FILE_NEW), the "▼" popup and "✕" (IDM_FILE_CLOSE) — the first and last HELP-styled, which is what makes Windows right-justify them in the menu bar. The port draws the same three glyphs, right-aligned, in the in-window menu-bar view, and they dispatch the same commands; "▼" tracks a freshly built drop list rather than owning a persistent popup, so there is no NSMenu to report as its submenu. "＋" and "✕" match as plain parity (same glyph, same command, same place); only this popup row differs, in mechanism
+15	15.0	item	▼/Recent Window	Recent Window	IDM_DROPLIST_LIST	14001	-1	delta	the resource's single GRAYED row is a placeholder for the whole popup, not an item anyone can click: the reference fills the list at TrackPopupMenu time with IDM_DROPLIST_MRU_FIRST + i (menuCmdID.h:662-664, dispatched at NppCommands.cpp:4417-4419), and the port builds the same list in dropListMenuForMenuBarView:. The port's dump carries IDM_DROPLIST_LIST on the glyph itself, so the command is present; the GRAYED placeholder row is not, because the port has no persistent menu to hold it
+16	16	item	✕	✕	IDM_FILE_CLOSE	41003	-1	parity	
+# langMenuCompact=yes excludedLanguages=0 dump_rows=621

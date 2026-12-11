@@ -1,0 +1,17 @@
+# golden/decisions.tsv — every resource row the port answers differently, and why.
+#
+# Columns:  (blank)  id  path  status  reason  evidence
+#
+# The join in checklist.py derives a verdict for every row of IDR_M30_MENU; a row it
+# cannot call `parity` is a `gap` unless it appears here. That is the whole gate of
+# Phase 78: the port may differ from the Windows version, but only in a way somebody
+# wrote down, with the reference's own code as the reason. A row that stops being a
+# gap because the port fixed it is reported too — the harness prints the decisions
+# that no longer buy anything, so an entry cannot outlive the difference it explains.
+#
+# There are four. Everything else about the surface agrees.
+
+	IDM_UPDATE_NPP	?/Update Notepad++	delta	the reference keeps this row in the resource and DELETES it at menu-init time when there is no updater helper or disableNppAutoUpdate.xml forbids updating (Notepad_plus.cpp:572-581: DeleteMenu by command for the two rows, then DeleteMenu by position for the separator they leave behind). The port deletes the same three rows by the same rule (_buildHelpMenu), and on macOS there is no GUP helper, so NppGUI::_doesExistUpdater is false (main.mm:409) and both products show the 9-entry no-updater help menu. The command itself is ported (NppCommandDispatcher.mm `case IDM_UPDATE_NPP`), so a build that ships an updater gets the row back — and this row turns into parity, which the harness reports	Sources/App/NppCommandDispatcher.mm (_buildHelpMenu) · Sources/App/main.mm:409 · Phase 71 (docs/PHASE_LOG.md:3491)
+	IDM_CONFUPDATERPROXY	?/Set Updater Proxy...	delta	the same delete as IDM_UPDATE_NPP above: the row is the updater's proxy page, and it goes with the updater. Ported as a command (NppCommandDispatcher.mm `case IDM_CONFUPDATERPROXY`, which opens the same proxy page the Settings dialog uses), hidden by the same reference rule	Sources/App/NppCommandDispatcher.mm (_buildHelpMenu, `case IDM_CONFUPDATERPROXY`) · Phase 71
+		▼	delta	the resource appends three bare MENUITEMs after "&?" — "＋" (IDM_FILE_NEW), the "▼" popup and "✕" (IDM_FILE_CLOSE) — the first and last HELP-styled, which is what makes Windows right-justify them in the menu bar. The port draws the same three glyphs, right-aligned, in the in-window menu-bar view, and they dispatch the same commands; "▼" tracks a freshly built drop list rather than owning a persistent popup, so there is no NSMenu to report as its submenu. "＋" and "✕" match as plain parity (same glyph, same command, same place); only this popup row differs, in mechanism	Sources/App/NppMenuBarView.mm:260-295 · the dump's rows 13/14/15 (docs/PLATFORM_MAPPING.md)
+	IDM_DROPLIST_LIST	▼/Recent Window	delta	the resource's single GRAYED row is a placeholder for the whole popup, not an item anyone can click: the reference fills the list at TrackPopupMenu time with IDM_DROPLIST_MRU_FIRST + i (menuCmdID.h:662-664, dispatched at NppCommands.cpp:4417-4419), and the port builds the same list in dropListMenuForMenuBarView:. The port's dump carries IDM_DROPLIST_LIST on the glyph itself, so the command is present; the GRAYED placeholder row is not, because the port has no persistent menu to hold it	Sources/App/NppCommandDispatcher.mm:10450 · Sources/App/NppMenuBarView.mm:263-285

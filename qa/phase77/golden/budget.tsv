@@ -1,0 +1,29 @@
+# Phase 77 golden: the performance budgets. `perf.py budget` recomputes every metric
+# from a measured run (perf.py, derive_metrics) and compares it with `budget`.
+# relation=max means measured must be <= budget, relation=min means >= budget.
+# `from` and `margin` record how each budget was derived from a measured value, so a
+# budget is a documented decision rather than a number that happened to work once.
+# Absolute times carry a wide margin on purpose: they move with the machine. The shape
+# metrics (ratios, factors, per-file costs) barely move, and those are what catch a
+# defect.
+#
+# kind=documented rows are not assertions about the port's own code: they pin a cost
+# that lives inside the vendored engine (hotpaths.py engine proves those trees are
+# byte-identical to the reference's, and the project rules forbid changing them). They
+# are reported, never failed, with a ceiling high enough to ignore noise and low enough
+# to notice if the engine is ever swapped for one that behaves differently.
+# Columns: kind, metric, relation, budget, from, margin, note.
+budget	startup.init_s	max	1.5	0.175	8.5	the boot before a file is touched; generous, because it is the number a cold dyld cache and a busy disk move the most
+budget	startup.total_s	max	1.5	0.175	8.5	the whole loading time -loadingTime reports, which is the four phases summed
+budget	startup.phases_vs_total_s	max	0.01	0.0	1	the four phases must add up to the total nppLoadingTimesText() reports — an exact invariant of the same code the -loadingTime box shows, not a tolerance on speed
+budget	rss.idle_mb	max	260.0	156.0	1.6	an empty window; vmmap shows the bulk is two 1854x1084 IOSurface back buffers plus AppKit and the dyld shared cache, none of which the port allocates
+budget	open.linear_ratio_16_64	max	6.0	3.78	1.6	the load path must stay linear: 4x the bytes may cost at most ~6x the time
+budget	open.throughput_mbps	min	80.0	333.0	4	the floor below which the chunked reader is clearly broken
+budget	open.work_2m_lines_s	max	0.5	0.077	6.5	2 000 000 lines: Scintilla's per-line index cost, the shape a log file has
+budget	open.utf8_vs_ascii_ratio	max	3.5	1.93	1.8	16 MB of multibyte text must not cost more than 3.5x the same size in ASCII
+budget	open.ansi_vs_utf8_ratio	max	4.0	0.85	4.7	the CP1252 path converts every block through iconv (Phase 76 pinned which table); this is the budget that notices if that conversion ever gets worse
+budget	rss.marginal_factor_normal	max	6.0	4.12	1.45	RSS per file byte over the empty launch, for ordinary files — Scintilla's document, its line index and the read buffer
+budget	rss.long_line_control_factor	max	4.5	2.16	2.1	32 MB in 32 KB lines: the control for the row below
+documented	rss.longest_line_factor	max	26.0	18.0	1.45	the same 32 MB in ONE line costs this much, 8x the control above. The cost is Scintilla's LineLayout/Positions for a single very long line: identical engine bytes, identical in the Windows original (hotpaths.py engine), unmodifiable by project rule. Pinned so a future engine bump says so loudly
+documented	open.layout_ratio_oneline_vs_longlines	max	10.0	4.76	2.1	and the same shape shows up in the first frame, not in the load: one long line costs this much more to lay out than the same bytes in 32 KB lines. Engine-side again
+budget	session.per_file_ms	max	4.0	1.1	3.6	restoring one more tab, measured from 25 to 400 files

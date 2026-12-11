@@ -1,0 +1,204 @@
+# Phase 76 golden: the UDL model feedUserLang/feedUserSettings/feedUserKeywordList
+# leaves behind. One row per (fixture, entry, field); entry is the index in the
+# model, so a discarded entry shifts the survivors up (the reference decrements
+# _nbUserLang again, Parameters.cpp:4404).
+# Derived by parsing the fixtures with Python's own XML reader and re-reading
+# the reference's algorithm (Parameters.cpp:4353-4409, :5143-5177, :5180-5257).
+# The keyword id table is the reference's own GlobalMappers, extracted from
+# UserDefineDialog.h — including that keywordIdMapper.insert() keeps every
+# alias while keywordNameMapper[id] = name keeps only the newest.
+# entry -1 rows are fixture-level: nbEntries, discardedName, skippedUnnamed.
+# nbStyles is the seeding loop (Parameters.cpp:4396-4401): every entry ends up
+# with a style for each SCE_USER style id, named from styleNameMapper.
+# Columns: fixture, entry, field, value.
+fixture	entry	field	value
+21	-1	nbEntries	1
+21	0	nbStyles	24
+21	0	allowFoldOfComments	false
+21	0	darkModeTheme	true
+21	0	decimalSeparator	1
+21	0	ext	p76 p76x
+21	0	foldCompact	true
+21	0	forcePureLC	2
+21	0	isCaseIgnored	true
+21	0	isPrefix1	true
+21	0	isPrefix2	false
+21	0	isPrefix3	true
+21	0	isPrefix4	false
+21	0	isPrefix5	true
+21	0	isPrefix6	false
+21	0	isPrefix7	true
+21	0	isPrefix8	false
+21	0	name	P76 Two-One
+21	0	udlVersion	2.1
+21	0	kwlist0	00// 01 02 03/* 04*/
+21	0	kwlist1	imported string too long, needs to be < max_char(30720)
+21	0	kwlist10	<begin>
+21	0	kwlist11	|
+21	0	kwlist12	<end>
+21	0	kwlist13	BEGIN
+21	0	kwlist14	
+21	0	kwlist15	END
+21	0	kwlist16	/*
+21	0	kwlist17	
+21	0	kwlist18	*/
+21	0	kwlist19	legacy alias still fills Keywords1
+21	0	kwlist2	0x
+21	0	kwlist20	four
+21	0	kwlist21	
+21	0	kwlist22	four
+21	0	kwlist23	five
+21	0	kwlist24	six
+21	0	kwlist25	seven
+21	0	kwlist26	eight
+21	0	kwlist27	00" 01\ 02" 03' 04 05' 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+21	0	kwlist3	A
+21	0	kwlist4	a
+21	0	kwlist5	f
+21	0	kwlist6	u
+21	0	kwlist7	..
+21	0	kwlist8	+ - *
+21	0	kwlist9	AND OR
+old	-1	nbEntries	1
+old	0	nbStyles	24
+old	0	allowFoldOfComments	false
+old	0	darkModeTheme	false
+old	0	decimalSeparator	0
+old	0	ext	p76old
+old	0	foldCompact	false
+old	0	forcePureLC	0
+old	0	isCaseIgnored	false
+old	0	isPrefix1	true
+old	0	isPrefix2	false
+old	0	isPrefix3	true
+old	0	isPrefix4	false
+old	0	isPrefix5	false
+old	0	isPrefix6	false
+old	0	isPrefix7	false
+old	0	isPrefix8	false
+old	0	name	P76 Legacy
+old	0	udlVersion	
+old	0	kwlist0	00# 03 04 00((EOL)) 01 02
+old	0	kwlist1	
+old	0	kwlist10	BEGIN
+old	0	kwlist11	
+old	0	kwlist12	END
+old	0	kwlist13	
+old	0	kwlist14	
+old	0	kwlist15	
+old	0	kwlist16	
+old	0	kwlist17	
+old	0	kwlist18	
+old	0	kwlist19	alpha beta
+old	0	kwlist2	
+old	0	kwlist20	gamma
+old	0	kwlist21	
+old	0	kwlist22	
+old	0	kwlist23	
+old	0	kwlist24	
+old	0	kwlist25	
+old	0	kwlist26	
+old	0	kwlist27	00 01 02{ 03( 04 05, 06[ 07 08} 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+old	0	kwlist3	
+old	0	kwlist4	
+old	0	kwlist5	
+old	0	kwlist6	
+old	0	kwlist7	
+old	0	kwlist8	+ -
+old	0	kwlist9	
+broken	-1	nbEntries	1
+broken	-1	discardedName	P76 NoSettings
+broken	-1	skippedUnnamed	1
+broken	0	nbStyles	24
+broken	0	allowFoldOfComments	false
+broken	0	darkModeTheme	false
+broken	0	decimalSeparator	0
+broken	0	ext	x3
+broken	0	foldCompact	false
+broken	0	forcePureLC	0
+broken	0	isCaseIgnored	true
+broken	0	isPrefix1	false
+broken	0	isPrefix2	false
+broken	0	isPrefix3	false
+broken	0	isPrefix4	false
+broken	0	isPrefix5	false
+broken	0	isPrefix6	false
+broken	0	isPrefix7	false
+broken	0	isPrefix8	false
+broken	0	name	P76 Survives
+broken	0	udlVersion	
+broken	0	kwlist0	
+broken	0	kwlist1	
+broken	0	kwlist10	
+broken	0	kwlist11	
+broken	0	kwlist12	
+broken	0	kwlist13	
+broken	0	kwlist14	
+broken	0	kwlist15	
+broken	0	kwlist16	
+broken	0	kwlist17	
+broken	0	kwlist18	
+broken	0	kwlist19	survivor
+broken	0	kwlist2	
+broken	0	kwlist20	
+broken	0	kwlist21	
+broken	0	kwlist22	
+broken	0	kwlist23	
+broken	0	kwlist24	
+broken	0	kwlist25	
+broken	0	kwlist26	
+broken	0	kwlist27	
+broken	0	kwlist3	
+broken	0	kwlist4	
+broken	0	kwlist5	
+broken	0	kwlist6	
+broken	0	kwlist7	
+broken	0	kwlist8	
+broken	0	kwlist9	
+markdown	-1	nbEntries	1
+markdown	0	nbStyles	24
+markdown	0	allowFoldOfComments	false
+markdown	0	darkModeTheme	false
+markdown	0	decimalSeparator	0
+markdown	0	ext	md markdown
+markdown	0	foldCompact	false
+markdown	0	forcePureLC	2
+markdown	0	isCaseIgnored	true
+markdown	0	isPrefix1	true
+markdown	0	isPrefix2	true
+markdown	0	isPrefix3	true
+markdown	0	isPrefix4	true
+markdown	0	isPrefix5	true
+markdown	0	isPrefix6	true
+markdown	0	isPrefix7	true
+markdown	0	isPrefix8	false
+markdown	0	name	Markdown (preinstalled)
+markdown	0	udlVersion	2.1
+markdown	0	kwlist0	00# 01 02((EOL)) 03<!-- 04-->
+markdown	0	kwlist1	
+markdown	0	kwlist10	
+markdown	0	kwlist11	
+markdown	0	kwlist12	
+markdown	0	kwlist13	
+markdown	0	kwlist14	
+markdown	0	kwlist15	
+markdown	0	kwlist16	
+markdown	0	kwlist17	
+markdown	0	kwlist18	
+markdown	0	kwlist19	../ (../ http:// (http:// https:// (https:// mailto: (mailto: ftp:// (ftp:// ftps:// (ftps:// (/ /
+markdown	0	kwlist2	
+markdown	0	kwlist20	==== ----
+markdown	0	kwlist21	*** ___
+markdown	0	kwlist22	** __
+markdown	0	kwlist23	* _
+markdown	0	kwlist24	** __
+markdown	0	kwlist25	* _
+markdown	0	kwlist26	
+markdown	0	kwlist27	00![ 00[ 01\ 02] 02] 03``` 03` 03~~~ 04\ 05``` 05((EOL `)) 05~~~ 06*** 07\ 08((EOL ***)) 09** 10\ 11((EOL **)) 12* 13\ 14((EOL *)) 15** 16\ 17((EOL **)) 18* 19\ 20((EOL *)) 21 22 23
+markdown	0	kwlist3	
+markdown	0	kwlist4	
+markdown	0	kwlist5	.
+markdown	0	kwlist6	.
+markdown	0	kwlist7	
+markdown	0	kwlist8	< > \< \> \\ \` \* \_ \{ \} \[ \] \( \) \# \+ \- \. \! \~ \| |:-: |:--: |:---: | :-: :--: :---: :|: |: :|
+markdown	0	kwlist9	- + :- :-- :--- :

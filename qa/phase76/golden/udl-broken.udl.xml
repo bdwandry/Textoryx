@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NotepadPlus>
+    <UserLang name="P76 NoSettings" ext="x1">
+        <KeywordLists>
+            <Keywords name="Keywords1">never read</Keywords>
+        </KeywordLists>
+        <Styles />
+    </UserLang>
+    <UserLang name="" ext="x2">
+        <Settings />
+        <KeywordLists />
+        <Styles />
+    </UserLang>
+    <UserLang name="P76 Survives" ext="x3">
+        <Settings>
+            <Global caseIgnored="yes" />
+        </Settings>
+        <KeywordLists>
+            <Keywords name="Keywords1">survivor</Keywords>
+        </KeywordLists>
+        <Styles />
+    </UserLang>
+</NotepadPlus>

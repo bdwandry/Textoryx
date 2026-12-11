@@ -1,0 +1,32 @@
+# Phase 76 golden: Searching::buildSearchFlags for every dialog combination.
+# Authority: FindReplaceDlg.h:141-147 (the formula) and the SCFIND_* values
+# values, parsed from the vendored Vendor/scintilla/include/Scintilla.h and
+# BoostRegexSearch.h both programs build against — Scintilla 5 moved
+# SCFIND_REGEXP to 0x00200000 and SCFIND_POSIX to 0x00400000.
+# Columns: wholeWord, matchCase, searchType (0 normal 1 extended 2 regex),
+#          dotMatchesNewline, expected flags (decimal).
+wholeWord	matchCase	searchType	dotMatchesNewline	flags
+0	0	0	0	0
+0	0	0	1	0
+0	0	1	0	0
+0	0	1	1	0
+0	0	2	0	6291456
+0	0	2	1	274726912
+0	1	0	0	4
+0	1	0	1	4
+0	1	1	0	4
+0	1	1	1	4
+0	1	2	0	6291460
+0	1	2	1	274726916
+1	0	0	0	2
+1	0	0	1	2
+1	0	1	0	2
+1	0	1	1	2
+1	0	2	0	6291458
+1	0	2	1	274726914
+1	1	0	0	6
+1	1	0	1	6
+1	1	1	0	6
+1	1	1	1	6
+1	1	2	0	6291462
+1	1	2	1	274726918

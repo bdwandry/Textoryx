@@ -1,0 +1,325 @@
+# golden/labels.tsv — every caption the port draws through groupBoxAtX/checkAtX/radioAtX/pushAtX/labelAtX at a rect the reference's .rc resources also use, written by qa/phase82/labels.py on 2026-12-10. Only controls joined to exactly one resource caption are listed.
+helper	x	y	w	h	rc_class	rc_caption	port_caption	verdict
+groupBoxAtX	134	3	186	36	GROUPBOX	Localization	Localization	equal
+groupBoxAtX	134	45	186	43	GROUPBOX	Menu	Menu	equal
+checkAtX	140	57	174	10	CHECKBOX	Hide (use Alt or F10 key to toggle)	Hide (use Alt or F10 key to toggle)	equal
+checkAtX	140	72	174	10	CHECKBOX	Hide right shortcuts ＋ ▼ ✕	Hide right shortcuts ＋ ▼ ✕	equal
+groupBoxAtX	134	94	186	28	GROUPBOX	Status Bar	Status Bar	equal
+checkAtX	140	106	174	10	CHECKBOX	Hide	Hide	equal
+groupBoxAtX	134	128	186	50	GROUPBOX	Dialog Font (Need to restart Notepad++)	Dialog Font (Need to restart Notepad++)	equal
+labelAtX	140	143	45	8	LTEXT/RTEXT/CTEXT/TEXT	Size:	Size:	equal
+labelAtX	140	160	45	8	LTEXT/RTEXT/CTEXT/TEXT	Name:	Name:	equal
+groupBoxAtX	74	24	297	145	GROUPBOX	Search Engine (for command "Search on Internet")	Search Engine (for command "Search on Internet")	equal
+radioAtX	105	43	180	10	RADIOBUTTON	DuckDuckGo	DuckDuckGo	equal
+radioAtX	105	58	180	10	RADIOBUTTON	Google	Google	equal
+radioAtX	105	73	180	10	RADIOBUTTON	Yahoo!	Yahoo!	equal
+radioAtX	105	88	180	10	RADIOBUTTON	Stack Overflow	Stack Overflow	equal
+radioAtX	105	103	180	10	RADIOBUTTON	Set your search engine here:	Set your search engine here:	equal
+labelAtX	114	134	245	20	LTEXT/RTEXT/CTEXT/TEXT	Example: https://www.google.com/search?q=$(CURRENT_WORD)	Example: https://www.google.com/search?q=$(CURRENT_WORD)	equal
+groupBoxAtX	22	21	83	89	GROUPBOX	Fold Margin Style	Fold Margin Style	equal
+radioAtX	28	34	62	10	RADIOBUTTON	Simple	Simple	equal
+radioAtX	28	49	62	10	RADIOBUTTON	Arrow	Arrow	equal
+radioAtX	28	64	62	10	RADIOBUTTON	Circle tree	Circle tree	equal
+radioAtX	28	79	62	10	RADIOBUTTON	Box tree	Box tree	equal
+radioAtX	28	94	62	10	RADIOBUTTON	None	None	equal
+groupBoxAtX	22	116	83	45	GROUPBOX	Border Width	Border Width	equal
+labelAtX	92	130	12	8	LTEXT/RTEXT/CTEXT/TEXT	0	0	equal
+checkAtX	28	146	60	10	CHECKBOX	No edge	No edge	equal
+groupBoxAtX	116	21	148	89	GROUPBOX	Vertical Edge Settings	Vertical Edge Settings	equal
+checkAtX	127	94	122	10	CHECKBOX	Background mode	Background mode	equal
+groupBoxAtX	116	116	148	45	GROUPBOX	Change History	Change History	equal
+checkAtX	122	129	140	10	CHECKBOX	Show in the margin	Show in the margin	equal
+checkAtX	122	144	140	10	CHECKBOX	Show in the text	Show in the text	equal
+groupBoxAtX	274	21	135	59	GROUPBOX	Line Number	Line Number	equal
+checkAtX	280	34	85	10	CHECKBOX	Display	Display	equal
+radioAtX	292	49	110	10	RADIOBUTTON	Dynamic width	Dynamic width	equal
+radioAtX	292	64	110	10	RADIOBUTTON	Constant width	Constant width	equal
+groupBoxAtX	274	86	135	63	GROUPBOX	Padding	Padding	equal
+labelAtX	280	100	45	8	LTEXT/RTEXT/CTEXT/TEXT	Left	Left	equal
+labelAtX	396	100	12	8	LTEXT/RTEXT/CTEXT/TEXT	0	0	equal
+labelAtX	282	116	43	8	LTEXT/RTEXT/CTEXT/TEXT	Right	Right	equal
+labelAtX	396	116	12	8	LTEXT/RTEXT/CTEXT/TEXT	0	0	equal
+labelAtX	275	132	72	8	LTEXT/RTEXT/CTEXT/TEXT	Distraction Free	Distraction Free	equal
+labelAtX	396	132	12	8	LTEXT/RTEXT/CTEXT/TEXT	0	0	equal
+checkAtX	280	155	150	10	CHECKBOX	Display bookmark	Display bookmark	equal
+checkAtX	28	25	100	10	CHECKBOX	Hide	Hide	equal
+radioAtX	28	67	135	10	RADIOBUTTON	Fluent UI: small	Fluent UI: small	equal
+radioAtX	28	80	135	10	RADIOBUTTON	Fluent UI: large	Fluent UI: large	equal
+radioAtX	28	93	135	10	RADIOBUTTON	Filled Fluent UI: small	Filled Fluent UI: small	equal
+radioAtX	28	106	135	10	RADIOBUTTON	Filled Fluent UI: large	Filled Fluent UI: large	equal
+radioAtX	28	119	135	10	RADIOBUTTON	Standard icons: small	Standard icons: small	equal
+groupBoxAtX	171	19	250	173	GROUPBOX	Colorization	Colorization	equal
+radioAtX	197	32	93	10	RADIOBUTTON	Complete	Complete	equal
+radioAtX	197	45	79	10	RADIOBUTTON	Partial	Partial	equal
+groupBoxAtX	184	67	224	115	GROUPBOX	Color choice	Color choice	equal
+radioAtX	195	80	77	10	RADIOBUTTON	Red	Red	equal
+radioAtX	195	94	77	10	RADIOBUTTON	Green	Green	equal
+radioAtX	195	108	77	10	RADIOBUTTON	Blue	Blue	equal
+radioAtX	195	122	77	10	RADIOBUTTON	Purple	Purple	equal
+radioAtX	195	136	77	10	RADIOBUTTON	Cyan	Cyan	equal
+radioAtX	195	150	77	10	RADIOBUTTON	Olive	Olive	equal
+radioAtX	195	164	77	10	RADIOBUTTON	Yellow	Yellow	equal
+radioAtX	278	80	112	10	RADIOBUTTON	Default	Default	equal
+radioAtX	278	94	112	10	RADIOBUTTON	System Accent	System Accent	equal
+radioAtX	278	108	112	10	RADIOBUTTON	Custom	Custom	equal
+checkAtX	62	21	100	10	CHECKBOX	Hide	Hide	equal
+groupBoxAtX	50	38	181	130	GROUPBOX	Behavior	Behavior	equal
+checkAtX	62	49	164	10	CHECKBOX	Vertical	Vertical	equal
+checkAtX	62	62	164	10	CHECKBOX	Multi-line	Multi-line	equal
+checkAtX	62	91	164	10	CHECKBOX	Lock (no drag and drop)	Lock (no drag and drop)	equal
+checkAtX	62	104	164	10	CHECKBOX	Double click to close document	Double click to close document	equal
+checkAtX	62	117	164	10	CHECKBOX	Exit on close the last tab	Exit on close the last tab	equal
+labelAtX	52	147	132	10	LTEXT/RTEXT/CTEXT/TEXT	Max. tab label length:	Max. tab label length:	equal
+groupBoxAtX	239	38	181	130	GROUPBOX	Look & feel	Look & feel	equal
+checkAtX	251	49	164	10	CHECKBOX	Reduce	Reduce	equal
+checkAtX	251	62	164	10	CHECKBOX	Alternate icons	Alternate icons	equal
+checkAtX	251	76	164	10	CHECKBOX	Change inactive tab color	Change inactive tab color	equal
+checkAtX	251	89	164	10	CHECKBOX	Draw a coloured bar on active tab	Draw a coloured bar on active tab	equal
+checkAtX	251	113	164	10	CHECKBOX	Show close button	Show close button	equal
+checkAtX	251	126	164	10	CHECKBOX	Enable pin tab feature	Enable pin tab feature	equal
+checkAtX	251	139	164	10	CHECKBOX	Show only pinned button	Show only pinned button	equal
+checkAtX	251	152	164	10	CHECKBOX	Show buttons on inactive tabs	Show buttons on inactive tabs	equal
+groupBoxAtX	11	3	150	74	GROUPBOX	Current Line Indicator	Current Line Indicator	equal
+radioAtX	17	16	100	10	RADIOBUTTON	None	None	equal
+radioAtX	17	31	100	10	RADIOBUTTON	Highlight Background	Highlight Background	equal
+radioAtX	17	46	100	10	RADIOBUTTON	Frame	Frame	equal
+labelAtX	30	60	37	8	LTEXT/RTEXT/CTEXT/TEXT	Width:	Width:	equal
+labelAtX	127	60	12	8	LTEXT/RTEXT/CTEXT/TEXT	1	1	equal
+groupBoxAtX	11	83	150	47	GROUPBOX	Caret Settings	Caret Settings	equal
+labelAtX	30	98	37	8	LTEXT/RTEXT/CTEXT/TEXT	Width:	Width:	equal
+labelAtX	14	114	53	8	LTEXT/RTEXT/CTEXT/TEXT	Blink rate:	Blink rate:	equal
+labelAtX	140	114	12	8	LTEXT/RTEXT/CTEXT/TEXT	S	S	equal
+labelAtX	68	114	12	8	LTEXT/RTEXT/CTEXT/TEXT	F	F	equal
+groupBoxAtX	11	136	150	59	GROUPBOX	Line Wrap	Line Wrap	equal
+radioAtX	17	149	68	10	RADIOBUTTON	Default	Default	equal
+radioAtX	17	164	68	10	RADIOBUTTON	Aligned	Aligned	equal
+radioAtX	17	179	68	10	RADIOBUTTON	Indent	Indent	equal
+checkAtX	173	13	270	10	CHECKBOX	Enable smooth font	Enable smooth font	equal
+checkAtX	173	28	270	10	CHECKBOX	Enable virtual space	Enable virtual space	equal
+checkAtX	173	43	270	10	CHECKBOX	Make current level folding/unfolding commands toggleable	Make current level folding/unfolding commands toggleable	equal
+checkAtX	173	58	270	10	CHECKBOX	Keep selection when right-click outside of selection	Keep selection when right-click outside of selection	equal
+checkAtX	173	73	270	10	CHECKBOX	Enable Copy/Cut Line without selection	Enable Copy/Cut Line without selection	equal
+checkAtX	173	88	270	10	CHECKBOX	Apply custom color to selected text foreground	Apply custom color to selected text foreground	equal
+checkAtX	173	103	270	10	CHECKBOX	Enable scrolling beyond last line	Enable scrolling beyond last line	equal
+checkAtX	173	118	270	10	CHECKBOX	Disable advanced scrolling feature due to touchpad issue	Disable advanced scrolling feature due to touchpad issue	equal
+checkAtX	173	133	270	10	CHECKBOX	Disable selected text drag-and-drop	Disable selected text drag-and-drop	equal
+groupBoxAtX	11	3	290	59	GROUPBOX	Multi-Editing	Multi-Editing	equal
+checkAtX	17	16	270	10	CHECKBOX	Enable Multi-Editing (Ctrl+Mouse click/selection)	Enable Multi-Editing (Ctrl+Mouse click/selection)	equal
+checkAtX	29	31	270	10	CHECKBOX	Enable Column Selection to Multi-Editing	Enable Column Selection to Multi-Editing	equal
+groupBoxAtX	311	3	138	59	GROUPBOX	EOL (CRLF)	EOL (CRLF)	equal
+radioAtX	317	16	100	10	RADIOBUTTON	Default	Default	equal
+radioAtX	317	31	100	10	RADIOBUTTON	Plain Text	Plain Text	equal
+checkAtX	317	47	100	10	CHECKBOX	Custom Color	Custom Color	equal
+pushAtX	429	44	16	14	PUSHBUTTON	...	...	equal
+groupBoxAtX	11	68	310	121	GROUPBOX	Non-Printing Characters	Non-Printing Characters	equal
+groupBoxAtX	21	78	290	89	GROUPBOX	(none)	(none)	equal
+groupBoxAtX	31	88	150	59	GROUPBOX	Appearance	Appearance	equal
+radioAtX	37	101	110	10	RADIOBUTTON	Abbreviation	Abbreviation	equal
+pushAtX	161	98	16	14	PUSHBUTTON	?	?	equal
+radioAtX	37	116	110	10	RADIOBUTTON	Codepoint	Codepoint	equal
+checkAtX	37	132	110	10	CHECKBOX	Custom Color	Custom Color	equal
+pushAtX	161	129	16	14	PUSHBUTTON	...	...	equal
+checkAtX	27	153	281	10	CHECKBOX	Apply Appearance settings to C0, C1 & Unicode EOL	Apply Appearance settings to C0, C1 & Unicode EOL	equal
+checkAtX	17	173	281	10	CHECKBOX	Prevent control character (C0 code) typing into document	Prevent control character (C0 code) typing into document	equal
+radioAtX	11	3	150	10	RADIOBUTTON	Light mode	Light mode	equal
+radioAtX	11	18	131	10	RADIOBUTTON	Dark mode	Dark mode	equal
+radioAtX	11	33	172	10	RADIOBUTTON	Follow Windows	Follow Windows	equal
+groupBoxAtX	3	47	435	132	GROUPBOX	Tones	Tones	equal
+radioAtX	96	60	120	10	RADIOBUTTON	Customized	Customized	equal
+pushAtX	330	158	65	14	PUSHBUTTON	Reset	Reset	equal
+groupBoxAtX	15	8	424	174	GROUPBOX	New Document	New Document	equal
+groupBoxAtX	58	29	129	79	GROUPBOX	Format (Line ending)	Format (Line ending)	equal
+radioAtX	65	48	100	10	RADIOBUTTON	Windows (CR LF)	Windows (CR LF)	resized
+radioAtX	65	64	100	10	RADIOBUTTON	Unix (LF)	Unix (LF)	resized
+radioAtX	65	80	100	10	RADIOBUTTON	Macintosh (CR)	Macintosh (CR)	resized
+groupBoxAtX	232	28	175	122	GROUPBOX	Encoding	Encoding	equal
+radioAtX	242	39	150	10	RADIOBUTTON	ANSI	ANSI	equal
+radioAtX	242	53	150	10	RADIOBUTTON	UTF-8	UTF-8	equal
+checkAtX	252	65	150	10	CHECKBOX	Apply to opened ANSI files	Apply to opened ANSI files	equal
+radioAtX	242	79	150	10	RADIOBUTTON	UTF-8 with BOM	UTF-8 with BOM	equal
+radioAtX	242	95	150	10	RADIOBUTTON	UTF-16 Big Endian with BOM	UTF-16 Big Endian with BOM	equal
+radioAtX	242	111	150	10	RADIOBUTTON	UTF-16 Little Endian with BOM	UTF-16 Little Endian with BOM	equal
+radioAtX	242	126	10	10	RADIOBUTTON	(none)	(none)	equal
+labelAtX	16	124	77	8	LTEXT/RTEXT/CTEXT/TEXT	Default language:	Default language:	equal
+checkAtX	23	152	270	10	CHECKBOX	Always open a new document in addition at startup	Always open a new document in addition at startup	equal
+checkAtX	23	165	270	10	CHECKBOX	Use the first line of document as untitled tab name	Use the first line of document as untitled tab name	equal
+groupBoxAtX	110	29	232	101	GROUPBOX	Default Open/Save file Directory	Default Open/Save file Directory	equal
+radioAtX	118	60	200	10	RADIOBUTTON	Follow current document	Follow current document	equal
+radioAtX	118	75	217	10	RADIOBUTTON	Remember last used directory	Remember last used directory	equal
+radioAtX	118	90	11	10	RADIOBUTTON	(none)	(none)	equal
+pushAtX	320	88	16	14	PUSHBUTTON	...	...	equal
+checkAtX	110	145	342	10	CHECKBOX	Open all files of folder instead of launching Folder as Workspace on folder dropping	Open all files of folder instead of launching Folder as Workspace on folder dropping	equal
+groupBoxAtX	94	25	270	125	GROUPBOX	Recent Files History	Recent Files History	equal
+checkAtX	100	38	140	10	CHECKBOX	Don't check at launch time	Don't check at launch time	equal
+labelAtX	98	52	112	8	LTEXT/RTEXT/CTEXT/TEXT	Max. number of entries:	Max. number of entries:	equal
+labelAtX	234	52	90	8	LTEXT/RTEXT/CTEXT/TEXT	(0 – 30)	(0 – 30)	equal
+groupBoxAtX	100	70	258	74	GROUPBOX	Display	Display	equal
+checkAtX	106	83	79	10	CHECKBOX	In Submenu	In Submenu	equal
+radioAtX	106	98	170	10	RADIOBUTTON	Only File Name	Only File Name	equal
+radioAtX	106	113	170	10	RADIOBUTTON	Full File Name Path	Full File Name Path	equal
+radioAtX	106	128	120	10	RADIOBUTTON	Customize Maximum Length:	Customize Maximum Length:	equal
+labelAtX	256	129	95	8	LTEXT/RTEXT/CTEXT/TEXT	(1 – 259)	(1 – 259)	equal
+groupBoxAtX	120	0	220	181	GROUPBOX	Language Menu	Language Menu	equal
+checkAtX	134	14	174	10	CHECKBOX	Make language menu compact	Make language menu compact	equal
+labelAtX	138	31	72	8	LTEXT/RTEXT/CTEXT/TEXT	Available items	Available items	equal
+pushAtX	218	76	25	14	PUSHBUTTON	->	->	equal
+pushAtX	218	107	25	14	PUSHBUTTON	<-	<-	equal
+labelAtX	253	31	72	8	LTEXT/RTEXT/CTEXT/TEXT	Disabled items	Disabled items	equal
+checkAtX	123	184	217	10	CHECKBOX	Treat backslash as escape character for SQL	Treat backslash as escape character for SQL	equal
+groupBoxAtX	62	0	212	194	GROUPBOX	Indent Settings	Indent Settings	equal
+groupBoxAtX	72	92	192	92	GROUPBOX	(none)	(none)	equal
+checkAtX	68	91	122	10	CHECKBOX	Use default value	Use default value	equal
+labelAtX	82	105	98	8	LTEXT/RTEXT/CTEXT/TEXT	Indent size:	Indent size:	equal
+labelAtX	78	118	135	8	LTEXT/RTEXT/CTEXT/TEXT	Indent using:	Indent using:	equal
+radioAtX	84	131	165	10	RADIOBUTTON	Tab character	Tab character	equal
+radioAtX	84	144	165	10	RADIOBUTTON	Space character(s)	Space character(s)	equal
+checkAtX	78	159	180	20	CHECKBOX	Backspace key unindents instead of removing single space	Backspace key unindents instead of removing single space	equal
+groupBoxAtX	284	0	112	59	GROUPBOX	Auto-indent	Auto-indent	equal
+radioAtX	290	13	100	10	RADIOBUTTON	None	None	equal
+radioAtX	290	28	100	10	RADIOBUTTON	Basic	Basic	equal
+radioAtX	290	43	100	10	RADIOBUTTON	Advanced	Advanced	equal
+groupBoxAtX	61	29	155	45	GROUPBOX	Style All Occurrences of Token	Style All Occurrences of Token	equal
+checkAtX	67	42	142	10	CHECKBOX	Match case	Match case	equal
+checkAtX	67	57	142	10	CHECKBOX	Match whole word only	Match whole word only	equal
+groupBoxAtX	61	80	155	59	GROUPBOX	Highlight Matching Tags	Highlight Matching Tags	equal
+checkAtX	67	93	140	10	CHECKBOX	Enable	Enable	equal
+checkAtX	67	108	140	10	CHECKBOX	Highlight tag attributes	Highlight tag attributes	equal
+checkAtX	67	123	140	10	CHECKBOX	Highlight comment/php/asp zone	Highlight comment/php/asp zone	equal
+groupBoxAtX	226	29	172	110	GROUPBOX	Smart Highlighting	Smart Highlighting	equal
+checkAtX	232	42	142	10	CHECKBOX	Enable	Enable	equal
+checkAtX	232	57	142	10	CHECKBOX	Highlight another view	Highlight another view	equal
+groupBoxAtX	233	72	157	59	GROUPBOX	Matching	Matching	equal
+checkAtX	239	85	142	10	CHECKBOX	Match case	Match case	equal
+checkAtX	239	100	142	10	CHECKBOX	Match whole word only	Match whole word only	equal
+checkAtX	239	115	142	10	CHECKBOX	Use Find dialog settings	Use Find dialog settings	equal
+checkAtX	11	170	133	10	CHECKBOX	Print line number	Print line number	equal
+checkAtX	11	185	433	10	CHECKBOX	Print formfeed as page break	Print formfeed as page break	equal
+groupBoxAtX	6	3	133	74	GROUPBOX	Color Options	Color Options	equal
+radioAtX	12	16	121	10	RADIOBUTTON	WYSIWYG	WYSIWYG	equal
+radioAtX	12	31	121	10	RADIOBUTTON	Invert	Invert	equal
+radioAtX	12	46	121	10	RADIOBUTTON	Black on white	Black on white	equal
+radioAtX	12	61	121	10	RADIOBUTTON	No background color	No background color	equal
+groupBoxAtX	6	83	133	83	GROUPBOX	Margin Setting (Unit:mm)	Margin Setting (Unit:mm)	equal
+labelAtX	43	95	54	8	LTEXT/RTEXT/CTEXT/TEXT	Top	Top	equal
+labelAtX	9	124	30	8	LTEXT/RTEXT/CTEXT/TEXT	Left	Left	equal
+labelAtX	101	124	30	8	LTEXT/RTEXT/CTEXT/TEXT	Right	Right	equal
+labelAtX	43	152	54	8	LTEXT/RTEXT/CTEXT/TEXT	Bottom	Bottom	equal
+groupBoxAtX	148	3	300	178	GROUPBOX	Header and Footer	Header and Footer	equal
+labelAtX	181	15	60	8	LTEXT/RTEXT/CTEXT/TEXT	Variable:	Variable:	equal
+pushAtX	369	14	50	13	PUSHBUTTON	Add	Add	equal
+labelAtX	158	152	280	8	LTEXT/RTEXT/CTEXT/TEXT	Here display your variable settings	Here display your variable settings	equal
+groupBoxAtX	79	1	289	98	GROUPBOX	Session snapshot and periodic backup	Session snapshot and periodic backup	equal
+checkAtX	85	14	270	10	CHECKBOX	Remember current session for next launch	Remember current session for next launch	equal
+checkAtX	85	29	270	10	CHECKBOX	Enable session snapshot and periodic backup	Enable session snapshot and periodic backup	equal
+labelAtX	82	46	190	8	LTEXT/RTEXT/CTEXT/TEXT	Trigger backup on modification in every	Trigger backup on modification in every	equal
+labelAtX	302	46	66	8	LTEXT/RTEXT/CTEXT/TEXT	seconds	seconds	equal
+labelAtX	85	64	61	8	LTEXT/RTEXT/CTEXT/TEXT	Backup path:	Backup path:	equal
+checkAtX	85	83	270	10	CHECKBOX	Remember inaccessible files from past session	Remember inaccessible files from past session	equal
+groupBoxAtX	79	102	289	101	GROUPBOX	Backup on save	Backup on save	equal
+radioAtX	85	115	87	10	RADIOBUTTON	None	None	equal
+radioAtX	85	128	111	10	RADIOBUTTON	Simple backup	Simple backup	equal
+radioAtX	85	141	111	10	RADIOBUTTON	Verbose backup	Verbose backup	equal
+groupBoxAtX	89	156	269	37	GROUPBOX	(none)	(none)	equal
+checkAtX	85	156	200	10	CHECKBOX	Custom Backup Directory	Custom Backup Directory	equal
+labelAtX	95	173	40	8	LTEXT/RTEXT/CTEXT/TEXT	Directory:	Directory:	equal
+pushAtX	333	170	16	14	PUSHBUTTON	...	...	equal
+groupBoxAtX	81	3	289	105	GROUPBOX	Auto-Completion	Auto-Completion	equal
+checkAtX	87	16	160	10	CHECKBOX	Enable auto-completion on each input	Enable auto-completion on each input	equal
+radioAtX	99	31	145	10	RADIOBUTTON	Function completion	Function completion	equal
+radioAtX	99	46	145	10	RADIOBUTTON	Word completion	Word completion	equal
+radioAtX	99	61	145	10	RADIOBUTTON	Function and word completion	Function and word completion	equal
+checkAtX	87	76	160	10	CHECKBOX	Make auto-completion list brief	Make auto-completion list brief	equal
+checkAtX	87	93	160	10	CHECKBOX	Function parameters hint on input	Function parameters hint on input	equal
+labelAtX	243	16	47	8	LTEXT/RTEXT/CTEXT/TEXT	From	From	equal
+labelAtX	294	16	8	8	LTEXT/RTEXT/CTEXT/TEXT	1	1	equal
+labelAtX	308	16	57	8	LTEXT/RTEXT/CTEXT/TEXT	th character	th character	equal
+labelAtX	271	30	8	8	LTEXT/RTEXT/CTEXT/TEXT	1	1	equal
+labelAtX	349	30	8	8	LTEXT/RTEXT/CTEXT/TEXT	9	9	equal
+groupBoxAtX	266	44	96	43	GROUPBOX	Insert Selection	Insert Selection	equal
+checkAtX	272	57	75	10	CHECKBOX	TAB	TAB	equal
+checkAtX	272	72	75	10	CHECKBOX	ENTER	ENTER	equal
+checkAtX	266	93	96	10	CHECKBOX	Ignore numbers	Ignore numbers	equal
+groupBoxAtX	81	114	289	83	GROUPBOX	Auto-Insert	Auto-Insert	equal
+checkAtX	98	140	24	10	CHECKBOX	(	(	equal
+checkAtX	98	160	24	10	CHECKBOX	[	[	equal
+checkAtX	98	180	24	10	CHECKBOX	{	{	equal
+checkAtX	142	140	24	10	CHECKBOX	"	"	equal
+checkAtX	142	160	24	10	CHECKBOX	'	'	equal
+checkAtX	142	180	96	10	CHECKBOX	html/xml close tag	html/xml close tag	equal
+labelAtX	302	126	25	8	LTEXT/RTEXT/CTEXT/TEXT	Open	Open	equal
+labelAtX	340	126	25	8	LTEXT/RTEXT/CTEXT/TEXT	Close	Close	equal
+groupBoxAtX	89	2	268	93	GROUPBOX	Word character list	Word character list	equal
+radioAtX	100	18	250	10	RADIOBUTTON	Use default Word character list as it is	Use default Word character list as it is	equal
+radioAtX	100	32	250	20	RADIOBUTTON	Add your character as part of word (don't choose it unless you know what you're doing)	Add your character as part of word (don't choose it unless you know what you're doing)	equal
+labelAtX	111	70	210	8	LTEXT/RTEXT/CTEXT/TEXT	(none)	(none)	equal
+groupBoxAtX	89	113	268	70	GROUPBOX	Delimiter selection settings (Ctrl + Mouse double click)	Delimiter selection settings (Ctrl + Mouse double click)	equal
+labelAtX	117	128	34	8	LTEXT/RTEXT/CTEXT/TEXT	Open	Open	equal
+labelAtX	252	128	47	8	LTEXT/RTEXT/CTEXT/TEXT	Close	Close	equal
+checkAtX	118	166	160	10	CHECKBOX	Allow on several lines	Allow on several lines	equal
+groupBoxAtX	31	4	330	94	GROUPBOX	When Find Dialog is Invoked	When Find Dialog is Invoked	equal
+labelAtX	37	16	210	8	LTEXT/RTEXT/CTEXT/TEXT	Minimum Size for Auto-Checking "In selection":	Minimum Size for Auto-Checking "In selection":	equal
+checkAtX	37	39	311	8	CHECKBOX	Fill Find in Files Directory Field Based On Active Document	Fill Find in Files Directory Field Based On Active Document	equal
+checkAtX	37	55	300	10	CHECKBOX	Fill Find Field with Selected Text	Fill Find Field with Selected Text	equal
+labelAtX	92	69	260	8	LTEXT/RTEXT/CTEXT/TEXT	: Max Characters to Auto-Fill Find Field from Selection	: Max Characters to Auto-Fill Find Field from Selection	equal
+checkAtX	52	84	275	10	CHECKBOX	Select Word Under Caret when Nothing Selected	Select Word Under Caret when Nothing Selected	equal
+checkAtX	37	121	350	10	CHECKBOX	Use Monospaced font in Find dialog (Need to restart Notepad++)	Use Monospaced font in Find dialog (Need to restart Notepad++)	equal
+checkAtX	37	136	350	10	CHECKBOX	Find dialog remains open after search that outputs to results window	Find dialog remains open after search that outputs to results window	equal
+checkAtX	37	151	350	10	CHECKBOX	Search Result window: show only one entry per found line if possible	Search Result window: show only one entry per found line if possible	equal
+checkAtX	37	166	350	10	CHECKBOX	Find in Files: Prefer on‑disk file content over open buffers	Find in Files: Prefer on‑disk file content over open buffers	equal
+groupBoxAtX	11	3	268	71	GROUPBOX	Multi-instance settings *	Multi-instance settings *	equal
+radioAtX	17	16	256	10	RADIOBUTTON	Default (mono-instance)	Default (mono-instance)	equal
+radioAtX	17	31	256	10	RADIOBUTTON	Always in multi-instance mode	Always in multi-instance mode	equal
+radioAtX	17	46	256	20	RADIOBUTTON	Open session in a new instance (and save session automatically on exit)	Open session in a new instance (and save session automatically on exit)	equal
+groupBoxAtX	11	80	268	98	GROUPBOX	Customize insert Date Time	Customize insert Date Time	equal
+checkAtX	17	93	256	20	CHECKBOX	Reverse default date time order (short & long formats)	Reverse default date time order (short & long formats)	equal
+labelAtX	36	118	77	25	LTEXT/RTEXT/CTEXT/TEXT	yyyy-MM-dd HH:mm:ss H:m d/M/yyyy MMM d, yyyy tt h:m	yyyy-MM-dd HH:mm:ss H:m d/M/yyyy MMM d, yyyy tt h:m	equal
+labelAtX	136	118	94	25	LTEXT/RTEXT/CTEXT/TEXT	1985-10-26 16:24:42 16:24 26/10/1985 Oct 26, 1985 PM 4:24	1985-10-26 16:24:42 16:24 26/10/1985 Oct 26, 1985 PM 4:24	equal
+labelAtX	14	148	77	8	LTEXT/RTEXT/CTEXT/TEXT	Custom format:	Custom format:	equal
+labelAtX	94	163	180	8	LTEXT/RTEXT/CTEXT/TEXT	(none)	(none)	equal
+groupBoxAtX	288	3	160	175	GROUPBOX	Panel State and [-nosession] *	Panel State and [-nosession] *	equal
+labelAtX	294	14	150	40	LTEXT/RTEXT/CTEXT/TEXT	Remember panel state (panel is open) in other instances (multi-instance mode) or when using command line parameter [-nosession]	Remember panel state (panel is open) in other instances (multi-instance mode) or when using command line parameter [-nosession]	equal
+labelAtX	15	187	239	20	LTEXT/RTEXT/CTEXT/TEXT	* The modification of this setting needs to restart Notepad++	* The modification of this setting needs to restart Notepad++	equal
+groupBoxAtX	89	2	268	88	GROUPBOX	Settings on cloud	Settings on cloud	equal
+radioAtX	125	13	180	10	RADIOBUTTON	No Cloud	No Cloud	equal
+radioAtX	125	28	180	10	RADIOBUTTON	Set your cloud location path here:	Set your cloud location path here:	equal
+pushAtX	320	43	16	14	PUSHBUTTON	...	...	equal
+labelAtX	131	67	220	16	LTEXT/RTEXT/CTEXT/TEXT	(none)	(none)	equal
+groupBoxAtX	89	95	268	90	GROUPBOX	Clickable Link Settings	Clickable Link Settings	equal
+checkAtX	123	108	83	10	CHECKBOX	Enable	Enable	equal
+checkAtX	209	108	140	10	CHECKBOX	No underline	No underline	equal
+checkAtX	209	122	140	10	CHECKBOX	Enable fullbox mode	Enable fullbox mode	equal
+labelAtX	107	137	120	8	LTEXT/RTEXT/CTEXT/TEXT	URI customized schemes:	URI customized schemes:	equal
+groupBoxAtX	73	7	301	189	GROUPBOX	Large File Restriction	Large File Restriction	equal
+checkAtX	79	41	290	10	CHECKBOX	Enable Large File Restriction (no syntax highlighting)	Enable Large File Restriction (no syntax highlighting)	equal
+labelAtX	75	59	125	8	LTEXT/RTEXT/CTEXT/TEXT	Define Large File Size:	Define Large File Size:	equal
+labelAtX	228	59	90	8	LTEXT/RTEXT/CTEXT/TEXT	MB (1 - 2046)	MB (1 - 2046)	equal
+checkAtX	127	80	200	10	CHECKBOX	Deactivate Word Wrap globally	Deactivate Word Wrap globally	equal
+checkAtX	127	95	200	10	CHECKBOX	Allow Auto-Completion	Allow Auto-Completion	equal
+checkAtX	127	110	200	10	CHECKBOX	Allow Smart Highlighting	Allow Smart Highlighting	equal
+checkAtX	127	125	200	10	CHECKBOX	Allow Brace Match	Allow Brace Match	equal
+checkAtX	127	140	200	10	CHECKBOX	Allow URL Clickable Link	Allow URL Clickable Link	equal
+checkAtX	79	178	280	10	CHECKBOX	Suppress warning when opening ≥2GB files	Suppress warning when opening ≥2GB files	equal
+groupBoxAtX	36	4	155	60	GROUPBOX	File Status Auto-Detection	File Status Auto-Detection	equal
+checkAtX	44	32	140	10	CHECKBOX	Update silently	Update silently	equal
+checkAtX	44	44	140	10	CHECKBOX	Scroll to the last line after update	Scroll to the last line after update	equal
+groupBoxAtX	261	4	155	39	GROUPBOX	Document Switcher (Ctrl+TAB)	Document Switcher (Ctrl+TAB)	equal
+checkAtX	269	15	140	10	CHECKBOX	Enable	Enable	equal
+checkAtX	269	28	140	10	CHECKBOX	Enable MRU behaviour	Enable MRU behaviour	equal
+groupBoxAtX	261	47	155	39	GROUPBOX	Document Peeker	Document Peeker	equal
+checkAtX	269	58	140	10	CHECKBOX	Peek on tab	Peek on tab	equal
+checkAtX	269	71	140	10	CHECKBOX	Peek on document map	Peek on document map	equal
+labelAtX	157	75	88	8	LTEXT/RTEXT/CTEXT/TEXT	system tray	system tray	equal
+labelAtX	157	93	88	8	LTEXT/RTEXT/CTEXT/TEXT	rendering mode	rendering mode	equal
+labelAtX	15	111	84	10	LTEXT/RTEXT/CTEXT/TEXT	Auto-updater:	Auto-updater:	equal
+checkAtX	37	130	210	10	CHECKBOX	Mute all sounds	Mute all sounds	equal
+checkAtX	37	145	230	10	CHECKBOX	Autodetect character encoding	Autodetect character encoding	equal
+checkAtX	37	160	230	10	CHECKBOX	Show only filename in title bar	Show only filename in title bar	equal
+checkAtX	37	175	230	10	CHECKBOX	Enable Save All confirm dialog	Enable Save All confirm dialog	equal
+checkAtX	37	190	330	10	CHECKBOX	Allow loading symlinks in Folder as Workspace panel	Allow loading symlinks in Folder as Workspace panel	equal
+labelAtX	270	126	108	8	LTEXT/RTEXT/CTEXT/TEXT	Session file ext.:	Session file ext.:	equal
+labelAtX	270	143	108	8	LTEXT/RTEXT/CTEXT/TEXT	Workspace file ext.:	Workspace file ext.:	equal
+labelAtX	20	0	300	16	LTEXT/RTEXT/CTEXT/TEXT	Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature.	Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature.	equal
+labelAtX	70	18	80	8	LTEXT/RTEXT/CTEXT/TEXT	Supported extensions:	Supported extensions:	equal
+pushAtX	265	76	25	14	PUSHBUTTON	->	->	equal
+pushAtX	265	96	25	14	PUSHBUTTON	<-	<-	equal
+labelAtX	300	18	80	8	LTEXT/RTEXT/CTEXT/TEXT	Registered extensions:	Registered extensions:	equal

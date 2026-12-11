@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+	Notepad.entitlements — what the packaged application asks the operating
+	system for (Phase 81, docs/PACKAGING.md).
+
+	An entitlements file is a macOS-only device, so the first thing to say is what
+	its Windows counterpart is: the Windows executable has no equivalent list at
+	all, because Windows asks nothing. Notepad++'s rights are its user's rights,
+	and the only thing the reference declares about itself is its Authenticode
+	signature (installer/packageAll.bat:31-45 signs the exe, the bundled plugins
+	and the installers with the project's certificate). The reason this file exists
+	is the hardened runtime: turning it on (the `runtime` value of codesign's
+	`options` flag, which tools/package.py passes) switches off capabilities an
+	ordinary process has, and each key below switches one of them back on, with the
+	reference's behaviour as the reason. A key with no reference counterpart is a
+	bug in this file.
+
+	One note on the prose itself: an XML comment may not contain a run of two
+	hyphens, so flag names are written here as descriptions rather than as typed
+	command lines. That is why the wording above says "the `runtime` value of
+	codesign's `options` flag" instead of the shorter spelling of the same thing.
+
+	What is deliberately NOT here, and why:
+
+	  * com.apple.security.app-sandbox, absent. The reference is unsandboxed and its
+	    behaviour depends on it: it registers file associations in the registry
+	    (regExtDlg.cpp:32-69), writes into its install directory, offers a "not
+	    using %APPDATA%" mode (doLocalConf.xml), runs whatever the user puts in the
+	    Run menu, and hands paths from the shell back to itself. A sandbox would
+	    remove all four, and the port's own settings tree
+	    (~/Library/Application Support/Notepad++, docs/PLATFORM_MAPPING.md "Settings
+	    location") is outside the container a sandbox would give it.
+	  * com.apple.security.network.client and network.server, absent. Those keys
+	    only mean anything to a sandboxed app. The port's one network call (the
+	    updater's download-URL query, NppUpdater.cpp's kInfoUrl, the counterpart of
+	    the reference's launchUpdater at winmain.cpp:430-452) is unrestricted for an
+	    unsandboxed app, exactly as the reference's is.
+	  * com.apple.security.cs.allow-jit and allow-unsigned-executable-memory,
+	    absent. The port has no JIT and generates no code: Scintilla, Boost.Regex
+	    and the ported core are ordinary compiled code, so the hardened runtime's
+	    default is kept.
+	  * com.apple.security.cs.allow-dyld-environment-variables, absent. Nothing in
+	    the port sets a DYLD_ variable, and the reference has no counterpart of the
+	    variable at all.
+
+	Two keys, both explained below. tools/package.py applies this file to every
+	bundle it signs, and qa/phase81/run.sh reads the entitlements back out of the
+	signed bundle and fails if the set ever changes: an entitlement that is not
+	needed is a hole, and an entitlement that is needed but missing is a feature
+	that stops working in the release build only.
+-->
+<plist version="1.0">
+<dict>
+	<!-- The plugin ABI. This is the one key the port cannot do without.
+
+	     The reference loads a plugin with LoadLibrary and then resolves its six
+	     exports with GetProcAddress (PluginsManager.cpp:141-172, mirrored by
+	     NppCore/src/NppPluginsManager.cpp). It asks nothing about the plugin's
+	     publisher: any DLL in the plugins folder is loaded, and Notepad++'s whole
+	     plugin ecosystem, including the Plugins Admin's catalogue of third-party
+	     packages, is built on that. The reference does verify *updater* binaries
+	     against its own publisher name (verifySignedfile.cpp, the
+	     SecurityGuard::checkModule the port mirrors in NppUpdater.cpp), which shows
+	     the distinction the reference itself draws: the updater is code Notepad++
+	     runs on the user's behalf, a plugin is code the user chose.
+
+	     The hardened runtime's library validation erases that distinction. With it
+	     on, dlopen refuses any image that is not signed by the same Team Identifier
+	     as the host or by Apple. Since Notepad++ for macOS ships no plugins of its
+	     own (the three bundled Windows plugins, NppExport, mimeTools and
+	     NppConverter, are Windows binaries and are Tier-4: docs/PORTING_MAP.md),
+	     library validation on would mean the plugin subsystem loads exactly nothing,
+	     for anyone, ever.
+
+	     qa/phase81/run.sh proves this is load-bearing rather than hopeful: it signs
+	     the same staged Release bundle twice, once with this key and once without,
+	     installs the example plugin into both and launches them. With the key the
+	     plugin loads and the launch completes; without it the launch stops after its
+	     first lines, with no window, no instance receiver and no plugin. The app does
+	     not merely lose its plugins, it does not start. -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+
+	<!-- No debugger task ports.
+
+	     get-task-allow lets another process with the right entitlement attach to
+	     this one and read or change its memory. It is on by default in a Debug
+	     build, because that is how Xcode's debugger attaches, and it must be off in
+	     anything distributed: a bundle that carries it cannot be notarized. The
+	     reference draws exactly the same line in its own code: the signature check
+	     SecurityGuard::checkModule is compiled out of a Debug build and into a
+	     Release build (verifySignedfile.cpp:33-40), and the port keeps that guard
+	     verbatim in NppUpdater.cpp. "The debug build is more trusting than the
+	     release build" is the reference's model, not a macOS invention.
+
+	     Consequence, stated so nobody discovers it by accident: to debug the
+	     packaged app, run the Debug build from the build tree (which Xcode signs
+	     with task ports allowed), not the notarized bundle. -->
+	<key>com.apple.security.get-task-allow</key>
+	<false/>
+</dict>
+</plist>

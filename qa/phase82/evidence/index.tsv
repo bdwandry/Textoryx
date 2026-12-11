@@ -1,0 +1,23 @@
+# index.tsv — the composed side-by-side images, written by `shots.py compose` on 2026-12-10. Left half is always the Windows reference, right half always the port, both at their native 2x.
+id	phase	composite	width	height	reference	port
+main	75	qa/phase82/evidence/main--side-by-side.png	3744	1360	qa/phase75/ref/main.png	qa/phase75/port/boot.png
+editing1	54	qa/phase82/evidence/editing1--side-by-side.png	3504	836	qa/phase54/ref-editing1.png	qa/phase54/01-edit1.png
+editing2	54	qa/phase82/evidence/editing2--side-by-side.png	3504	836	qa/phase54/ref-editing2.png	qa/phase54/04-edit2.png
+pref-light	55	qa/phase82/evidence/pref-light--side-by-side.png	3504	836	qa/phase55/ref/p55-light.png	qa/phase55/01-p55-light.png
+pref-dark	55	qa/phase82/evidence/pref-dark--side-by-side.png	3504	836	qa/phase55/ref/p55-dark.png	qa/phase55/02-p55-dark.png
+pref-light-restore	55	qa/phase82/evidence/pref-light-restore--side-by-side.png	3504	836	qa/phase55/ref/p55-light-restore.png	qa/phase55/01-p55-light.png
+page-dir	56	qa/phase82/evidence/page-dir--side-by-side.png	3504	836	qa/phase56/ref/1-dir.png	qa/phase56/1-p56-dir.png
+page-history	56	qa/phase82/evidence/page-history--side-by-side.png	3504	836	qa/phase56/ref/2-history.png	qa/phase56/2-p56-history.png
+page-assoc	56	qa/phase82/evidence/page-assoc--side-by-side.png	3504	836	qa/phase56/ref/3-assoc.png	qa/phase56/4-p56-assoc.png
+page-lang	56	qa/phase82/evidence/page-lang--side-by-side.png	3504	836	qa/phase56/ref/4-lang.png	qa/phase56/5-p56-lang.png
+page-indent	56	qa/phase82/evidence/page-indent--side-by-side.png	3504	836	qa/phase56/ref/5-indent.png	qa/phase56/7-p56-indent.png
+page-hilite	56	qa/phase82/evidence/page-hilite--side-by-side.png	3504	836	qa/phase56/ref/6-hilite.png	qa/phase56/9-p56-hilite.png
+run-dlg	60	qa/phase82/evidence/run-dlg--side-by-side.png	2436	332	qa/phase60/ref-rundlg.png	qa/phase60/1-dlg.png
+run-dlg-1x	60	qa/phase82/evidence/run-dlg-1x--side-by-side.png	1833	320	qa/phase60/ref-rundlg-1x.png	qa/phase60/1-dlg.png
+run-menu	60	qa/phase82/evidence/run-menu--side-by-side.png	1326	282	qa/phase60/ref-runmenu.png	qa/phase60/4-menu.png
+run-var	60	qa/phase82/evidence/run-var--side-by-side.png	2473	760	qa/phase60/ref-varinserted-1x.png	qa/phase60/3-var.png
+run-err	60	qa/phase82/evidence/run-err--side-by-side.png	844	740	qa/phase60/ref-err-fnf-1x.png	qa/phase60/5-err.png
+run-err-empty	60	qa/phase82/evidence/run-err-empty--side-by-side.png	844	740	qa/phase60/ref-err-empty-1x.png	qa/phase60/5-err.png
+idle-band	interlude	qa/phase82/evidence/idle-band--side-by-side.png	3752	496	qa/interlude-light-menu/ref-idle.png	qa/interlude-light-menu/idle-strip.png
+file-menu	interlude	qa/phase82/evidence/file-menu--side-by-side.png	3752	1416	qa/interlude-light-menu/ref-file-menu.png	qa/interlude-light-menu/file-menu.png
+tab-band	interlude	qa/phase82/evidence/tab-band--side-by-side.png	1480	616	qa/interlude-light-menu/ref-tab-band.png	qa/interlude-light-menu/hover-band.png

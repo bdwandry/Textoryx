@@ -1,0 +1,3 @@
+# fresh.tsv — the live reference and the current build, captured by `shots.py fresh` on 2026-12-10. Verdict counts from qa/phase75/mainwindow.py.
+ok	adjudicated	fail	missing
+11	6	0	0

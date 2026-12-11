@@ -1,0 +1,8 @@
+Alpha beta gamma
+The quick brown fox jumps over the lazy dog.
+beta BETA Beta betaBeta
+alpha123 alpha_underscore alpha-42
+tab	here	and	here
+number 42 and 0042 and 4.2
+dup dup dup dup
+last line dup

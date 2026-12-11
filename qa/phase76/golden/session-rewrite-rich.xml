@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NotepadPlus>
+    <Session activeView="0">
+        <mainView activeIndex="1">
+            <File firstVisibleLine="12" xOffset="40" scrollWidth="1024" startPos="100" endPos="250" selMode="2" offset="3" wrapCount="4" lang="PHP" encoding="950" userReadOnly="yes" filename="/tmp/p76 session/日本語 &amp; &lt;a &quot;b&quot;>.php" backupFilePath="" originalFileLastModifTimestamp="3141592653" originalFileLastModifTimestampHigh="2718281828" tabColourId="2" RTL="yes" tabPinned="yes" mapFirstVisibleDisplayLine="5" mapFirstVisibleDocLine="6" mapLastVisibleDocLine="40" mapNbLine="120" mapHigherPos="999" mapWidth="160" mapHeight="300" mapKByteInDoc="42" mapWrapIndentMode="1" mapIsWrap="yes">
+                <Mark line="3" />
+                <Mark line="7" />
+                <Mark line="42" />
+                <Fold line="5" />
+                <Fold line="9" />
+            </File>
+            <File firstVisibleLine="0" xOffset="0" scrollWidth="1" startPos="0" endPos="0" selMode="0" offset="0" wrapCount="0" lang="" encoding="-1" userReadOnly="no" filename="/tmp/p76 session/minimal.txt" backupFilePath="" originalFileLastModifTimestamp="0" originalFileLastModifTimestampHigh="0" tabColourId="-1" RTL="no" tabPinned="no" mapFirstVisibleDisplayLine="-1" mapFirstVisibleDocLine="-1" mapLastVisibleDocLine="-1" mapNbLine="-1" mapHigherPos="-1" mapWidth="-1" mapHeight="-1" mapKByteInDoc="512" mapWrapIndentMode="-1" mapIsWrap="no" />
+            <File firstVisibleLine="0" xOffset="0" scrollWidth="1" startPos="0" endPos="0" selMode="0" offset="0" wrapCount="0" lang="" encoding="-1" userReadOnly="no" filename="new 3" backupFilePath="" originalFileLastModifTimestamp="0" originalFileLastModifTimestampHigh="0" tabColourId="-1" RTL="no" tabPinned="no" untitleTabRenamed="yes" mapFirstVisibleDisplayLine="-1" mapFirstVisibleDocLine="-1" mapLastVisibleDocLine="-1" mapNbLine="-1" mapHigherPos="-1" mapWidth="-1" mapHeight="-1" mapKByteInDoc="512" mapWrapIndentMode="-1" mapIsWrap="no" />
+        </mainView>
+        <subView activeIndex="0">
+            <File firstVisibleLine="1" xOffset="2" scrollWidth="640" startPos="7" endPos="11" selMode="0" offset="0" wrapCount="0" lang="Python" encoding="1252" userReadOnly="no" filename="/tmp/p76 session/sub.py" backupFilePath="" originalFileLastModifTimestamp="1" originalFileLastModifTimestampHigh="0" tabColourId="-1" RTL="no" tabPinned="no" mapFirstVisibleDisplayLine="0" mapFirstVisibleDocLine="0" mapLastVisibleDocLine="10" mapNbLine="10" mapHigherPos="0" mapWidth="100" mapHeight="200" mapKByteInDoc="512" mapWrapIndentMode="0" mapIsWrap="no">
+                <Mark line="1" />
+            </File>
+        </subView>
+    </Session>
+</NotepadPlus>

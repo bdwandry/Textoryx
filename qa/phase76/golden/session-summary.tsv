@@ -1,0 +1,37 @@
+# Phase 76 golden: the session-level model (everything outside <File>).
+# Authority: getSessionFromXmlTree — activeView :3430, the per-view
+# activeIndex :3455-3461, FileBrowser :3681-3706 — and the element names
+# writeSession uses (:4866-4946). A missing view leaves the index at -1
+# (the reader only assigns it when the node exists).
+# Columns: fixture, key, value.
+fixture	key	value
+rich	activeView	0
+rich	mainView.activeIndex	1
+rich	mainView.nbFiles	3
+rich	subView.activeIndex	0
+rich	subView.nbFiles	1
+rich	fileBrowserPresentInFixture	true
+rich	includeFileBrowser	false
+rich	fileBrowserSelectedItem	/tmp/p76 session/sub.py
+rich	fileBrowserRoots	/tmp/p76 session/;/tmp/p76 other/
+rich	fileBrowserExpanded	/tmp/p76 session/|/tmp/p76 session/subdir;/tmp/p76 session/|/tmp/p76 session/subdir/deep
+minimal	activeView	1
+minimal	mainView.activeIndex	0
+minimal	mainView.nbFiles	2
+minimal	subView.activeIndex	0
+minimal	subView.nbFiles	0
+minimal	fileBrowserPresentInFixture	true
+minimal	includeFileBrowser	false
+minimal	fileBrowserSelectedItem	/tmp/p76 session/sub.py
+minimal	fileBrowserRoots	/tmp/p76 session/;/tmp/p76 other/
+minimal	fileBrowserExpanded	/tmp/p76 session/|/tmp/p76 session/subdir;/tmp/p76 session/|/tmp/p76 session/subdir/deep
+backup	activeView	0
+backup	mainView.activeIndex	0
+backup	mainView.nbFiles	2
+backup	subView.activeIndex	0
+backup	subView.nbFiles	0
+backup	fileBrowserPresentInFixture	false
+backup	includeFileBrowser	false
+backup	fileBrowserSelectedItem	
+backup	fileBrowserRoots	
+backup	fileBrowserExpanded	

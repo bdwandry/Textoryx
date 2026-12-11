@@ -1,0 +1,26 @@
+# golden/join.tsv — the port's dialog Tab order against the reference's dialog
+# templates, as one launch of the port reported it. Regenerate with
+#   NPP_QA_P79_BLESS=1 python3 qa/phase79/checklist.py join
+# The file is reviewed, not trusted: every difference it counts is either a
+# state the user can see (hidden, disabled) or a row of golden/exceptions.tsv.
+dialog	port_stops	port_ctls	rc_stops	stop	hidden	disabled	other-page	not-a-stop	not-installed	missing	kind	extra	order	not_rc_stop
+IDD_COLUMNEDIT	12	14	8	7	0	1	0	0	0	0	0	0	0	2
+IDD_COMMANDLINEARGSBOX	2	2	2	2	0	0	0	0	0	0	0	0	0	0
+IDD_DEBUGINFOBOX	3	3	3	3	0	0	0	0	0	0	0	0	0	0
+IDD_FINDCHARACTERS	8	10	4	4	0	0	0	0	0	0	0	0	0	4
+IDD_FINDINFINDER_DLG	10	10	5	5	0	0	0	0	0	0	0	0	0	5
+IDD_FIND_REPLACE_DLG	14	49	26	9	14	3	0	0	0	0	0	0	1	5
+IDD_GLOBAL_USERDEFINE_DLG	23	28	48	17	0	0	31	0	0	0	0	0	1	10
+IDD_GOLINE	5	5	1	1	0	0	0	0	0	0	0	0	0	3
+IDD_HASHFROMFILES_DLG	5	5	5	5	0	0	0	0	0	0	0	0	0	0
+IDD_HASHFROMTEXT_DLG	5	5	1	1	0	0	0	0	0	0	0	0	0	2
+IDD_PLUGINSADMIN_DLG	6	12	11	6	4	1	0	0	0	0	0	0	1	0
+IDD_PREFERENCE_BOX	8	285	7	7	0	0	0	0	0	0	0	0	0	1
+IDD_RUN_DLG	6	6	1	1	0	0	0	0	0	0	0	0	0	5
+IDD_RUN_MACRO_DLG	6	6	1	1	0	0	0	0	0	0	0	0	0	4
+IDD_SHORTCUTMAPPER_DLG	8	9	3	3	0	0	0	0	0	0	0	0	1	3
+IDD_SHORTCUTSCINT_DLG	7	10	5	5	0	0	0	0	0	0	0	0	1	2
+IDD_SHORTCUT_DLG	6	6	4	4	0	0	0	0	0	0	0	0	0	2
+IDD_STRING_DLG	3	3	3	3	0	0	0	0	0	0	0	0	1	0
+IDD_STYLER_DLG	22	22	17	15	0	0	0	0	0	0	2	2	0	2
+IDD_WINDOWS	6	6	1	1	0	0	0	0	0	0	0	0	0	5
