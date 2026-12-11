@@ -5857,3 +5857,40 @@ first thing that fell out of it was a gate of mine measuring the wrong thing:
   there precisely because a build-tree-only pattern was too narrow. Verified with a regex
   test against a real argv: the new pattern matches the build instance and does not match
   `Contents/MacOS/Menu Helper` or the CrossOver reference's `wine64 notepad++.exe`.
+- **A Release build now packages, so the artifacts cannot drift behind the program.**
+  `project.yml` adds a final build phase to the app target that runs
+  `tools/package.py all` and then re-records the manifest and the two generated document
+  blocks. The measurement that made this affordable is that packaging costs **8 seconds**
+  against a four-minute build; the measurement that decided its shape is that the obvious
+  place to put it does not work. A scheme post-action looks like the natural home — it runs
+  after the build, so the bundle is certainly finished — and the first version was written
+  that way, guarded on `$CONFIGURATION` and `$SRCROOT`. It did nothing at all, and it took
+  reading the `xcodebuild` transcript to see why: Xcode set up the action, dumped the
+  environment it was handed, and that environment is **35 shell variables and nothing
+  else** — no `SRCROOT`, no `CONFIGURATION`, no `ACTION`, no `PROJECT_DIR`. A scheme script
+  action does not know which project it belongs to or what was just built, so every guard
+  failed and the script exited quietly, leaving a green build and a stale DMG. A build
+  phase inside the target does get the full build settings, and that is where it lives.
+  The second dead end was the tidier structure: an aggregate target that depends on the app
+  and packages afterwards, which is what a reader would reach for first — `xcodegen` 2.49.1
+  rejects both `type: aggregate` and `type: none`, so there is no aggregate target to have.
+  The accepted trade-off is that a build phase runs before Xcode signs the bundle, and
+  `qa/phase83` proves it is harmless rather than assuming it: the image produced by the
+  hook passes `provenance` (same file list and executable digest as the zip,
+  `codesign --strict`, both entitlements) and `artifact` (boots from the mounted read-only
+  image and reports 8.9.9.1), because `package.py` copies the bundle and signs the copy
+  with its own identity, hardened runtime and entitlements.
+- **Three guards, each tested rather than reasoned about.** A Release build with the
+  artifacts deleted recreated both images and re-recorded the manifest. A Debug build left
+  the image byte-for-byte unchanged. `NPP_QA_NO_PACKAGE=1` on a Release build printed the
+  skip and left it unchanged. The `CONFIGURATION` guard is the one that matters most:
+  `package.py` reads the *Release* bundle, so packaging on a Debug build would re-issue the
+  previous Release image and hand it over as fresh — a stale artifact that looks current is
+  worse than a missing one. `ACTION` keeps clean and analyze from producing artifacts. The
+  escape hatch exists because a scripted Release build must be able to say "build only";
+  no harness needs it today, since `tools/build_and_screenshot.sh` is the only script that
+  invokes `xcodebuild` and it builds Debug. The nuisance is deliberate and documented in
+  `BUILD.md`, `PACKAGING.md` and `HANDOVER.md`: packaging is not reproducible, so every
+  Release build dirties `golden/release.tsv` and the two generated documents, and the
+  alternative — leaving the release gate red after every build — would train everyone to
+  ignore red.

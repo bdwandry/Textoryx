@@ -89,6 +89,19 @@ python3 tools/package.py all             # stage, sign, verify, dmg, zip, report
 python3 qa/phase81/run.sh                # the gate: 12 steps, witnessed
 ```
 
+**A Release build runs that recipe by itself.** The app target's last build phase
+invokes `tools/package.py all` and then re-records the manifest and the two generated
+document blocks, so pressing Build or Run can never leave the artifacts describing an
+older program than the one you just built. It costs 8 seconds. It is guarded three ways:
+on `CONFIGURATION=Release`, because `package.py` reads the Release bundle and packaging
+on a Debug build would re-issue the *previous* Release image; on `ACTION=build`, so clean
+and analyze produce nothing; and on `NPP_QA_NO_PACKAGE=1`, the escape hatch for a scripted
+Release build that must not touch the artifacts. A Debug build therefore touches nothing,
+and every harness builds Debug. The one nuisance is deliberate: because packaging is not
+reproducible, every Release build dirties `qa/phase83/golden/release.tsv`,
+`docs/HANDOVER.md` and `docs/RELEASE_NOTES.md`. Commit those with your change, or revert
+them if the build was only a test.
+
 Artifacts go to `build/pkg/<version>/` and are named the way the reference names
 its own (`nppSetup.nsi:42-46`): `npp.8.9.9.1.Installer.arm64.dmg` and
 `npp.8.9.9.1.portable.arm64.zip`. The version comes from `NppCore::version()`, the

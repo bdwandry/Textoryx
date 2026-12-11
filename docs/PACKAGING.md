@@ -23,6 +23,11 @@ python3 tools/package.py plan         # what it would do, nothing else
 python3 qa/phase81/run.sh             # the gate
 ```
 
+A Release build of the app target runs that same recipe as its last build phase, so
+the artifacts cannot drift behind the program you just built; `NPP_QA_NO_PACKAGE=1`
+suppresses it for a scripted build, and a Debug build never packages. Everything below
+describes the steps either way, because the hook calls the same tool.
+
 Artifacts land in `build/pkg/<version>/`. Set `NPP_SIGN_IDENTITY` to a
 `Developer ID Application: …` identity to get a distributable bundle; without it
 the bundle is signed ad-hoc, which means "this machine only".

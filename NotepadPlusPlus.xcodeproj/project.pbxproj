@@ -3683,6 +3683,7 @@
 			buildConfigurationList = B2BBAFB39CDD6F6AFF6CD6CE /* Build configuration list for PBXNativeTarget "NotepadPlusPlus" */;
 			buildPhases = (
 				9B87118AA8DC48C16EB51457 /* Sources */,
+				42207049B1458D9757964A4D /* Package the DMG and portable zip */,
 				680D35604F83550BE5ACEA68 /* Resources */,
 				C3ECFD72EF0FF7A59A16455C /* Frameworks */,
 			);
@@ -4396,6 +4397,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		42207049B1458D9757964A4D /* Package the DMG and portable zip */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Package the DMG and portable zip";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -u\ncd \"$SRCROOT\" || exit 1\n[ \"${ACTION:-build}\" = \"build\" ] || exit 0\n[ \"$CONFIGURATION\" = \"Release\" ] || exit 0\nif [ \"${NPP_QA_NO_PACKAGE:-}\" = \"1\" ]; then\n  echo \"notepad++: NPP_QA_NO_PACKAGE=1 — packaging skipped\"\n  exit 0\nfi\nAPP=\"build/Products/Release/Notepad++.app\"\n[ -d \"$APP\" ] || { echo \"notepad++: no $APP to package — skipping\"; exit 0; }\necho \"notepad++: Release build — packaging the DMG and portable zip\"\nif ! python3 tools/package.py all; then\n  echo \"notepad++: PACKAGING FAILED. The .app itself built and runs; the image\"\n  echo \"notepad++: in build/pkg/ is the previous one. See the lines above.\"\n  exit 1\nfi\npython3 qa/phase83/release.py manifest >/dev/null 2>&1 \\\n  && python3 qa/phase83/release.py docs --write >/dev/null 2>&1 \\\n  || echo \"notepad++: warning — artifacts rebuilt but not re-recorded; run: python3 qa/phase83/release.py manifest && python3 qa/phase83/release.py docs --write\"\necho \"notepad++: artifacts refreshed in build/pkg/$(plutil -extract CFBundleVersion raw \"$APP/Contents/Info.plist\")\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		180B711027800A0478A599E6 /* Sources */ = {

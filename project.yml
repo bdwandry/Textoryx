@@ -554,6 +554,62 @@ targets:
           - $(SRCROOT)/Vendor/pugixml
         LD_RUNPATH_SEARCH_PATHS:
           - "@executable_path/../Frameworks"
+    # The last build phase of the app target, so a Release build in the Xcode GUI also
+    # refreshes the DMG and the portable zip. Packaging costs 8 seconds against a
+    # four-minute build, which is what makes putting it on the compile affordable.
+    #
+    # Why a build phase and not a scheme post-action, since a post-action looks like the
+    # more natural home: measured against a real xcodebuild transcript, a scheme script
+    # action is handed ONLY the shell environment — 35 variables, with no SRCROOT, no
+    # CONFIGURATION and no ACTION — so a hook there cannot tell which project it is in or
+    # what was just built, and silently does nothing. A build phase gets the full build
+    # settings. The trade-off is that it runs before Xcode signs the bundle, which is
+    # harmless here: tools/package.py copies the bundle and signs the copy with its own
+    # identity, hardened runtime and entitlements, so it never needs the input to be
+    # signed. It does need the input to be complete, and it is — resources, plugins and
+    # Info.plist are all copied by earlier phases.
+    postCompileScripts:
+      - name: "Package the DMG and portable zip"
+        # Always run. Xcode must not call this redundant: its inputs are the bundle it
+        # just produced, and it declares none.
+        basedOnDependencyAnalysis: false
+        # Four guards, each covering a way doing this unconditionally would be wrong:
+        #   ACTION — clean and analyze must not produce an artifact.
+        #   CONFIGURATION — tools/package.py reads the RELEASE bundle. On a Debug build it
+        #     would package the previous Release app and hand back a stale image that looks
+        #     fresh, which is worse than no image at all.
+        #   NPP_QA_NO_PACKAGE=1 — the escape hatch for a scripted build that must not touch
+        #     the artifacts of record. No harness needs it today: the only script that
+        #     invokes xcodebuild, tools/build_and_screenshot.sh, builds Debug, which the
+        #     guard above already skips.
+        #   the bundle must exist, for a partial or clean build.
+        # It re-records the manifest and the two generated document blocks in the same step,
+        # because packaging is not reproducible — a fresh image always carries new digests
+        # — and a tree that goes red after every build trains people to ignore red. The
+        # consequence worth knowing: every Release build dirties
+        # qa/phase83/golden/release.tsv, docs/HANDOVER.md and docs/RELEASE_NOTES.md. Commit
+        # them with the change, or revert them if the build was only a test.
+        script: |
+          set -u
+          cd "$SRCROOT" || exit 1
+          [ "${ACTION:-build}" = "build" ] || exit 0
+          [ "$CONFIGURATION" = "Release" ] || exit 0
+          if [ "${NPP_QA_NO_PACKAGE:-}" = "1" ]; then
+            echo "notepad++: NPP_QA_NO_PACKAGE=1 — packaging skipped"
+            exit 0
+          fi
+          APP="build/Products/Release/Notepad++.app"
+          [ -d "$APP" ] || { echo "notepad++: no $APP to package — skipping"; exit 0; }
+          echo "notepad++: Release build — packaging the DMG and portable zip"
+          if ! python3 tools/package.py all; then
+            echo "notepad++: PACKAGING FAILED. The .app itself built and runs; the image"
+            echo "notepad++: in build/pkg/ is the previous one. See the lines above."
+            exit 1
+          fi
+          python3 qa/phase83/release.py manifest >/dev/null 2>&1 \
+            && python3 qa/phase83/release.py docs --write >/dev/null 2>&1 \
+            || echo "notepad++: warning — artifacts rebuilt but not re-recorded; run: python3 qa/phase83/release.py manifest && python3 qa/phase83/release.py docs --write"
+          echo "notepad++: artifacts refreshed in build/pkg/$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
 
 # One scheme, and its default configuration is Release: pressing Build or Run in the
 # Xcode GUI is what produces the shipping program, so that a clone needs no instructions
