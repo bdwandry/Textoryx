@@ -2267,6 +2267,15 @@ bool NppParameters::getUserParametersFromXmlTree()
 
 			_nppGUI._delimiterSelectionOnEntireDocument = getBoolAttribute(childNode, "delimiterSelectionOnEntireDocument");
 		}
+		// Parameters.cpp:6770-6773 — <GUIConfig name="DockingManager"> (Phase 85):
+		// the four docked sizes, the float rects, the per-panel container records
+		// and the active tabs. The reference reads it between Backup and
+		// globalOverride; this chain has grown in phase order rather than the
+		// reference's, and branch order in a strcmp chain carries no behaviour.
+		else if (std::strcmp(nm, "DockingManager") == 0)
+		{
+			feedDockingManager(childNode);
+		}
 	}
 
 	// Get History parameters
@@ -9016,4 +9025,233 @@ bool nppUserMarkerExists(const wchar_t *markerName)
 	std::wstring markerPath(nppAppDefaults()._userPath);
 	pathAppend(markerPath, markerName);
 	return nppDoesFileExist(markerPath.c_str()) == true;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 85 — the DockingManager chapter. Reference: feedDockingManager
+// (Parameters.cpp:7363-7488) + insertDockingParamNode (:8391-8430), fed by
+// Notepad_plus::saveDockingParams (Notepad_plus.cpp:1061-1165). Shape, on
+// disk, as the Windows program writes it:
+//
+//   <GUIConfig name="DockingManager" leftWidth="328" rightWidth="359"
+//              topHeight="200" bottomHeight="436">
+//     <FloatingWindow cont="4" x="1270" y="210" width="1620" height="540" />
+//     <PluginDlg pluginName="notepad++" id="4109" curr="3" prev="-1" isVisible="yes" />
+//     <ActiveTabs cont="0" activeTab="-1" />
+//   </GUIConfig>
+//
+// Two of those names do not mean what they read like, and both are the
+// reference's own: <FloatingWindow width= height=> stores the window RECT's
+// right/bottom, not a size (:8408-8409 writes _pos.right/_pos.bottom, and the
+// reader hands all four numbers straight to isWindowVisibleOnAnyMonitor as
+// {x,y,w,h} at :7446). The port keeps the words and the reading, so a
+// config.xml written by either program is readable by the other.
+// ---------------------------------------------------------------------------
+
+// Parameters.cpp:7363-7488 — verbatim, with the two Tier deltas the reader
+// cannot avoid: the clamp window and the monitor query.
+void NppParameters::feedDockingManager(const NppXml::Element& element)
+{
+	// The clamp window (:7365-7410). The reference takes the primary monitor,
+	// then the client area of the Notepad++ window the panels will dock into —
+	// and FindWindow answers that only in multi-instance mode, for an instance
+	// that is not the first (:7367-7397). The port has no cross-process window
+	// query, and its second instance hands its files over and exits before it
+	// docks anything (Phase 68), so it always runs the reference's
+	// "no real Notepad++ wnd available" branch (:7398-7410). That branch reads
+	// _appPos/_isMaximized, which the port does not persist — the main window's
+	// frame is AppKit's, and the port's own note on why is at
+	// AppDelegate.mm:2704-2712 — so the branch lands on its own fallback: the
+	// monitor size. Tier delta, docs/PLATFORM_MAPPING.md row 32.
+	long monitorCx = 0;
+	long monitorCy = 0;
+	if (!nppPrimaryScreenSize(monitorCx, monitorCy))
+		return;	// no screen at all: the factory DockingManagerData stands
+
+	NppDockingManagerData& dmd = nppAppDefaults()._dockingData;
+	// nppSize in the reference — and only its cx is ever read, which is the
+	// quirk the block below keeps. monitorCy is what the reference's
+	// _appPos-based branch would have needed instead (:7381-7393), and that
+	// branch is the one the port cannot take.
+	long nppSizeCx = monitorCx;
+
+	// Parameters.cpp:7412-7427 — verbatim, including the reference's use of the
+	// WIDTH for all four sizes: the lambda takes one axis and is called four
+	// times, so the two heights are clamped against nppSize.cx as well. Keeping
+	// the quirk is the point — a "corrected" port would accept a saved height
+	// the reference rejects, and the two programs would then disagree about one
+	// and the same file.
+	auto setPanelSize = [&element, nppSizeCx, &dmd](int& size2set, const char* attrName) {
+		const int panelSize = NppXml::intAttribute(element, attrName, NppDockPanelWhDefault);
+		if (panelSize > dmd._minDockedPanelVisibility)
+		{
+			if (panelSize < (nppSizeCx - dmd._minDockedPanelVisibility))
+				size2set = panelSize;
+			else
+				size2set = nppSizeCx - dmd._minDockedPanelVisibility; // invalid, reset
+		}
+		else
+		{
+			// invalid, reset
+			size2set = dmd._minDockedPanelVisibility;
+		}
+	};
+
+	setPanelSize(dmd._leftWidth, "leftWidth");
+	setPanelSize(dmd._rightWidth, "rightWidth");
+	setPanelSize(dmd._topHeight, "topHeight");
+	setPanelSize(dmd._bottomHeight, "bottomHeight");
+
+	// <FloatingWindow> — one per floating container, and a rect that no longer
+	// lands on any screen (the monitor was unplugged, the file was copied from
+	// another machine) is reset to adjusted factory defaults rather than
+	// restored off-screen: the reference's reason at :7448-7449, and the case
+	// this phase's brief asks to be tested rather than assumed.
+	for (NppXml::Element childNode = NppXml::firstChildElement(element, "FloatingWindow");
+		childNode;
+		childNode = NppXml::nextSiblingElement(childNode, "FloatingWindow"))
+	{
+		const int cont = NppXml::intAttribute(childNode, "cont", -1);
+		if (cont > -1)
+		{
+			int x = NppXml::intAttribute(childNode, "x", 0);
+			int y = NppXml::intAttribute(childNode, "y", 0);
+			int w = NppXml::intAttribute(childNode, "width", NppFwiPanelWhDefault);
+			int h = NppXml::intAttribute(childNode, "height", NppFwiPanelWhDefault);
+
+			if (!nppRectVisibleOnAnyScreen(NppDockRect{x, y, w, h}))
+			{
+				// reset to adjusted factory defaults
+				// (and the panel will automatically be on the current primary monitor
+				//  due to the x,y == 0,0)
+				x = 0;
+				y = 0;
+				w = static_cast<int>(dmd._minFloatingPanelSize.right);
+				h = static_cast<int>(dmd._minFloatingPanelSize.bottom) + NppFwiPanelWhDefault;
+			}
+
+			dmd._floatingWindowInfo.emplace_back(cont, x, y, w, h);
+		}
+	}
+
+	// <PluginDlg> — one per dockable panel: which container it was in, which one
+	// before that (the -1 means "has never been floated", and it is what keeps
+	// getIntegralDockingData from looking for a float rect), and whether it was
+	// open at all. Name + id is the panel's identity, so a row for a panel this
+	// install does not have is simply never matched.
+	for (NppXml::Element childNode = NppXml::firstChildElement(element, "PluginDlg");
+		childNode;
+		childNode = NppXml::nextSiblingElement(childNode, "PluginDlg"))
+	{
+		const char* name = NppXml::attribute(childNode, "pluginName");
+
+		const int id = NppXml::intAttribute(childNode, "id", -1);
+		if (name && id > -1)
+		{
+			const int current = NppXml::intAttribute(childNode, "curr", 0); // on left
+			const int prev = NppXml::intAttribute(childNode, "prev", 0); // on left
+			const bool isVisible = getBoolAttribute(childNode, "isVisible");
+
+			dmd._pluginDockInfo.emplace_back(string2wstring(name).c_str(), id, current, prev, isVisible);
+		}
+	}
+
+	// <ActiveTabs> — which tab was showing in each container, -1 for "no tab".
+	for (NppXml::Element childNode = NppXml::firstChildElement(element, "ActiveTabs");
+		childNode;
+		childNode = NppXml::nextSiblingElement(childNode, "ActiveTabs"))
+	{
+		const int cont = NppXml::intAttribute(childNode, "cont", -1);
+		if (cont > -1)
+		{
+			const int activeTab = NppXml::intAttribute(childNode, "activeTab", 0);
+			dmd._containerTabInfo.emplace_back(cont, activeTab);
+		}
+	}
+}
+
+// Parameters.cpp:8391-8430 — the writer. Attribute order and child order are
+// the reference's, and so is the empty-chapter case: a plain launch with no
+// panel open writes the four ActiveTabs rows and nothing else, which is what
+// the Windows program's own config.xml looks like on a fresh profile.
+bool NppParameters::writeDockingManagerConfig()
+{
+	// -nosession: the panels this chapter describes were never launched this
+	// session, so writing the live (empty) state would erase the user's layout.
+	// The reference carries the OLD chapter into the tree it rebuilds
+	// (:7639-7666 + :8300-8304); the port's tree is never rebuilt, so carrying
+	// it means not touching it. Same rule, same file.
+	if (nppAppDefaults()._isCmdlineNosessionActivated)
+		return true;
+
+	if (!_xmlUserDoc._doc) return false;
+
+	NppXml::Element nppRoot = NppXml::firstChildElement(_xmlUserDoc._doc, "NotepadPlus");
+	if (!nppRoot)
+	{
+		nppRoot = NppXml::createChildElement(_xmlUserDoc._doc, "NotepadPlus");
+	}
+
+	NppXml::Element DMNode{};
+	for (NppXml::Element childNode = NppXml::firstChildElement(nppRoot, "GUIConfig");
+		childNode;
+		childNode = NppXml::nextSiblingElement(childNode, "GUIConfig"))
+	{
+		const char* nm = NppXml::attribute(childNode, "name");
+		if (nm && std::strcmp(nm, "DockingManager") == 0)
+		{
+			DMNode = childNode;
+			break;
+		}
+	}
+	if (!DMNode)
+	{
+		DMNode = NppXml::createChildElement(nppRoot, "GUIConfig");
+	}
+
+	// The children are a snapshot of the live docking state: the old ones are
+	// not reusable (a panel may have moved container, floated, closed), so they
+	// go before the new rows are appended. The reference gets this for free — it
+	// builds a whole new tree per save.
+	NppXml::clear(DMNode);
+
+	const NppDockingManagerData& dmd = nppAppDefaults()._dockingData;
+
+	NppXml::setAttribute(DMNode, "name", "DockingManager");
+	NppXml::setAttribute(DMNode, "leftWidth", dmd._leftWidth);
+	NppXml::setAttribute(DMNode, "rightWidth", dmd._rightWidth);
+	NppXml::setAttribute(DMNode, "topHeight", dmd._topHeight);
+	NppXml::setAttribute(DMNode, "bottomHeight", dmd._bottomHeight);
+
+	for (const auto& fwi : dmd._floatingWindowInfo)
+	{
+		NppXml::Element FWNode = NppXml::createChildElement(DMNode, "FloatingWindow");
+
+		NppXml::setAttribute(FWNode, "cont", fwi._cont);
+		NppXml::setAttribute(FWNode, "x", fwi._pos.left);
+		NppXml::setAttribute(FWNode, "y", fwi._pos.top);
+		NppXml::setAttribute(FWNode, "width", fwi._pos.right);
+		NppXml::setAttribute(FWNode, "height", fwi._pos.bottom);
+	}
+
+	for (const auto& pdi : dmd._pluginDockInfo)
+	{
+		NppXml::Element PDNode = NppXml::createChildElement(DMNode, "PluginDlg");
+
+		NppXml::setAttribute(PDNode, "pluginName", wstring2string(pdi._name));
+		NppXml::setAttribute(PDNode, "id", pdi._internalID);
+		NppXml::setAttribute(PDNode, "curr", pdi._currContainer);
+		NppXml::setAttribute(PDNode, "prev", pdi._prevContainer);
+		setBoolAttribute(PDNode, "isVisible", pdi._isVisible);
+	}
+
+	for (const auto& cti : dmd._containerTabInfo)
+	{
+		NppXml::Element CTNode = NppXml::createChildElement(DMNode, "ActiveTabs");
+
+		NppXml::setAttribute(CTNode, "cont", cti._cont);
+		NppXml::setAttribute(CTNode, "activeTab", cti._activeTab);
+	}
+
+	return true;
 }

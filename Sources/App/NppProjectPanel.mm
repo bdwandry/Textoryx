@@ -714,7 +714,7 @@ static NSArray<NSString *> *NppProjTreeImageNames(void)
 // data.dlgID (:7886) — the IDM_VIEW_PROJECT_PANEL_N command that opens it.
 - (NSInteger)panelDlgID { return IDM_VIEW_PROJECT_PANEL_1 + _panelID; }
 
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSUInteger)panelUMask
 {

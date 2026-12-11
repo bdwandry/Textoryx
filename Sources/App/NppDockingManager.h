@@ -118,6 +118,27 @@ NS_ASSUME_NONNULL_BEGIN
 // key-window notifications and focusClient() re-run this instead.
 - (void)refreshActiveStates;
 
+// ---- the DockingManager chapter (Phase 85) --------------------------------
+// Notepad_plus::saveDockingParams (Notepad_plus.cpp:1061-1165) — measure the
+// live layout into nppAppDefaults()._dockingData, the struct
+// NppParameters::writeDockingManagerConfig serializes. Runs from the
+// will-terminate observer this object installs, right before that writer.
+- (void)nppDockSaveParams;
+
+// Notepad_plus::init :884-941 + the Notepad_plus_Window.cpp:311-319 replay —
+// open every panel config.xml says was open (honouring the *_KeepState flags
+// under -nosession), then restore each container's active tab. The four docked
+// sizes are not part of it: -initWithClientView: presets them, the counterpart
+// of :892-895.
+- (void)nppDockRestoreSavedPanels;
+
 @end
+
+// The application's route to a dockable panel's command, for the boot replay.
+// The reference has two: an internal panel's id goes to the main window as
+// WM_COMMAND, a plugin panel's to PluginsManager::runPluginCommand
+// (Notepad_plus.cpp:929-932). The port's split is the same and lives in
+// AppDelegate.mm, where both the dispatcher and the plugin loader are in hand.
+void nppDockRunPanelCommand(const std::wstring &pluginName, int internalID);
 
 NS_ASSUME_NONNULL_END

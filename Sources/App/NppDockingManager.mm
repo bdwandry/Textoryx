@@ -20,6 +20,8 @@
 #import "NppDockingSplitterView.h"
 #include "NppAppDefaults.h"   // nppAppDefaults()._dockingData (min sizes)
 #include "NppCommon.h"        // string2wstring
+#include "Parameters.h"       // Phase 85 — NppParameters (the chapter's reader/writer, the keep-state flags)
+#include "menuCmdID.h"        // Phase 85 — the IDM_ ids the boot replay runs
 
 // NSString (UTF-8) → std::wstring, via the core's UTF-8 converter.
 static std::wstring DockNS2W(NSString *s)
@@ -126,6 +128,24 @@ static const NSInteger kContMapMax = 50;
 		[[NSNotificationCenter defaultCenter] addObserver:self
 			selector:@selector(windowKeyStateChanged:)
 			name:NSWindowDidResignKeyNotification object:nil];
+
+		// Phase 85 — the two ends of the DockingManager chapter. The exit half
+		// is the reference's saveDockingParams + createXmlTreeFromGUIParams
+		// (NppBigSwitch.cpp:3028); the boot half is Notepad_plus::init
+		// :884-941, whose own moment is just after init returns and before the
+		// message loop runs (Notepad_plus_Window.cpp:300-319), which is what a
+		// main-queue hop from here is: the app delegate's own launch work, the
+		// config load and the boot seams all finish before it.
+		[[NSNotificationCenter defaultCenter] addObserver:self
+			selector:@selector(nppDockSaveOnQuit:)
+			name:NSApplicationWillTerminateNotification object:nil];
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self nppDockRestoreSavedPanels];
+		});
+
+		// NPP_QA_PHASE85 (qa/phase85): build or report the persisted layout.
+		// Runs after the restore above, which was queued first.
+		[self _qa85Act];
 
 		// NPP_QA_PHASE84 (qa/phase84): report the caption/tab rects the port
 		// paints, once the window has settled. See _qa84Act.
@@ -303,7 +323,7 @@ static const NSInteger kContMapMax = 50;
 	                 ? (int)[panel panelDlgID] : 0;
 	w->_data.moduleName = [panel respondsToSelector:@selector(panelModuleName)]
 	                      ? DockNS2W([panel panelModuleName])
-	                      : std::wstring(L"notepad++");   // NPP_INTERNAL_FUNCTION_STR
+	                      : NppDockInternalFunctionStr;   // NppConstants.h:43
 	w->_data.uMask = [panel respondsToSelector:@selector(panelUMask)]
 	                 ? (UINT)[panel panelUMask] : 0;
 	w->_data.hasIconTab = (w->_data.uMask & DWS_ICONTAB) &&
@@ -1097,6 +1117,460 @@ static const NSInteger kContMapMax = 50;
 		if (interact)
 			[self _qa84Interact];
 	});
+}
+
+// ===========================================================================
+// Phase 85 — the DockingManager chapter's two ends
+// ===========================================================================
+// config.xml's <GUIConfig name="DockingManager"> is written from the live
+// layout when the program quits and read back into NppDockingManagerData when
+// it starts. The data model, the reader and the writer are NppCore's
+// (NppDocking.h + Parameters.cpp's feedDockingManager/writeDockingManagerConfig);
+// what lives here is the part that needs the windows in front of it: measuring
+// the live layout (Notepad_plus::saveDockingParams, Notepad_plus.cpp:1061-1165)
+// and asking the application to open the panels the file names
+// (Notepad_plus::init :884-941 + the Notepad_plus_Window.cpp:311-319 replay).
+
+// NppDocking.h — GetSystemMetrics(SM_CXSCREEN/SM_CYSCREEN) (the reader's clamp
+// window, Parameters.cpp:7365) and isWindowVisibleOnAnyMonitor
+// (MISC/Common/Common.cpp:2274-2317). NSScreen answers both: the first screen
+// is the primary monitor, its frame is the primary size, and a rect is visible
+// when it lands on some screen's work area — visibleFrame, the counterpart of
+// MONITORINFOEX::rcWork, which leaves the menu bar and the Dock out exactly as
+// the Windows taskbar is left out.
+bool nppPrimaryScreenSize(long &cx, long &cy)
+{
+	const NSScreen *primary = NSScreen.screens.firstObject;
+	if (primary == nil)
+		return false;
+	cx = (long)lround(primary.frame.size.width);
+	cy = (long)lround(primary.frame.size.height);
+	return true;
+}
+
+// NSRect (y-up, from the primary screen's bottom) → the y-down absolute RECT
+// this header and config.xml store. The anchor is the primary screen's top —
+// the same one DockRectInScreenOfWindow (NppDockingContainerView.mm:112) and
+// reSizeToWH: (NppDockingContainerView.mm:247) use, so a rect measured here is
+// in the space the collector writes and the reader reads.
+static NppDockRect NppDockScreenRectDown(NSRect r)
+{
+	const CGFloat primaryH = NSScreen.screens.firstObject.frame.size.height;
+	return NppDockRect{ (long)lround(r.origin.x),
+	                    (long)lround(primaryH - (r.origin.y + r.size.height)),
+	                    (long)lround(r.origin.x + r.size.width),
+	                    (long)lround(primaryH - r.origin.y) };
+}
+
+bool nppRectVisibleOnAnyScreen(const NppDockRect &rc)
+{
+	// IntersectRect() is the rule the reference leans on, and it is the reason
+	// an off-screen rect is caught: an empty or inverted rect intersects
+	// nothing. A chapter copied from a machine with a wider monitor, and a
+	// chapter whose coordinates are plain wrong, both land here — and the
+	// reader resets them to factory defaults instead of restoring a window no
+	// pixel can reach.
+	auto intersects = [](const NppDockRect &a, const NppDockRect &b) {
+		return MAX(a.left, b.left) < MIN(a.right, b.right)
+		    && MAX(a.top, b.top) < MIN(a.bottom, b.bottom);
+	};
+
+	if (NSScreen.screens.firstObject == nil)
+		return false;
+
+	// Step 1 (Common.cpp:2296-2310) — completely outside the virtual screen.
+	NppDockRect virtualScreen = {};
+	for (NSUInteger i = 0; i < NSScreen.screens.count; ++i)
+	{
+		const NppDockRect f = NppDockScreenRectDown(NSScreen.screens[i].frame);
+		if (i == 0)
+			virtualScreen = f;
+		else
+		{
+			virtualScreen.left = MIN(virtualScreen.left, f.left);
+			virtualScreen.top = MIN(virtualScreen.top, f.top);
+			virtualScreen.right = MAX(virtualScreen.right, f.right);
+			virtualScreen.bottom = MAX(virtualScreen.bottom, f.bottom);
+		}
+	}
+	if (!intersects(rc, virtualScreen))
+		return false;
+
+	// Step 2 (:2312-2316) — inside the virtual screen but in the gap between
+	// monitors: each present screen's work area is asked in turn.
+	for (NSScreen *s in NSScreen.screens)
+	{
+		if (intersects(rc, NppDockScreenRectDown(s.visibleFrame)))
+			return true;
+	}
+	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Notepad_plus::saveDockingParams (Notepad_plus.cpp:1061-1165)
+// ---------------------------------------------------------------------------
+// Collects the live layout into the struct the writer serializes. The order it
+// produces is the reference's and it is not arbitrary: per container the
+// visible tabs first (in tab order, which is what <ActiveTabs activeTab>
+// indexes), then the hidden ones, then that container's float rect and active
+// tab.
+- (void)nppDockSaveParams
+{
+	NppDockingManagerData &dmd = nppAppDefaults()._dockingData;
+
+	dmd._leftWidth = (int)[self getDockedContSize:NppDockContLeft];
+	dmd._rightWidth = (int)[self getDockedContSize:NppDockContRight];
+	dmd._topHeight = (int)[self getDockedContSize:NppDockContTop];
+	dmd._bottomHeight = (int)[self getDockedContSize:NppDockContBottom];
+
+	dmd._containerTabInfo.clear();
+
+	std::vector<NppPluginDlgDockingInfo> vPluginDockInfo;
+	std::vector<NppFloatingWindowInfo> vFloatingWindowInfo;
+
+	NSArray<NppDockingContainerView *> *vCont = [self containerInfo];
+	for (NSUInteger i = 0; i < vCont.count; ++i)
+	{
+		NppDockingContainerView *cont = vCont[i];
+
+		// save at first the visible Tb's (:1083-1093)
+		for (NppDockWidget *w in [cont dataOfVisibleTabs])
+		{
+			if (!w->_data.name.empty())
+				vPluginDockInfo.emplace_back(w->_data.moduleName.c_str(), w->_data.dlgID,
+				                             (int)i, w->_data.iPrevCont, true);
+		}
+
+		// save the hidden Tb's (:1095-1105)
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			if (!w->_data.name.empty() && ![cont isTabVisible:w])
+				vPluginDockInfo.emplace_back(w->_data.moduleName.c_str(), w->_data.dlgID,
+				                             (int)i, w->_data.iPrevCont, false);
+		}
+
+		// save the position, when container is a floated one (:1107-1114).
+		// windowScreenRect is the SHRUNK form ({x, y, width, height} — what the
+		// Gripper wants); Windows' getWindowRect is absolute and the chapter
+		// stores the absolute form, so left/top are added back.
+		if (i >= (NSUInteger)NppDockContMax)
+		{
+			const NppDockRect sz = [cont windowScreenRect];
+			vFloatingWindowInfo.emplace_back((int)i, (int)sz.left, (int)sz.top,
+			                                 (int)(sz.left + sz.right),
+			                                 (int)(sz.top + sz.bottom));
+		}
+
+		// save the active tab (:1116-1118)
+		dmd._containerTabInfo.emplace_back((int)i, (int)[cont activeTab]);
+	}
+
+	// add the missing information and store it (:1121-1164). A panel that was
+	// open last session and is not open now has no live container to describe
+	// it — closing a panel destroys its widget — so without this pass the
+	// chapter would forget the panels the user closed, and reopening one would
+	// put it back in its factory container instead of the one it came from. The
+	// rows are carried forward, and so is the float rect they point at
+	// (floatContArray keeps a vanished container's rect from being written once
+	// per row that mentions it).
+	std::vector<bool> floatContArray(kContMapMax, false);   // :1122-1123 (UCHAR[50])
+
+	for (size_t i = 0, len4 = dmd._pluginDockInfo.size(); i < len4; ++i)
+	{
+		bool isStored = false;
+		for (const NppPluginDlgDockingInfo &live : vPluginDockInfo)
+		{
+			if (dmd._pluginDockInfo[i] == live)
+			{
+				isStored = true;
+				break;
+			}
+		}
+		if (isStored)
+			continue;
+
+		int floatCont = -1;
+		// "<= DOCKCONT_MAX" is the reference's own comparison (:1141/:1143), so
+		// a docked row can name container 4 too; getFloatingRCFrom simply finds
+		// nothing for a row that does not float. Kept verbatim — and it is the
+		// guard that keeps the array write in range.
+		if (dmd._pluginDockInfo[i]._currContainer <= NppDockContMax)
+			floatCont = dmd._pluginDockInfo[i]._currContainer;
+		else if (dmd._pluginDockInfo[i]._prevContainer <= NppDockContMax)
+			floatCont = dmd._pluginDockInfo[i]._prevContainer;
+
+		if (floatCont >= 0 && !floatContArray[(size_t)floatCont])
+		{
+			NppDockRect rc = {};
+			if (dmd.getFloatingRCFrom(floatCont, rc))
+				vFloatingWindowInfo.emplace_back(floatCont, (int)rc.left, (int)rc.top,
+				                                 (int)rc.right, (int)rc.bottom);
+			floatContArray[(size_t)floatCont] = true;
+		}
+		vPluginDockInfo.push_back(dmd._pluginDockInfo[i]);
+	}
+
+	dmd._pluginDockInfo = vPluginDockInfo;
+	dmd._floatingWindowInfo = vFloatingWindowInfo;
+}
+
+// ---------------------------------------------------------------------------
+// Notepad_plus::init :884-941 — the boot applier
+// ---------------------------------------------------------------------------
+// The four sizes are not here: -initWithClientView: presets the container
+// regions from _dockingData, which is the port's counterpart of :892-895 and
+// has to run before the first layout. What is left is the panel replay and the
+// active tabs.
+- (void)nppDockRestoreSavedPanels
+{
+	const NppGUI &nppGUI = NppParameters::getInstance().getNppGUI();
+	NppDockingManagerData &dmd = nppAppDefaults()._dockingData;
+	const bool noSession = nppAppDefaults()._isCmdlineNosessionActivated;
+
+	// _internalFuncIDs (Notepad_plus.h:312) — collected here and replayed after
+	// the whole list has been walked, as the reference collects them in init and
+	// replays them in Notepad_plus_Window::Run (:311-319).
+	std::vector<int> internalFuncIDs;
+
+	for (const NppPluginDlgDockingInfo &pdi : dmd._pluginDockInfo)
+	{
+		const bool isInternalFunc = pdi._name == NppDockInternalFunctionStr;
+
+		bool showPanel = true;
+		if (noSession)
+		{
+			// -nosession: the panels are not part of the session, so each one
+			// comes back only if the user asked for that panel to be kept
+			// (Preferences ▸ Session — the multiInst chapter's eight flags).
+			const int id = pdi._internalID;
+			const bool showProjectPanel = isInternalFunc && nppGUI._projectPanelKeepState
+				&& (id != IDM_EDIT_CLIPBOARDHISTORY_PANEL && id != IDM_VIEW_DOCLIST
+					&& id != IDM_EDIT_CHAR_PANEL && id != IDM_VIEW_FILEBROWSER
+					&& id != IDM_VIEW_DOC_MAP && id != IDM_VIEW_FUNC_LIST);
+
+			const bool showInternalPanel = isInternalFunc
+				&& ((id == IDM_EDIT_CLIPBOARDHISTORY_PANEL && nppGUI._clipboardHistoryPanelKeepState)
+					|| (id == IDM_VIEW_DOCLIST && nppGUI._docListKeepState)
+					|| (id == IDM_EDIT_CHAR_PANEL && nppGUI._charPanelKeepState)
+					|| (id == IDM_VIEW_FILEBROWSER && nppGUI._fileBrowserKeepState)
+					|| (showProjectPanel)
+					|| (id == IDM_VIEW_DOC_MAP && nppGUI._docMapKeepState)
+					|| (id == IDM_VIEW_FUNC_LIST && nppGUI._funcListKeepState));
+
+			showPanel = ((!isInternalFunc && nppGUI._pluginPanelKeepState) || showInternalPanel);
+		}
+
+		if (!(pdi._isVisible && showPanel))
+			continue;
+
+		// Already open: a boot seam or another launch path put it there, and the
+		// reference's replay runs before anything can. Re-running the command
+		// would toggle it closed — -command: is a toggle, not a show. This guard
+		// is port-side, not a reference branch.
+		if ([self nppDockIsPanelOpen:pdi])
+			continue;
+
+		if (isInternalFunc)
+			internalFuncIDs.push_back(pdi._internalID);
+		else
+			nppDockRunPanelCommand(pdi._name, pdi._internalID);   // runPluginCommand (:932)
+	}
+
+	for (int id : internalFuncIDs)
+		nppDockRunPanelCommand(NppDockInternalFunctionStr, id);   // WM_COMMAND (:312-318)
+
+	// setActiveTab (:936-940) — the reference's own index space: the writer
+	// stores the container's index in the container vector, while setActiveTab
+	// maps a LOGICAL container through _iContMap and bails at or above
+	// CONT_MAP_MAX. The four base containers are their own map entries, so a
+	// base container's tab comes back and a float container's never does. Kept
+	// as it is — setActiveTabInContainer:item: is that function.
+	for (const NppContainerTabInfo &cti : dmd._containerTabInfo)
+		[self setActiveTabInContainer:cti._cont item:cti._activeTab];
+}
+
+// Is (module, id) docked somewhere already? The identity <PluginDlg> itself
+// uses — NppPluginDlgDockingInfo::operator== compares exactly these two.
+- (BOOL)nppDockIsPanelOpen:(const NppPluginDlgDockingInfo &)pdi
+{
+	for (NppDockingContainerView *cont in [self containerInfo])
+	{
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			if (w->_data.moduleName == pdi._name && w->_data.dlgID == pdi._internalID)
+				return YES;
+		}
+	}
+	return NO;
+}
+
+// NSApplicationWillTerminateNotification — the port's counterpart of the
+// reference's exit tail (NppBigSwitch.cpp:3028 → Notepad_plus::saveGUIParams →
+// saveDockingParams + createXmlTreeFromGUIParams). The app delegate's own
+// config.xml save runs in applicationShouldTerminate:, which AppKit runs before
+// it posts this notification, so the chapter joins the tree the delegate just
+// wrote and the file is written once more, complete.
+- (void)nppDockSaveOnQuit:(NSNotification *)note
+{
+	(void)note;
+	[self nppDockSaveParams];
+
+	NppParameters &nppParam = NppParameters::getInstance();
+	if (nppParam.writeDockingManagerConfig())
+		nppParam.saveConfig_xml();
+}
+
+// ---------------------------------------------------------------------------
+// QA seam (NPP_QA_PHASE85, qa/phase85)
+// ---------------------------------------------------------------------------
+// Docking persistence has nothing to see: the proof is a file on disk and the
+// layout the next launch builds from it, so the seam reports the numbers the
+// chapter is made of rather than pixels.
+//
+// NPP_QA_PHASE85=build   open three internal panels through their real
+//                        commands, set the four sizes, float one, move two into
+//                        one container and show its second tab, then report
+// NPP_QA_PHASE85=report  report only — what the boot restore rebuilt
+//
+// The report runs the collector first, so its lines are the same values the
+// writer puts in config.xml. That is what lets the harness compare launch 1's
+// report, the file, and launch 2's report — three views of one layout.
+- (void)_qa85Act
+{
+	NSString *mode = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE85"];
+	if (mode == nil)
+		return;
+
+	const BOOL build = [mode isEqualToString:@"build"];
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)),
+	               dispatch_get_main_queue(), ^{
+		if (build)
+		{
+			// The panels open through their commands — the route the boot
+			// restore uses too, so the two launches are comparable and every
+			// panel the seam places is one the restore can place as well.
+			nppDockRunPanelCommand(NppDockInternalFunctionStr, IDM_VIEW_DOCLIST);
+			nppDockRunPanelCommand(NppDockInternalFunctionStr, IDM_VIEW_FUNC_LIST);
+			nppDockRunPanelCommand(NppDockInternalFunctionStr, IDM_VIEW_DOC_MAP);
+
+			[self setDockedContSize:260 forContainer:NppDockContLeft];
+			[self setDockedContSize:240 forContainer:NppDockContRight];
+			[self setDockedContSize:160 forContainer:NppDockContTop];
+			[self setDockedContSize:140 forContainer:NppDockContBottom];
+
+			// Function List and Document Map → BOTTOM, Document List → floating.
+			// Every arrangement the chapter has a place for: two panels sharing a
+			// container with a non-zero active tab, and a floating one with a rect.
+			// Each move goes through the two calls a user's drag goes through — make
+			// the panel its container's active tab, then hand that container to the
+			// toggle engine, which moves exactly its ACTIVE widget
+			// (DockingManager.cpp:895-900) — never a private shortcut.
+			NppDockingContainerView *bottom = [self containerAtIndex:NppDockContBottom];
+
+			// The home is resolved again for every move, from the containers as they
+			// are NOW: rearranging them invalidates any list of homes taken
+			// beforehand, and iterating the live container list would act a second
+			// time on a container this same loop had already moved (the first
+			// version of this seam floated the Document List and then handed it
+			// straight back to the LEFT container).
+			void (^moveToBottom)(NSString *) = ^(NSString *nm) {
+				NppDockingContainerView *h = nil;
+				for (NppDockingContainerView *c in [self containerInfo])
+					if ([c findDockedWidgetByName:nm] != nil)
+						h = c;
+				if (h == nil || h == bottom)
+					return;
+				[h setActiveTab:[h findDockedWidgetByName:nm]];
+				[self toggleActiveWidget:h toContainer:bottom];
+			};
+			moveToBottom(@"Function List");
+			moveToBottom(@"Document Map");
+
+			NppDockingContainerView *docListHome = nil;
+			for (NppDockingContainerView *c in [self containerInfo])
+				if ([c findDockedWidgetByName:@"Document List"] != nil)
+					docListHome = c;
+			if (docListHome != nil)
+			{
+				[docListHome setActiveTab:[docListHome findDockedWidgetByName:@"Document List"]];
+				[self dmmFloat:docListHome];   // DMM_FLOAT
+			}
+
+			// The second tab of the BOTTOM container is the one showing, so
+			// <ActiveTabs cont="3" activeTab="1"> is a real index rather than a
+			// zero that would pass for any restore.
+			if ([[bottom dataOfAllTabs] count] > 1)
+				[bottom setActiveTabAtIndex:1];
+		}
+
+		[self _qa85Report];
+	});
+}
+
+- (void)_qa85Report
+{
+	// Two views of the same layout, printed in this order:
+	//   loaded    what config.xml left in NppDockingManagerData — the reader's
+	//             output, clamps and off-screen resets included, before anything
+	//             live has touched it
+	//   collected what the windows on screen now are — the values the exit
+	//             collector writes into the file
+	// Only the second is what the file will say, and only the first says what
+	// the file said, so a harness that wants to hold either rule needs both.
+	// (The collector overwrites the struct, so "loaded" has to be printed first.)
+	// The live containers, before anything is collected: the chapter's rows say
+	// what the FILE claims is open, and these say what actually is — the two
+	// disagree exactly when a restore did not happen (under -nosession, where the
+	// *_KeepState flags decide) or happened into the wrong container.
+	NSInteger i = -1;
+	for (NppDockingContainerView *c in [self containerInfo])
+	{
+		++i;
+		NSLog(@"p85: live cont %ld float %d tabs %lu active %ld", (long)i,
+		      (int)[c isFloating], (unsigned long)[[c dataOfAllTabs] count],
+		      (long)[c activeTab]);
+	}
+
+	[self _qa85Log:@"loaded "];
+	[self nppDockSaveParams];
+	[self _qa85Log:@"collected "];
+}
+
+// The chapter's numbers, as they stand in the struct. `tag` prefixes every line
+// ("loaded " for the reader's output, "" for the collected one).
+- (void)_qa85Log:(NSString *)tag
+{
+	const NppDockingManagerData &dmd = nppAppDefaults()._dockingData;
+	NSMutableString *head = [NSMutableString stringWithString:@"p85: "];
+	if (tag != nil)
+		[head appendString:tag];
+
+	// The reader clamps every saved size against the PRIMARY WIDTH — the two
+	// heights included, which is the reference's own quirk (Parameters.cpp:
+	// 7412-7427 hands one axis to all four calls), not this port's. Harnesses
+	// check a hand-written out-of-range chapter against this number.
+	long cx = 0, cy = 0;
+	nppPrimaryScreenSize(cx, cy);
+	NSLog(@"p85: screen %ld %ld", cx, cy);
+
+	NSLog(@"%@sizes left %d right %d top %d bottom %d", head,
+	      dmd._leftWidth, dmd._rightWidth, dmd._topHeight, dmd._bottomHeight);
+
+	for (const NppFloatingWindowInfo &fwi : dmd._floatingWindowInfo)
+		NSLog(@"%@float cont %d x %d y %d width %d height %d", head, fwi._cont,
+		      (int)fwi._pos.left, (int)fwi._pos.top, (int)fwi._pos.right, (int)fwi._pos.bottom);
+
+	for (const NppPluginDlgDockingInfo &pdi : dmd._pluginDockInfo)
+		NSLog(@"%@panel %@ id %d curr %d prev %d visible %d", head,
+		      [[NSString alloc] initWithUTF8String:wstring2string(pdi._name).c_str()],
+		      pdi._internalID, pdi._currContainer, pdi._prevContainer, (int)pdi._isVisible);
+
+	for (const NppContainerTabInfo &cti : dmd._containerTabInfo)
+		NSLog(@"%@activetabs cont %d activeTab %d", head, cti._cont, cti._activeTab);
+
+	NSLog(@"%@reported %lu panels %lu floats %lu tabs", head,
+	      (unsigned long)dmd._pluginDockInfo.size(), (unsigned long)dmd._floatingWindowInfo.size(),
+	      (unsigned long)dmd._containerTabInfo.size());
 }
 
 @end

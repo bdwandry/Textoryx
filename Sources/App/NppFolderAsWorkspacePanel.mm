@@ -749,7 +749,7 @@ static void NppFavFsCallback(ConstFSEventStreamRef streamRef, void *info, size_t
 - (NSView *)panelContentView  { return _content; }
 - (NSString *)panelName { return FB_PANELTITLE; }       // FB_PANELTITLE (:30) / PanelTitle
 - (NSInteger)panelDlgID { return IDM_VIEW_FILEBROWSER; } // data.dlgID (:7782)
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSUInteger)panelUMask
 {

@@ -383,7 +383,7 @@ private:
 
 // data.dlgID = 0 (:3947).
 - (NSInteger)panelDlgID { return 0; }
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 // DWS_DF_CONT_BOTTOM | DWS_ICONTAB | DWS_ADDINFO (:3938;
 // DWS_USEOWNDARKMODE is Tier-4 — NSAppearance drives the panel).

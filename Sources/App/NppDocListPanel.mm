@@ -1594,7 +1594,7 @@ __weak id<NppDocListBandOwner> _owner;
 
 - (NSInteger)panelDlgID { return IDM_VIEW_DOCLIST; }     // data.dlgID (:7654)
 
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSUInteger)panelUMask
 {

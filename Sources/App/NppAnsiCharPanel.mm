@@ -1021,7 +1021,7 @@ static void NppAcConvert(const char *mbcs, int codepage, char *out, size_t capac
 
 - (NSInteger)panelDlgID { return IDM_EDIT_CHAR_PANEL; }   // data.dlgID (:7735)
 
-- (NSString *)panelModuleName { return @"notepad++"; }    // NPP_INTERNAL_FUNCTION_STR (:7726)
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSString *)panelName { return AI_PROJECTPANELTITLE; }  // :7738-7745
 

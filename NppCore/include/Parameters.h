@@ -1956,6 +1956,15 @@ public:
 	// getUserParametersFromXmlTree.
 	void feedScintillaParam(const NppXml::Element& element);
 
+	// Parameters.h:2040 — the <GUIConfig name="DockingManager"> loader
+	// (Parameters.cpp:7363-7488, Phase 85), called from the same loop. It fills
+	// NppAppDefaults::_dockingData (the port's home of NppGUI::_dockingData) —
+	// the four docked sizes, the float rects, the per-panel container records and
+	// each container's active tab. It is the first thing ever to fill that struct
+	// with anything other than factory defaults: the consumers have been reading
+	// it since Phase 17.
+	void feedDockingManager(const NppXml::Element& element);
+
 	// Parameters.h:1782 (public member on Windows; the port keeps the
 	// accessor idiom) — the Column Editor's persisted state (Phase 30).
 	ColumnEditorParam& getColumnEditParam() { return _columnEditParam; }
@@ -2139,6 +2148,20 @@ public:
 	bool writeTitleBarConfig();
 	bool writeLargeFileRestrictionConfig();
 	bool writeSearchingConfig();
+
+	// Parameters.cpp:8391-8430 — the DockingManager chapter (Phase 85): the four
+	// docked-panel sizes, then one <FloatingWindow> per floating container, one
+	// <PluginDlg> per dockable panel and one <ActiveTabs> per container, in that
+	// order. The reference writes it last inside createXmlTreeFromGUIParams and
+	// is fed by Notepad_plus::saveDockingParams (:1061-1165); the port upserts
+	// the chapter in place like every other writer here, and the collector that
+	// fills the struct lives in the docking manager (-nppDockSaveParams).
+	// -nosession: the reference copies the OLD chapter into the tree it is about
+	// to rebuild (:7639-7666 + :8300-8304), because the panels it describes were
+	// never launched this session and the live state would erase them. The port
+	// never rebuilds the tree, so the identical rule is "leave the chapter
+	// exactly as the loader found it" — which is what the writer does.
+	bool writeDockingManagerConfig();
 
 	// Parameters.cpp:4487-4536 — Phase 58: the cloud-choice file trio + the
 	// settings-folder getter (the <settings>\cloud\choice file behind

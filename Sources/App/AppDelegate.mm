@@ -22370,8 +22370,8 @@ static NppProgressPanel *g_qa28Progress = nil;
 		@"p49: data.dlgID is the command that opens the panel (:7597)");
 	check([p.panelName isEqualToString:@"Clipboard History"],
 		@"p49: data.pszName is CH_PROJECTPANELTITLE, the ClipboardHistory/PanelTitle default (clipboardHistoryPanel.h:32, Notepad_plus.cpp:7599-7606)");
-	check([p.panelModuleName isEqualToString:@"notepad++"],
-		@"p49: data.pszModuleName is NPP_INTERNAL_FUNCTION_STR (:7595)");
+	check([p.panelModuleName isEqualToString:@"Notepad++::InternalFunction"],
+		@"p49: data.pszModuleName is NPP_INTERNAL_FUNCTION_STR, spelled as NppConstants.h:43 spells it (:7595)");
 	check(p.panelIcon != nil,
 		@"p49: loadPanelIcon(IDR_CLIPBOARDPANEL_ICO*) resolves — Resources/clipboard/clipboard-panel.png (resource.h:387/411-412, Notepad_plus.cpp:7584)");
 	check(!p.isClosed && p.isVisible,
@@ -22733,8 +22733,8 @@ static NppProgressPanel *g_qa28Progress = nil;
 		@"p50: data.dlgID is the command that opens the map (:7953)");
 	check([m.panelName isEqualToString:@"Document Map"],
 		@"p50: data.pszName is DM_PANELTITLE, the DocumentMap/PanelTitle default (documentMap.h:31, Notepad_plus.cpp:7956-7963)");
-	check([m.panelModuleName isEqualToString:@"notepad++"],
-		@"p50: data.pszModuleName is NPP_INTERNAL_FUNCTION_STR (:7950)");
+	check([m.panelModuleName isEqualToString:@"Notepad++::InternalFunction"],
+		@"p50: data.pszModuleName is NPP_INTERNAL_FUNCTION_STR, spelled as NppConstants.h:43 spells it (:7595)");
 	check(m.panelIcon != nil,
 		@"p50: loadPanelIcon(IDR_DOCMAP_ICO*) resolves — Resources/docmap/docMap-panel.png (:7942, resource.h IDR_DOCMAP_ICO/_DM/_IC2)");
 	check([m.panelAddInfo isEqualToString:@"NOFOCUSWHILECLICKINGCAPTION"],
@@ -39095,4 +39095,42 @@ void qa79AxControls(std::string &out, const std::string &dialog, NSView *v,
 
 	[w close];
 }
+
+
+// ---------------------------------------------------------------------------
+// Phase 85 — the boot replay's command route (NppDockingManager.h's
+// nppDockRunPanelCommand)
+// ---------------------------------------------------------------------------
+// Notepad_plus.cpp:929-932 opens a remembered panel through one of two doors,
+// and this picks between them the same way: a row whose module is the internal
+// function marker names a command id, so it goes to the dispatcher's -command:
+// (the port's WM_COMMAND handler — the reference's
+// PostMessage(_nppHandle, WM_COMMAND, id, 0), Notepad_plus_Window.cpp:312-318);
+// anything else names a plugin, and the loader runs that named command.
+//
+// The reference posts to its own window because that is how a Win32 program
+// defers work to the message loop; the port's panels are AppKit objects with no
+// window proc to post to, so the call reaches the same handler directly.
+- (void)runDockablePanelCommand:(const std::wstring &)pluginName internalID:(int)internalID
+{
+	if (pluginName == NppDockInternalFunctionStr)
+	{
+		[self.dispatcher command:internalID];
+		return;
+	}
+	if (_pluginsManager)
+		_pluginsManager->runPluginCommand(pluginName, internalID);
+}
 @end
+
+
+void nppDockRunPanelCommand(const std::wstring &pluginName, int internalID)
+{
+	// The docking manager does not know the application object — no App component
+	// reaches into the delegate anywhere else in this tree either — so the seam
+	// resolves it here, where it is a plain lookup.
+	AppDelegate *app = (AppDelegate *)NSApp.delegate;
+	if (![app isKindOfClass:[AppDelegate class]])
+		return;
+	[app runDockablePanelCommand:pluginName internalID:internalID];
+}

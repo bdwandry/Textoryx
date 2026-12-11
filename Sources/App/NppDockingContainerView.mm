@@ -56,7 +56,7 @@ constexpr CGFloat kTabStripH  = nppDockTabIconSize + nppDockTabIconPadding * 2 +
 // text-width sized, clamped to [22, 44] — which is what keeps a narrow docked
 // container's tab strip inside the container at all.
 constexpr CGFloat kTabMinW    = kIconSize + kIconPad * 2;          // 22
-constexpr CGFloat kTabPadding = kTabMinW / 2;                      // 11 (inert)
+[[maybe_unused]] constexpr CGFloat kTabPadding = kTabMinW / 2;     // 11 (inert)
 constexpr CGFloat kTabMaxW    = 2 * kTabMinW;                      // 44
 constexpr CGFloat kTabRowH    = kTabMinW;                          // 22
 // DockingCont.cpp:1645 — the selected tab's fake "icon space" before text.

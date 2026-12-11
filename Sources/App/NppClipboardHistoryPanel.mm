@@ -935,7 +935,7 @@ static NSColor *NppCbhSelectionColor(BOOL emphasized)
 
 - (NSInteger)panelDlgID { return IDM_EDIT_CLIPBOARDHISTORY_PANEL; }   // data.dlgID (:7597)
 
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR (:7595)
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSString *)panelName { return CH_PROJECTPANELTITLE; }        // CH_PROJECTPANELTITLE (:7606)
 

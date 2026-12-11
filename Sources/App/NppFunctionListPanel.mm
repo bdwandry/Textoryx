@@ -648,7 +648,7 @@ static NSComparisonResult NppFlLstrcmp(NSString *a, NSString *b)
 - (NSView *)panelContentView  { return _content; }
 - (NSString *)panelName { return FL_PANELTITLE; }        // FL_PANELTITLE (:31) / PanelTitle
 - (NSInteger)panelDlgID { return IDM_VIEW_FUNC_LIST; }   // data.dlgID (:8008)
-- (NSString *)panelModuleName { return @"notepad++"; }   // NPP_INTERNAL_FUNCTION_STR
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSUInteger)panelUMask
 {

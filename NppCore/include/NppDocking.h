@@ -147,6 +147,17 @@ struct NppDockedWidgetData
 inline constexpr int NppDockPanelWhDefault = 200;   // DMD_PANEL_WH_DEFAULT
 inline constexpr int NppFwiPanelWhDefault  = 100;   // FWI_PANEL_WH_DEFAULT
 
+// NppConstants.h:43 — the module name every built-in (non-plugin) dockable
+// panel reports (Notepad_plus.cpp:7592, :7649, :7730, :7777, :7891, :7950,
+// :7994, FindReplaceDlg.cpp:3942), and the marker Notepad_plus::init (:901)
+// tests a persisted row's name against to decide whether the panel is opened
+// by command id or by PluginsManager::runPluginCommand. Phase 85 gives the name
+// a second job: it is written into config.xml's <PluginDlg pluginName=""> and
+// is half of the panel's identity there, so the Windows program's chapter is
+// only readable here when both spell it the same. The port's panels said
+// "notepad++" until then (their own comments already named the constant).
+inline constexpr wchar_t NppDockInternalFunctionStr[] = L"Notepad++::InternalFunction";
+
 struct NppFloatingWindowInfo
 {
 	int _cont = 0;
@@ -251,3 +262,22 @@ int nppDockWorkHitTest(const NppDockPoint& pt,
                        const bool containerVisible[NppDockContMax],
                        const std::vector<NppDockRect>& visibleContainerRects,
                        NppDockRect* outRegionRect);
+
+// ---------------------------------------------------------------------------
+// The two window-server facts the DockingManager chapter reads (Phase 85).
+// The reference asks Win32: GetSystemMetrics(SM_CXSCREEN/SM_CYSCREEN) at
+// Parameters.cpp:7365, and EnumDisplayMonitors through
+// isWindowVisibleOnAnyMonitor (Common.cpp:2274-2317), which first rejects a
+// rect outside the virtual screen and then requires an intersection with some
+// monitor's *work* area. The port asks NSScreen — `frame` for the virtual
+// screen, `visibleFrame` for the work area (the menu bar and the Dock are
+// excluded there exactly as the Windows taskbar is) — and answers in the y-down
+// space this header and config.xml use, anchored on the primary screen's top:
+// the same anchor DockRectInScreenOfWindow and reSizeToWH:
+// (NppDockingContainerView.mm:112 and :247) use, so a rect measured here is in
+// the space the collector writes. Implemented in
+// Sources/App/NppDockingManager.mm, the docking code's window-server half; the
+// headless model above stays free of AppKit.
+// ---------------------------------------------------------------------------
+bool nppPrimaryScreenSize(long& cx, long& cy);
+bool nppRectVisibleOnAnyScreen(const NppDockRect& rc);

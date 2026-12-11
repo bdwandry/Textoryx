@@ -827,7 +827,7 @@ static constexpr double zoomRatio[]{ 1, 1, 1, 1, 1.5, 2, 2.5, 2.5, 3.5, 3.5,
 
 - (NSInteger)panelDlgID { return IDM_VIEW_DOC_MAP; }   // data.dlgID (:7953)
 
-- (NSString *)panelModuleName { return @"notepad++"; } // NPP_INTERNAL_FUNCTION_STR (:7950)
+- (NSString *)panelModuleName { return @"Notepad++::InternalFunction"; }  // NPP_INTERNAL_FUNCTION_STR (NppConstants.h:43)
 
 - (NSString *)panelName { return DM_PANELTITLE; }      // :7956-7963
 
