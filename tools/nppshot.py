@@ -82,7 +82,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.path.join(ROOT, "build", "DerivedData", "Build", "Products", "Debug",
+BIN = os.path.join(ROOT, "build", "Products", "Debug",
                    "Notepad++.app", "Contents", "MacOS", "Notepad++")
 WINLIST_SRC = os.path.join(HERE, "cgwinlist.m")
 WINLIST = os.path.join(HERE, "cgwinlist")

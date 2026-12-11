@@ -601,8 +601,8 @@ which is what makes it installable by hand:
 
     xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
       -configuration Debug -destination 'platform=macOS' \
-      -derivedDataPath build/DerivedData ENABLE_DEBUG_DYLIB=NO build
-    cp -R build/DerivedData/Build/Products/Debug/NppSamplePlugin.bundle \
+      ENABLE_DEBUG_DYLIB=NO build
+    cp -R build/Products/Debug/NppSamplePlugin.bundle \
       "$HOME/Library/Application Support/Notepad++/plugins/"
 
 Xcode's `bundle` product type already lays the package out the way the loader

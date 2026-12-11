@@ -2,7 +2,7 @@
 # Phase-54 QA capture: launch the port with NPP_QA_PHASE54=<mode>, wait for the
 # p54-qa: log line, screenshot the front window, SIGKILL the instance.
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 OUT="/private/var/folders/65/xyhbx3_n6nd_hs7j3p9nfwv80000gn/T/opencode/p54/qa/phase54"
 mkdir -p "$OUT"

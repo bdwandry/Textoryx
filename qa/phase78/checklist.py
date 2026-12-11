@@ -1214,7 +1214,7 @@ def cmd_report():
     add("")
     add("```")
     add("NPP_QA_P78_MENU_DUMP=/tmp/p78/menu-tree.tsv NPP_QA_NO_DOCK=1 \\")
-    add("  'build/DerivedData/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession")
+    add("  'build/Products/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession")
     add("python3 qa/phase78/checklist.py idmap      # the two id spaces are the same numbers")
     add("python3 qa/phase78/checklist.py ref        # the resource, parsed and resolved")
     add("python3 qa/phase78/checklist.py join       # every row, with its verdict")

@@ -42,7 +42,7 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
 OUT="$PORT/qa/phase71"
 HERE="$PORT/qa/phase71"
 WORK=/tmp/p71-shots
@@ -89,10 +89,10 @@ launch() {
 	fi
 	# hard constraint: never a second port instance
 	local n
-	n=$(pgrep -f 'DerivedData/Build/Products.*MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ')
+	n=$(pgrep -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ')
 	if [[ $n != 0 ]]; then
 		say "$n built instance(s) alive — killing them"
-		pkill -9 -f 'DerivedData/Build/Products.*MacOS/Notepad' 2>/dev/null
+		pkill -9 -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null
 		sleep 1
 	fi
 	env NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_SKIP_SELFTEST=1 NPP_QA_PHASE71="$qa" \
@@ -242,6 +242,6 @@ done
 cleanup
 sleep 1
 
-say "instances after: $(pgrep -f 'DerivedData/Build/Products.*MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ') built, $(pgrep -f 'p71-shots' 2>/dev/null | wc -l | tr -d ' ') from the copy"
+say "instances after: $(pgrep -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ') built, $(pgrep -f 'p71-shots' 2>/dev/null | wc -l | tr -d ' ') from the copy"
 [[ ${KEEP:-0} == 1 ]] || rm -rf "$WORK"
 print -u2 -- "Phase 71 shots: $(ls -1 "$OUT"/*.png 2>/dev/null | wc -l | tr -d ' ') png under qa/phase71"

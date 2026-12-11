@@ -22,15 +22,19 @@ settings:
     # Build products live in the repository, not in ~/Library/Developer/Xcode/DerivedData.
     # Xcode's default puts them in a hashed folder keyed by the checkout's path, outside
     # the project, where nothing can find them: `tools/package.py` reads
-    # build/DerivedData/Build/Products/<Config>/Notepad++.app (package.py:136-138) and
-    # every QA harness passes that same directory as -derivedDataPath. Setting SYMROOT and
-    # OBJROOT keeps Xcode's own layout — Build/Products, Build/Intermediates.noindex — so
-    # the GUI's Build button, the packager and the harnesses all read and write ONE tree,
-    # and "Product ▸ Show Build Folder in Finder" opens something inside the project.
-    # `build/` is git-ignored; a clone creates it on the first build. Xcode still keeps its
-    # logs and index in its own DerivedData — those are not build products.
-    SYMROOT: $(SRCROOT)/build/DerivedData/Build/Products
-    OBJROOT: $(SRCROOT)/build/DerivedData/Build/Intermediates.noindex
+    # build/Products/<Config>/Notepad++.app (package.py:136-138) and every QA harness
+    # expects that same path. Pinning SYMROOT and OBJROOT also skips the DerivedData/Build
+    # wrapper Xcode otherwise creates — that wrapper is what made the path read as "build"
+    # twice — so products land at build/Products and intermediates at
+    # build/Intermediates.noindex, and nothing else appears in build/. BOTH must be
+    # pinned: SYMROOT alone leaves Xcode splattering NotepadPlusPlus.build, XCBuildData,
+    # EagerLinkingTBDs and friends as loose siblings inside build/. `build/` is
+    # git-ignored; a clone creates it on the first build. A project-level SYMROOT also
+    # beats -derivedDataPath, so no harness needs to pass that flag — and none should,
+    # because pointing it at build/ is exactly how those siblings come back. Xcode keeps
+    # its logs and index in its own DerivedData, which is where they belong.
+    SYMROOT: $(SRCROOT)/build/Products
+    OBJROOT: $(SRCROOT)/build/Intermediates.noindex
 
 targets:
   # ------------------------------------------------------------------

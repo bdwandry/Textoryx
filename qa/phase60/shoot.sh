@@ -10,7 +10,7 @@
 #   padRight/padDown widen the captured region so a popup that leaves the
 #   window's frame is still inside the shot (the Variables popup does).
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 OUT="${NPP_QA_PHASE60_OUT:-/tmp/p60-qa}"
 mkdir -p "$OUT"

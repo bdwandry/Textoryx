@@ -67,10 +67,10 @@ PACKAGE="$PORT/tools/package.py"
 TOOL="$OUT/pkg.py"
 ENTITLEMENTS="$PORT/Resources/Notepad.entitlements"
 WORK=/tmp/p81-qa
-REL_APP="$PORT/build/DerivedData/Build/Products/Release/Notepad++.app"
+REL_APP="$PORT/build/Products/Release/Notepad++.app"
 REL_BIN="$REL_APP/Contents/MacOS/Notepad++"
-DBG_BIN="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
-PLUGIN="$PORT/build/DerivedData/Build/Products/Release/NppSamplePlugin.bundle"
+DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+PLUGIN="$PORT/build/Products/Release/NppSamplePlugin.bundle"
 VOL=$WORK/vol
 
 # The suite's totals, exactly as every earlier harness expects them.
@@ -536,7 +536,7 @@ step_suite() {
 	# they cannot touch the seal (`seal` checks that separately).
 	local fixture
 	for fixture in NppSamplePlugin NppTestPlugin NppWinStylePlugin; do
-		ditto "$PORT/build/DerivedData/Build/Products/Debug/$fixture.bundle" \
+		ditto "$PORT/build/Products/Debug/$fixture.bundle" \
 			"$WORK/dbg/stage/$fixture.bundle" \
 			|| bad "suite: the $fixture fixture is not built"
 	done

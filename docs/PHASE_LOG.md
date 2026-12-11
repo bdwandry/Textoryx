@@ -5807,3 +5807,39 @@ first thing that fell out of it was a gate of mine measuring the wrong thing:
   landing in the shared tree — which is why that harness now names the shared path. Its
   budgets still hold; it was measured. `build/` is git-ignored, so a clone creates it on
   its first build.
+- **The product path lost its `DerivedData/Build` wrapper: products are at
+  `build/Products/<Configuration>/`.** The bullet above kept Xcode's own `Build/Products`
+  shape inside a root named `build/DerivedData`, which produced a path that said "build"
+  twice with an unrelated word between them, and it was only that way because the harnesses
+  had once been handed `build/DerivedData` as a `-derivedDataPath` and Xcode always creates
+  `Build/Products` inside whatever root it is given. Pinning `SYMROOT` and `OBJROOT`
+  directly removes the need for that root, so the products are now `build/Products` and the
+  intermediates `build/Intermediates.noindex`. Both still have to be pinned: pointing
+  `SYMROOT` at `build/` alone is what produced the loose siblings — `NotepadPlusPlus.build`,
+  `XCBuildData`, `EagerLinkingTBDs`, `ExplicitPrecompiledModules`, `build/Debug` — that had
+  been sitting in `build/` since November, 100 MB of it, next to 309 MB of
+  `build/Release-DerivedData` that no script referenced any more. All of it is deleted;
+  `build/` now contains exactly `Products/`, `Intermediates.noindex/` and `pkg/`.
+  `-derivedDataPath` is gone from the one script that still passed it, because pointing it
+  at `build/` is precisely how those siblings come back; Xcode keeps its logs and index in
+  its own `~/Library` DerivedData, which is where they belong and where the Build button had
+  already been putting them. 44 lines across 37 files named the old path. Measured after the
+  change: the button's own build shape compiled 308 steps with 0 warnings into
+  `build/Products/Release/`, the same for Debug, `package.py` found the bundle there, the
+  release harness passed 11/11 with the suite at 199 / 159 / 3457, `qa/phase77` measured its
+  budgets from the new path, all six document gates passed, and the DMG and zip came out
+  **byte-identical to the artifacts of record** — 5,959,788 and 5,642,841 bytes, the digests
+  already in `golden/release.tsv` — which is the proof that a build-tree relocation cannot
+  change a shipped artifact.
+- **A path rename turns process patterns into silent no-ops, and that is the dangerous part
+  of this change.** Six sites in the Phase 71 and Phase 72 screenshot harnesses killed and
+  counted instances with a pattern built from the old path. Against the new path that
+  pattern matches nothing: `pkill` returns failure into a `2>/dev/null`, the "instances
+  after: 0" line still prints its reassuring zero, and a harness that believes it cleaned up
+  after itself leaves windows on the screen and a settings tree half-written. Found by
+  grepping for the process patterns rather than the path, because the path grep had already
+  reported the tree clean. They now use the same anchored bundle-executable pattern the rest
+  of the harness family uses, which is path-agnostic and, per the Phase 70 note, was adopted
+  there precisely because a build-tree-only pattern was too narrow. Verified with a regex
+  test against a real argv: the new pattern matches the build instance and does not match
+  `Contents/MacOS/Menu Helper` or the CrossOver reference's `wine64 notepad++.exe`.

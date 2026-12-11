@@ -48,7 +48,7 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="$PORT/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 SHOT=$PORT/tools/nppshot.py
 OCR_SRC=$PORT/tools/nppocr.m

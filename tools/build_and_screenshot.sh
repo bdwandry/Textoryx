@@ -27,8 +27,8 @@ SKIP_BUILD="${2:-}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/qa/$PHASE"
-DERIVED="$ROOT/build/DerivedData"
-APP="$DERIVED/Build/Products/Debug/Notepad++.app"
+PRODUCTS="$ROOT/build/Products"
+APP="$PRODUCTS/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 
 mkdir -p "$OUT"
@@ -41,7 +41,7 @@ if [ "$SKIP_BUILD" != "--no-build" ]; then
 	echo "[2/4] xcodebuild (Debug)"
 	if ! xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
 		-configuration Debug -destination 'platform=macOS' \
-		-derivedDataPath "$DERIVED" build > "$OUT/build.log" 2>&1; then
+		build > "$OUT/build.log" 2>&1; then
 		echo "BUILD FAILED — errors:"
 		grep -E "error:" "$OUT/build.log" | sort -u | head -20
 		exit 1

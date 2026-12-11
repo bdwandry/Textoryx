@@ -77,7 +77,7 @@ PACKAGE="$PORT/tools/package.py"
 DOCS80="$PORT/qa/phase80/docs.py"
 WORK=/tmp/p83-qa
 PKGDIR="$PORT/build/pkg"
-DBG_BIN="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
 
 # The suite's totals, exactly as every earlier harness expects them.
 TOTAL_CORE=199
@@ -336,7 +336,7 @@ step_suite() {
 	# quietly do nothing, and a suite that skips is not a suite that passed.
 	local fixture
 	for fixture in NppSamplePlugin NppTestPlugin NppWinStylePlugin; do
-		ditto "$PORT/build/DerivedData/Build/Products/Debug/$fixture.bundle" \
+		ditto "$PORT/build/Products/Debug/$fixture.bundle" \
 			"$out/stage/$fixture.bundle" \
 			|| bad "suite: the $fixture fixture is not built"
 	done

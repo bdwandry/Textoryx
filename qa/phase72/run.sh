@@ -55,7 +55,7 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
 REF=${REF:-/Users/bwandrych/Desktop/notepad-plus-plus}
 
 USERDIR="$HOME/Library/Application Support/Notepad++"

@@ -29,7 +29,7 @@ first week discovering what should have been written down.
 | `npp.8.9.9.1.Installer.arm64.dmg` | 5,959,788 bytes, sha256 `add3065417a3dc5508d2b4fc9140cdb8…`, built 2026-12-10 19:23 |
 | `npp.8.9.9.1.portable.arm64.zip` | 5,642,841 bytes, sha256 `7574eeeeeafa14385ceab6247ea6cbfd…`, built 2026-12-10 19:23 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-11 08:02; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-11 08:43; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -60,7 +60,7 @@ its reason, are in [`PORTING_CONVENTIONS.md`](PORTING_CONVENTIONS.md).
 xcodegen generate
 xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
     -configuration Release -destination 'platform=macOS' \
-    -derivedDataPath build/DerivedData build          # the bundle the package is made from
+    build                                       # the bundle the package is made from
 python3 tools/package.py all                          # bundle + seal + DMG + zip → build/pkg/
 ```
 
@@ -85,9 +85,9 @@ same tool and flags and run the suite inside it.
 xcodegen generate
 xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
     -configuration Debug -destination 'platform=macOS' \
-    -derivedDataPath build/DerivedData build          # the configuration that has the suite
+    build                                       # the configuration that has the suite
 NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
-  build/DerivedData/Build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++ \
+  build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++ \
   -settingsDir=/tmp/verify -nosession                 # the suite, by itself
 zsh qa/phase73/run.sh                                 # the suite plus Phases 66-73
 zsh qa/phase82/run.sh                                 # every instrument, again (~35 min)

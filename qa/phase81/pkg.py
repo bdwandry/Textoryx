@@ -55,7 +55,7 @@ INSTALLER = os.path.join(REF, "PowerEditor", "installer")
 NSISH = os.path.join(INSTALLER, "nsisInclude")
 DOC = os.path.join(DOCS, "PACKAGING.md")
 VERSION_SRC = os.path.join(PORT, "NppCore", "src", "NppCore.cpp")
-RELEASE_APP = os.path.join(PORT, "build", "DerivedData", "Build", "Products",
+RELEASE_APP = os.path.join(PORT, "build", "Products",
                            "Release", "Notepad++.app")
 
 failures = []

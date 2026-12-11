@@ -305,7 +305,7 @@ The console is the log. Running the binary inside the bundle rather than with `o
 shows the plugin lines inline:
 
 ```sh
-"build/DerivedData/Build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+"build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
 # NppPluginsManager: 1 plugin(s) loaded from …/plugins, plugin list 1.9.8 with
 #   186 index record(s) and 0 incompatible
 ```

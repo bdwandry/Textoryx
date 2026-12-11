@@ -43,7 +43,7 @@ xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
     -configuration Release -destination 'platform=macOS' build
 ```
 
-Product: `build/DerivedData/Build/Products/<Configuration>/Notepad++.app`, always.
+Product: `build/Products/<Configuration>/Notepad++.app`, always.
 `project.yml` pins `SYMROOT` and `OBJROOT` there, so the Xcode Build button, `xcodebuild`
 and every harness write the same tree, and **Product ▸ Show Build Folder in Finder** opens
 a folder inside the repository rather than a hashed one under `~/Library`. `build/` is

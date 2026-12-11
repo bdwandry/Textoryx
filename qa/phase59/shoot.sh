@@ -7,7 +7,7 @@
 #
 # Usage: shoot.sh <mode> <out-dir>      mode = bands | ff | sel
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 
 mode="${1:-bands}"

@@ -154,7 +154,7 @@ or by hand:
 
 ```
 NPP_QA_P78_MENU_DUMP=/tmp/p78/menu-tree.tsv NPP_QA_NO_DOCK=1 \
-  'build/DerivedData/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession
+  'build/Products/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession
 python3 qa/phase78/checklist.py idmap      # the two id spaces are the same numbers
 python3 qa/phase78/checklist.py ref        # the resource, parsed and resolved
 python3 qa/phase78/checklist.py join       # every row, with its verdict

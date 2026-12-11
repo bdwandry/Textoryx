@@ -134,7 +134,7 @@ def product_version(config):
 
 
 def bundle_path(config):
-	return os.path.join(PORT, "build", "DerivedData", "Build", "Products",
+	return os.path.join(PORT, "build", "Products",
 	                    config, "%s.app" % PRODUCT)
 
 

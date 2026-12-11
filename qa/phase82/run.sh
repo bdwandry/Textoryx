@@ -75,9 +75,9 @@ SWEEP="$OUT/sweep.py"
 SHOTS="$OUT/shots.py"
 LABELS="$OUT/labels.py"
 WORK=/tmp/p82-qa
-REL_APP="$PORT/build/DerivedData/Build/Products/Release/Notepad++.app"
+REL_APP="$PORT/build/Products/Release/Notepad++.app"
 REL_BIN="$REL_APP/Contents/MacOS/Notepad++"
-DBG_BIN="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
 
 # The suite's totals, exactly as every earlier harness expects them, and exactly as
 # `sweep.py show` proves them.

@@ -592,7 +592,7 @@ MyPlugin/
 Install is a copy, and the plugin is picked up by the next launch's boot scan:
 
 ```sh
-cp -R build/DerivedData/Build/Products/Debug/MyPlugin.bundle \
+cp -R build/Products/Debug/MyPlugin.bundle \
   "$HOME/Library/Application Support/Notepad++/plugins/"
 ```
 

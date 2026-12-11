@@ -59,7 +59,7 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="$PORT/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 OUT="$PORT/qa/phase80"
 WORK=/tmp/p80-qa

@@ -14,7 +14,7 @@ it stages its own copy under `$TMPDIR/npp-p64-host`.
 ## Usage
 
     # the fixture in the real plugin root, then the two shots
-    cp -R build/DerivedData/Build/Products/Debug/NppTestPlugin.bundle \
+    cp -R build/Products/Debug/NppTestPlugin.bundle \
           "$HOME/Library/Application Support/Notepad++/plugins/"
     NPP_QA_PHASE64=menu    .../Notepad++ &      # the whole popup
     NPP_QA_PHASE64=submenu .../Notepad++ &      # the plugin's own popup

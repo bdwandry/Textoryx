@@ -37,7 +37,7 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="$PORT/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
 
 # The user's own tree is a witness from Phase 73 on (see qa/phase66/run.sh for the

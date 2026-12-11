@@ -62,9 +62,9 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/DerivedData/Build/Products/Debug/Notepad++.app"
+APP="$PORT/build/Products/Debug/Notepad++.app"
 BIN="$APP/Contents/MacOS/Notepad++"
-RELEASE="$PORT/build/DerivedData/Build/Products/Release/Notepad++.app/Contents/MacOS/Notepad++"
+RELEASE="$PORT/build/Products/Release/Notepad++.app/Contents/MacOS/Notepad++"
 GOLDEN="$PORT/qa/phase77/golden"
 GOLDEN76="$PORT/qa/phase76/golden"
 
@@ -328,7 +328,7 @@ step_perf() {
 		say "    skipped (P77_PERF=0)"
 		return
 	fi
-	[[ -x $RELEASE ]] || { bad "perf: no $RELEASE — build it with -configuration Release (the project builds products into build/DerivedData)"; return; }
+	[[ -x $RELEASE ]] || { bad "perf: no $RELEASE — build it with -configuration Release (the project builds products into build/Products)"; return; }
 	local out
 	# The fixtures the perf matrix measures are the ones this step just regenerated, and the
 	# same digests the `fixtures` step proved.
