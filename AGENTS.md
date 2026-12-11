@@ -9,8 +9,8 @@
 5. **Faithful port:** logic, command IDs, config file formats, and UI behavior must match the Windows original. Where Win32 mechanisms have no macOS equivalent, build a native equivalent and document it.
 6. **ONE running port application, ever (user rule 2026-12-07).** At most one macOS Notepad++ port instance may be alive at any moment — never a fleet of them, never one per test case left on screen. Before launching anything, kill every instance of this build tree; after each verification step, kill it again; and at the end of every phase (and of every interrupted run) leave zero port instances running. `pgrep -f 'DerivedData/Build/Products.*MacOS/Notepad'` must print nothing before an answer is given (that pattern matches a relative `./build/...` launch too, and cannot match CrossOver). This applies to QA harnesses, ad-hoc launches, self-test runs, and screenshots alike. **Never** kill the CrossOver / Windows Notepad++ — the pattern is always the build tree's output path (`DerivedData/Build/Products.*MacOS/Notepad`), never a bare `Notepad` glob. Ad-hoc probes must be launched with the harness's guard or killed inside the same command, never left for a later step.
 
-7. **NO SUB-AGENTS (user rule 2026-12-08, reconfirmed 2026-12-09 and again
-   2026-12-10 — "write this down in
+7. **NO SUB-AGENTS (user rule 2026-12-08, reconfirmed 2026-12-09, 2026-12-10 and again
+   2026-12-11 — "write this down in
    your memory").** All work is done directly by the single
    working agent: no `subagent` tool calls, no spawned explorers, no parallel agent
    runs — not for research, not for code, not for verification. This replaces the
