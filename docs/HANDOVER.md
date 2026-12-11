@@ -29,7 +29,7 @@ first week discovering what should have been written down.
 | `npp.8.9.9.1.Installer.arm64.dmg` | 5,960,502 bytes, sha256 `5b62135d756c7f90ecd039f25fd202e9…`, built 2026-12-11 09:50 |
 | `npp.8.9.9.1.portable.arm64.zip` | 5,642,373 bytes, sha256 `52ffa925ef5fbd8e0a5bd4553768543f…`, built 2026-12-11 09:50 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-11 09:25; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-11 11:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -156,7 +156,7 @@ Where the port is not the Windows program:
 | 211 | `WM_GETTASKLISTINFO`/`_styleMRU` task-list activation in `removeBufferFromView` | 🚫 documented delta — the plugin message has no counterpart; `_styleMRU` itself is ported (`Parameters.cpp:1375`, `:5905`) | `NppViewManager.mm` comment |
 | 221 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
 
-**8 of the ledger's 549 rows are not simply ported: 4 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is complete, so a row is either done, or it is a gap that is written down here. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
+**8 of the ledger's 549 rows are not simply ported: 4 partial, 4 with no counterpart.** Nothing is marked "planned": Phases 84, 85, 86, 87 own the open work, one each, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
 <!-- END GENERATED: open-issues -->
 
 The plugin-facing surface:
@@ -290,6 +290,12 @@ The ledger has eight rows that are not simply ported — four partial and four w
 counterpart — and the table above is all eight, in the ledger's own words. Four of them
 are the ones that need a decision from whoever picks this up next.
 
+Each of those four is now a phase of its own — 1 becomes Phase 84, 2 becomes Phase 85,
+3 becomes Phase 86, 4 becomes Phase 87 — because an open issue with no phase number
+attached to it is an issue nobody is scheduled to fix. Their briefs, and specifically
+what each one has to prove before its row stops saying ⬜, are in
+[`PHASE_LOG.md`](PHASE_LOG.md) under Segment K.
+
 1. **The docked-panel caption and tab strip do not draw** (ledger row 397).
    `NppDockingContainerView` computes the geometry the reference computes and its
    `drawRect:` runs with a full dirty rect — but only its subviews reach the screen,
@@ -413,19 +419,25 @@ the bundle rather than trusting the script that made it.
 
 ## If you continue the work
 
-The pipeline is complete — 84 of 84 phases — so there is no "next phase" to pick up.
-Work from here is ordinary maintenance against the same rules, and the order that
-follows from the tables above is:
+The pipeline has 88 phases and 84 of them are ✅. **Phases 84-87 are the four open
+issues above, one each**, and they are the next work in this order; everything else is
+ordinary maintenance against the same rules:
 
-1. the docked-panel caption (open issue 1: it is visible to every user who docks a
-   panel, and it is the only defect in this document found by looking at the screen);
-2. docking persistence (open issue 2: it is a self-contained `config.xml` chapter, and
-   the reference's reader and writer are both cited above);
-3. the plugin messages, in the order real plugins ask for them — the list is generated
-   so it cannot drift, and `qa/phase66`/`67` are the harnesses that would prove each
-   one;
-4. distribution: a Developer ID, notarization, and an x86_64 slice or an explicit
-   statement that the port is Apple Silicon only.
+1. **Phase 84** — the docked-panel caption (open issue 1: it is visible to every user
+   who docks a panel, and it is the only defect in this document found by looking at the
+   screen);
+2. **Phase 85** — docking persistence (open issue 2: a self-contained `config.xml`
+   chapter, and the reference's reader and writer are both cited above);
+3. **Phase 86** — the plugin messages, in the order real plugins ask for them; the list
+   is generated so it cannot drift, and `qa/phase66`/`67` are the harnesses that would
+   prove each one;
+4. **Phase 87** — `NPPM_GETMENUHANDLE`, the one dispatcher case that answers nothing.
+
+And one thing that is deliberately **not** a phase, because it needs an Apple developer
+account and a certificate rather than a code change: distribution — a Developer ID,
+notarization, and an x86_64 slice or an explicit statement that the port is Apple
+Silicon only. The flags for the first two are already in `tools/package.py`; the third
+needs a plugin-ABI audit first.
 
 Everything else is in AGENTS.md: read it first, keep changes small, do not submit
 refactoring or typo fixes on their own, and write the documentation in the same change

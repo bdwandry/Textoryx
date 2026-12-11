@@ -218,12 +218,15 @@
   - `docs/PHASE_LOG.md` — mark the phase ✅, append a log entry (what was implemented, files touched, decisions, verification evidence, known gaps).
   - `docs/PORTING_MAP.md` — update module status (`ported` / `in-progress` / `not started`) whenever a module's state changes.
   - New platform-equivalent mechanisms get their own doc under `docs/` (e.g. `PLUGIN_API.md` for the macOS plugin system).
-- **`docs/PHASE_LOG.md` always shows the current phase** and the full 84-phase ✅/❌ pipeline table (Phase 0 → Phase 83 — the count was 81 until the pre-Phase-53 re-grouping added the Preferences pages; the ✅ rows are the progress count).
+- **`docs/PHASE_LOG.md` always shows the current phase** and the full 88-phase ✅/⬜ pipeline table (Phase 0 → Phase 87 — the count was 81 until the pre-Phase-53 re-grouping added the Preferences pages, and 84 until Phases 84-87 were opened for the four known defects; the ✅ rows are the progress count).
 - At the end of each phase: stop, recap the implementation, print the status table, and wait for the user to say *continue* before starting the next phase.
 
 ## Phase workflow
 
-- 84 phases: **Phase 0 → Phase 83** (10 segments A–J). Small, focused steps only.
+- 88 phases: **Phase 0 → Phase 87** (11 segments A–K). Small, focused steps only.
+  Segment K is not features: Phases 84-87 are the four open issues recorded in
+  `docs/HANDOVER.md`, one each, and a phase is opened for a defect for the same reason
+  a bug gets a number — work that is written down but not scheduled does not happen.
 - One phase = one focused change set. Do not bundle unrelated work.
 - Every phase must end with: (a) the project builds in Xcode, (b) the phase is verified (build/run/screenshot), (c) docs updated, (d) status table shown to the user.
 - **Before that recap: `pgrep -f 'notepad-plus-plus-macos/build'` returns nothing.** One instance while working, zero when reporting (hard constraint 6). A QA script must kill its instances on every exit path, including a signal — see the `trap ... EXIT INT TERM HUP` at the top of `qa/phase70/run.sh`.

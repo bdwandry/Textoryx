@@ -95,7 +95,9 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 84				# Phase 0 .. Phase 83
+PHASE_COUNT = 88				# Phase 0 .. Phase 87. 84 was the count when the pipeline
+                            # closed at Phase 83; Phases 84-87 were added on 2026-12-11
+                            # to own the four open issues HANDOVER had recorded.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:
@@ -945,7 +947,7 @@ DOC_WHY = {
 	                       "what differs from Windows"),
 	"docs/SHORTCUTS.md": ("every default key: the Mac chord, the Windows chord it comes "
 	                      "from, and the keys macOS would not let the port take"),
-	"docs/PHASE_LOG.md": ("the 84-phase pipeline with live status, and an entry per "
+	"docs/PHASE_LOG.md": ("the 88-phase pipeline with live status, and an entry per "
 	                      "completed phase: what was implemented, what was measured, what "
 	                      "is known to differ"),
 	"docs/PORTING_MAP.md": ("the audit of the Windows source: every module, its size, the "

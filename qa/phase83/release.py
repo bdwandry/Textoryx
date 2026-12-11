@@ -199,7 +199,10 @@ def suite_totals():
 
 
 def phase_rows():
-	"""The 84-phase index, from PHASE_LOG.md's own table.
+	"""The phase index, from PHASE_LOG.md's own table. The count is not repeated
+	here on purpose: PHASE_COUNT in `qa/phase80/docs.py` is the only place the
+	pipeline's length is written down, and a second copy in a docstring is a
+	statement that goes stale the moment a phase is added.
 
 	The entry cell is optional in the source: a phase that landed inside another
 	phase's work says `in 70` where the others say `[entry](#…)`, and a regex that
@@ -283,14 +286,26 @@ def gen_open_issues():
 		           % (r["line"], r["mechanism"], r["status"], r["where"]))
 	out.append("")
 	total = audit.audit_mapping()[0]
+	# Which phases own this work is derived from the pipeline tables, not typed here.
+	# It used to read "the pipeline is complete", which was generated from nothing: a
+	# sentence about the project's own state, hardcoded in a generator whose whole
+	# purpose is to reflect state, and it went stale the day four phases were opened.
+	open_phases = sorted(n for (n, _scope, status, _line) in p80().log_rows()
+	                     if status != "\u2705")
+	if open_phases:
+		owners = ("Phases %s own the open work, one each"
+		          % ", ".join(str(n) for n in open_phases))
+	else:
+		owners = "the pipeline is closed, so nothing is scheduled"
 	out.append("**%d of the ledger's %d rows are not simply ported: %d partial, %d "
-	           "with no counterpart.** Nothing is marked \"planned\": the pipeline is "
-	           "complete, so a row is either done, or it is a gap that is written down "
-	           "here. `python3 qa/phase83/audit.py mapping` recomputes the ledger and "
+	           "with no counterpart.** Nothing is marked \"planned\": %s, and planned "
+	           "work always carries a phase number, so a row is either done, partial "
+	           "with a named open issue, or impossible with a stated reason. "
+	           "`python3 qa/phase83/audit.py mapping` recomputes the ledger and "
 	           "fails on any row that is neither."
 	           % (len(rows), len(total),
 	              sum(1 for r in rows if r["kind"] == "partial"),
-	              sum(1 for r in rows if r["kind"] != "partial")))
+	              sum(1 for r in rows if r["kind"] != "partial"), owners))
 	return "\n".join(out)
 
 

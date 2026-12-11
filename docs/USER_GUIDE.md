@@ -398,7 +398,7 @@ the others when a specific question bites.
 | [AGENTS.md](../AGENTS.md) | the project's own rules: the read-only reference tree, the one-Dock-spot rule, the no-sub-agents rule, the documentation rule every phase follows. Read it before changing anything |
 | [docs/USER_GUIDE.md](USER_GUIDE.md) | **start here.** How to use the port, where everything is, and what differs from Windows |
 | [docs/SHORTCUTS.md](SHORTCUTS.md) | every default key: the Mac chord, the Windows chord it comes from, and the keys macOS would not let the port take |
-| [docs/PHASE_LOG.md](PHASE_LOG.md) | the 84-phase pipeline with live status, and an entry per completed phase: what was implemented, what was measured, what is known to differ |
+| [docs/PHASE_LOG.md](PHASE_LOG.md) | the 88-phase pipeline with live status, and an entry per completed phase: what was implemented, what was measured, what is known to differ |
 | [docs/PORTING_MAP.md](PORTING_MAP.md) | the audit of the Windows source: every module, its size, the phase that ported it and its state |
 | [docs/PLATFORM_MAPPING.md](PLATFORM_MAPPING.md) | Windows mechanism → macOS equivalent, including every Tier-2/3/4 adaptation and the metrics copied from the reference. The authority on *why* something is drawn the way it is |
 | [docs/FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md) | **generated.** The whole Windows menu surface, item by item, with the port's verdict — the answer to *is anything missing?* |

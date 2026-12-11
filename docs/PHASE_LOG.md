@@ -1,4 +1,4 @@
-# PHASE_LOG.md — 84-phase pipeline (Phase 0 → Phase 83)
+# PHASE_LOG.md — 88-phase pipeline (Phase 0 → Phase 87)
 
 **Current phase: Phase 83 — ✅ COMPLETE (Release polish + handover — the phase whose deliverable is **a claim a stranger can check**, and the only phase in the pipeline whose subject is the project's own prose. Two new documents (`docs/HANDOVER.md`, `docs/RELEASE_NOTES.md`) carry **six generated blocks** and **no typed number at all**: version, artifact sizes, SHA-256s, signing identity, architecture, suite totals, the open-issue list and the plugin-API gap are rewritten from `build/pkg/`, the built bundle, `docs/PLATFORM_MAPPING.md` and the dispatcher's `switch` by `qa/phase83/release.py docs --write`, and `zsh qa/phase83/run.sh` fails if a document and a measurement disagree **in either direction** — a gap that got fixed but is still advertised fails as hard as one that grew in silence. `qa/phase83/audit.py` answers the question eighty-two phases had only ever asserted: **is every piece of the Windows program either ported or replaced by a documented equivalent**, counted from source. The mechanism ledger: **548 rows, 540 ported, 4 partial, 4 with no counterpart, 0 planned** — and `🔜` is retired from the legend, because **ten rows said "planned" about work that had shipped in Phases 6 to 67**. The plugin-facing surface: the reference publishes **118** `NPPM_*` messages (and keeps **114** `NPPM_INTERNAL_*` for itself, out of scope with a reason), of which the port **serves 49**, **recognises 1** that answers nothing, leaves **56** to implement, declines **6** whose parameters are `HWND`s, and skips **6** the reference itself deprecated. That count is the phase's real finding, because the audit's own first draft said **70 served**: it counted a message as answered if the port's source *mentioned* it, and 21 of those mentions were comments describing what the port does instead — so the audit now asks Phase 80's dispatcher parser rather than grep-ing, and the gap is named message by message. Four claims in the existing documents did not survive measurement (`SecStaticCode` where no Security-framework call exists, a docking router "answering" `NPPM_DMM*` at a line that is a comment, the 70-vs-49, and release notes telling a user to run the suite from a Release bundle that compiles it out). `run.sh` is 11 steps: the two artifacts carry **the same 448 files and the same executable digest**, the shipped bundle launches from the read-only image and reports the version its file name claims, the suite runs in the **packaged Debug** bundle at **199 / 159 / 3457** because Release cannot run it at all, and Phase 82's accepted numbers are re-checked by Phase 82's own script rather than a second copy of its list — see `qa/phase83/README.md**)
 **Previous phase: Phase 82 — ✅ COMPLETE (Final regression + side-by-side screenshot report — the phase whose deliverable is **measurement, again**: `qa/phase82/sweep.py` runs all fifteen earlier harnesses through nine invocations and re-pins their arithmetic (**199** harnesses / **159** of them shell-or-python / **3457** checks, **3502** with Phase 76's corpus, **3511** with Phase 77's, **3556** with both), keeps every log in `golden/logs/` so a row of the report is a pointer rather than an assertion, and calls a row green only when the exit status is 0 **and** the log holds no `FAIL` line **and** the headline does not say "fail" — two harnesses exit 0 while their headline says `passed`, which is the finding worth keeping: **a return code is not a result**. `qa/phase82/shots.py` re-measures the twenty-one screenshot pairs the earlier phases captured against the running Windows application — not with a pixel diff, which is uninterpretable between two operating systems, but with what the two windows **say** (`tools/nppocr`) plus the geometry that is comparable — re-shoots the eleven states a `NPP_QA_PHASE*` hook reproduces from the current sources, photographs the live reference and the current build in the same minute (11 OK, 6 adjudicated, **0 FAIL**), and composes 21 side-by-side images into `qa/phase82/evidence/`. `qa/phase82/labels.py` joins every caption the port draws through its five dialog helpers to the caption the Windows resources hold at the same rect in dialog units — **all 323 agree** — and that join is the instrument that found the phase's one real delta: `Preferences ▸ Editing 2` drew its outer group box with **no title**, where `preference.rc:166` gives it `Non-Printing Characters`, so at the device row where the reference's capture reads those three words the port's had zero ink. Fixed at `NppPreferenceDialog.mm:3667`, and **not one of the 3,556 suite checks mentioned it**: a visual claim needs a visual instrument, and the caption audit is now a permanent gate rather than a fixed bug. The sweep's first real finding was in the family rather than the port: a bare launch that `qa/phase70` could not see, which rewrote the user's own settings tree and then stole later launches — closed, and the sweep now witnesses the user's tree per harness. The report is `docs/REGRESSION.md`, six generated tables from the golden tables beside it — see `qa/phase82/README.md**)
@@ -10,7 +10,7 @@
 **Previous phase: Phase 76 — ✅ COMPLETE (Behaviour parity golden tests for search, encodings, UDL and sessions — the phase that STOPS RE-PINNING: 75 phases asserted values a human typed next to the code under test, which is self-confirming, and this one found a Phase-13 assertion that had pinned a **defect** for 60 phases (`IDM_FORMAT_WIN_1252` greyed, "charsets wait for Phase 19/20") while `NppCommandDispatcher.mm` handled `IDM_FORMAT_ENCODE…KOI8R_CYRILLIC` nowhere and all 46 Encoding ▸ Character sets items were unreachable. Expectations now live in `qa/phase76/golden/` — 20 files whose headers name their authority: an **independent oracle** (Python `codecs` for 33 code pages both ways, Python `xml.etree` for `session.xml`/`.udl.xml`, `SCFIND_*`/`SCE_USER_*` **parsed** from the vendored headers — Scintilla 5 moved `SCFIND_REGEXP` to `0x00200000`, so typing constants yields a corpus that is confidently wrong); **derived-and-cited** (`encodings[]` + `menuCmdID.h` + `.rc`, the session reader/writer, the UDL reader, `convertExtendedToString`, `buildSearchFlags`), so a reference move fails `check` mode; and **plain pins** where vendored Scintilla/pugixml are the authority. `_runPhase76SelfTests:` (`AppDelegate.mm:36863`) merely *reads* that corpus, in six sections A–F, +45 checks, gated wholly on `NPP_QA_P76_GOLDEN`: `run.sh` launches twice and pins **199/159/3471** with it and **199/159/3426** without, so every earlier harness keeps its number. Two real defects — the greyed charset block (implemented verbatim from `NppCommands.cpp:3107-3207`, status-bar part read back out of the **menu's own label** like `GetMenuString`) and `iconvNameForCodepage` pointing 932/874 at `SHIFT-JIS`/`TIS-620`, which are JIS X 0201 and the strict TIS where `0x5C` is YEN SIGN and `0x7E` OVERLINE, while Windows 932/874 are the **Microsoft** tables: a Japanese file with a backslash came out `?`, invisible to any test whose two sides share one wrong table. Three lessons about goldens: pugixml emits `<X />` **with the space**; a golden must describe the model **after the reader** (all 35 attributes, the reader's defaults, `untitleTabRenamed` only when on); and `backupFilePath` is confined to `<userPath>/backup/<basename>`, hence a `{userPath}` placeholder resolved by the app and again by Python from the app's own report. One about harnesses: `NppSelfTest.cpp:1009` opens `english.xml` through a **cwd-relative** path and skips 4 checks when the open fails, so a launch from outside the root printed a green "ALL 195" — `run.sh` now `cd`s and pins all three totals, and `qa/phase73`/`74`/`75` got the same `cd`. 13 DOS pages stay unconvertible (no OEM pages in macOS `iconv`), pinned as `nullptr` and named in the README so the gap is a fact the suite holds. `run.sh` 5/5, `qa/phase73` 8/8, `74`/`75` green, Dock **23**, the user's tree and `session.xml` byte-identical — see the entry)**
 **Previous phase: Phase 75 — ✅ COMPLETE (Screenshot-diff harness vs reference app; fix visual deltas — the engine lives in `tools/` because Phases 76-83 compare screens too: `cgwinlist` (window id · pid · owner · bounds), `nppocr` (Vision text recognition, boxes in device px), `nppshot.py` (stdlib PNG geometry, and capture by CGWindow id, which is what lets the harness photograph the user's CrossOver reference without activating, raising or clicking it — and keeps the port from ever needing an activation, i.e. a Dock tile). `qa/phase75/mainwindow.py` compares structure, edge-to-edge distances, named colours and OCR text, and every difference carries the source-level fact that decides whose delta it is: **0 unexplained, 6 adjudicated** (`COLOR_BTNFACE` as Wine renders it ×2, the 96/72 point convention ×2, the Win32 status control's font-derived height, CrossOver's own title bar). The defect, found on the first run: every launch opened the Phase-3 demo C++ where the reference opens `newEmptyDocument()`'s empty "new 1" (`Buffer.cpp:1882`, `Parameters.h:501`) — the demo is a declared QA fixture now (`NppQaDemoDocumentRequested()` / `NPP_QA_DEMO_DOC=1`), and `run.sh` asserts BOTH halves because only the fixture half protects the suite's 3426 checks)**
 **Previous phase: Phase 74 — ✅ COMPLETE (Extract & wire all original icons 1:1 — `tools/extract_icons.py` owns the whole 327-file `PowerEditor/src/icons` tree and its `--verify` gate refuses any file that is neither shipped nor explained (328 assets pixel-identical, 316 shipped, 11 named dispositions). The defect it fixed: the port carried **only the light Fluent set**, so a dark toolbar drew the light art's `#212121` glyphs on the dark band — the reference does not tint one bitmap per appearance, it loads a different file (`ToolBar.cpp:502-528` + `Notepad_plus.rc:177-229`), and 0 of 47 regular icons match their twin. Also wired: `IDI_FIND_RESULT_ICON` (replacing the port's only invented glyph, an SF Symbol), `IDI_GET_INFO_FROM_TOOLTIP` on the Find strip, `IDI_ICONABSENT` as ImageList's last resort, and `icons/incrementalBg.bmp`'s `RGB(240,240,240)` band fill. Suite **199 / 159 / 3426**, `qa/phase74` **4/4**, the Phase-73 sweep **8/8**, see the Phase 74 entry at the end of this log)**
-**Overall progress: 84 of 84 phases complete (Phases 0-83 inclusive, ≈ 100% — the count is the number of ✅ rows in the tables below. **The pipeline is complete: there is no next phase.** Work from here is maintenance against the same rules, and `docs/HANDOVER.md` is where it starts**)
+**Overall progress: 84 of 88 phases complete (Phases 0-87 inclusive, ≈ 95.5% — the count is the number of ✅ rows in the tables below. **The pipeline is open again: the next phase is 84.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and an issue with no phase number attached to it is an issue nobody is scheduled to fix. Work on them follows the same rules the other 84 followed, and `docs/HANDOVER.md` is still where it starts**)
 **Interlude (pre-Phase-20): ✅ light menu chrome — factory Windows scheme, mnemonics, ＋▼✕ shortcuts, drop list (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ "27 × new 1 tabs" suite-buffer hygiene fix — tab numbering now increments like Windows (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ grey toolbar backgrounds — BMP mask-colour key fix + pressed-nudge braces (see bottom of this log)**
@@ -154,6 +154,76 @@ Legend: ✅ complete · ⏳ in progress · ⬜ not started
 | 82 | Final regression + side-by-side screenshot report — was 79 | ✅ |
 | 83 | Release polish + handover — was 80 | ✅ |
 
+## Segment K — Post-release defect closure
+
+The four open issues `docs/HANDOVER.md` records, one phase each. They are ordered by who
+sees them: 84 and 85 are visible to anyone who docks a panel, 86 is volume of plugin
+surface, 87 is one specific and well-documented overstatement in the dispatcher. None of
+them is a feature the reference lacks; all four are places where this port claims more
+than it does.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 84 | Draw the docked-container caption and tab strip (open issue 1, ledger row 398) | ⬜ |
+| 85 | Persist docking geometry to `config.xml` (open issue 2, ledger row 32) | ⬜ |
+| 86 | Serve the plugin messages nobody answers (open issue 3, ledger row 122) | ⬜ |
+| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it cannot (open issue 4) | ⬜ |
+
+### What each of these four must deliver
+
+Each brief is written the way the phases before it were written: the defect is
+*described*, the definition of done is *measured*, and why it survived 84 phases of
+gates is stated — because that is the part that predicts how it will have to be fixed.
+
+**Phase 84 — the docked-panel caption and tab strip do not draw.**
+`NppDockingContainerView` computes the geometry the reference computes, and its drawing
+method runs with a full dirty rect, but only its subviews reach the screen. A docked
+panel therefore has no caption, no float and close buttons, and no tab strip when several
+panels share a container. Layout is right; compositing is not. It survived because it is
+a drawing defect and the suite is behavioural: none of the 3,556 checks looks at pixels,
+so the only instruments that could ever have seen it are the screenshot harness and a
+person. **Done means:** a docked panel shows a caption with working float, close and dock
+buttons, and a tab strip when panels share the container, measured against the reference
+side by side rather than asserted; the caption geometry the port already computes must be
+proven equal, not re-derived. Closes ledger row 398.
+
+**Phase 85 — docking geometry is not persisted.**
+The reference writes the docked and floating rectangles into its `config.xml` and reads
+them back on the next start, so a user's layout survives a quit. The port holds the same
+state in memory and loses it. This is a self-contained chapter — one document read, one
+document write, one format to match — and the interesting case is the saved layout
+naming a screen that is no longer attached, which is what produces an off-screen window
+and a user who concludes the port has broken. **Done means:** dock, float and resize a set
+of panels, quit, relaunch, same layout; proven by a harness that writes the file and reads
+it back rather than by a screenshot, with the unreachable-screen case tested explicitly
+rather than assumed. Closes ledger row 32.
+
+**Phase 86 — the plugin messages nobody answers.**
+49 of the reference's 118 published messages are served, and one more is recognised and
+answers nothing. The mechanism behind most of the rest already exists in this tree — the
+document list, the shell visibility state, the language queries — so this is wiring
+against a generated list rather than research. A subset genuinely has no counterpart,
+because its parameters are window and menu handles; those must land as no-counterpart
+rows with a reason, not be left looking like unfinished work. **Done means:** every
+published message is either served or documented as impossible with the reason stated, the
+audit's partition is the deliverable's measure, and the served count in
+`docs/PLUGIN_API.md` moves to meet it. A plugin that today silently receives a failure
+answer must be shown working, not merely dispatched.
+
+**Phase 87 — `NPPM_GETMENUHANDLE` answers nothing.**
+The one case in the dispatcher whose entire body is the reference's failure answer. It is
+listed by the audit rather than hidden, because a case statement reads as support: a
+plugin author who greps for the message name finds a case and concludes it works. **Done
+means:** either the message is served — which means the port has a menu structure a plugin
+can genuinely walk — or the case is removed and the message is documented as unsupported
+with the reason, so that the code and the documentation make the same claim. Leaving it
+exactly as it is, is not an outcome this phase permits.
+
+Two rules bind all four, because they are how the other 84 were kept honest: a phase ends
+with a harness under `qa/` that a stranger can run, and with the ledger in
+`docs/PLATFORM_MAPPING.md` re-audited so the row stops saying partial. A fix that is only
+visible in one screenshot has not been verified here.
+
 ---
 
 # Phase log entries
@@ -250,8 +320,12 @@ entry, an entry loses its row, or the progress count in the header stops matchin
 | 81 | Packaging: signed `.app`, entitlements, DMG | ✅ | [entry](#phase-81-packaging-signed-app-entitlements-dmg-2026-12-10) | [`qa/phase81`](../qa/phase81/) |
 | 82 | Final regression + side-by-side screenshot report | ✅ | [entry](#phase-82-final-regression-side-by-side-screenshot-report-2026-12-10) | [`qa/phase82`](../qa/phase82/) |
 | 83 | Release polish + handover | ✅ | [entry](#phase-83-release-polish-handover-2026-12-10) | [`qa/phase83`](../qa/phase83/) |
+| 84 | Draw the docked-container caption and tab strip | ⬜ | — | — |
+| 85 | Persist docking geometry to `config.xml` | ⬜ | — | — |
+| 86 | Serve the plugin messages nobody answers | ⬜ | — | — |
+| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it  | ⬜ | — | — |
 
-**84 of 84 rows ✅.** 83 entries, 1 of them merged into another phase's work as their row says. 17 harness folders, 56 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
+**84 of 88 rows ✅.** 83 entries, 1 of them merged into another phase's work as their row says. 17 harness folders, 56 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
 <!-- END GENERATED: index -->
 
 ## Phase 0 — Source audit ✅ (2026-11-19)
@@ -5894,3 +5968,28 @@ first thing that fell out of it was a gate of mine measuring the wrong thing:
   Release build dirties `golden/release.tsv` and the two generated documents, and the
   alternative — leaving the release gate red after every build — would train everyone to
   ignore red.
+- **The pipeline was reopened, deliberately, and given four new phases.** Through the
+  acceptance of Phase 83 this document said "84 of 84" and "there is no next phase", while
+  `docs/HANDOVER.md` carried four open issues that no phase owned. That is the shape an
+  unfixed bug takes in a project that logs its work well: the log is green, the handover
+  is honest, and nothing connects them, so the issue is true and unscheduled at the same
+  time. Phases **84** (the docked-panel caption and tab strip), **85** (docking geometry
+  persistence), **86** (the unanswered plugin messages) and **87**
+  (`NPPM_GETMENUHANDLE`) now exist as ⬜ rows in a new Segment K, each with a brief that
+  says what will be measured when it is done, and the header reads 84 of 88. The count
+  lives in exactly one place — `PHASE_COUNT` in `qa/phase80/docs.py` — and the four
+  numbers the header must agree with (current phase, previous phase, N of M, the
+  percentage) are recomputed from the table rows on every gate run, which is what made
+  this a 15-minute change rather than a hunt for every place that had typed "84". Two
+  things worth recording about the mechanics. First, `PHASE_COUNT` is the only constant
+  that had to change; the log gate derives the highest ✅ phase from the rows, so
+  `**Current phase: Phase 83**` stayed correct on its own and the progress line moved to
+  84 of 88 without being told twice. Second, a ⬜ row must **not** be given a `## Phase N`
+  entry: the gate fails an entry whose row is not ✅, which is the right rule — an entry
+  is evidence that work happened — and it is why the four briefs live in Segment K prose
+  instead of in the entries section. The phase numbers are assigned in the order a user
+  would notice them, not the order of ease: 84 and 85 are visible on screen, 87 is the
+  smallest change and the most specific overstatement, and 86 is volume. Distribution —
+  Developer ID, notarization, an x86_64 slice — stayed out of the pipeline on purpose. It
+  needs an Apple account and a certificate, and a phase that cannot be finished by
+  writing code is not a phase.

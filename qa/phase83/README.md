@@ -1,6 +1,6 @@
 # Phase 83 — Release polish and handover
 
-The last of 84 phases, and the only one whose deliverable is a **claim a stranger can
+The last of the original 84 phases, and the only one whose deliverable is a **claim a stranger can
 check**. Eighty-two phases of porting leave two kinds of debt: the artifacts, which
 somebody has to hash and sign and describe, and the prose, which everybody has been
 believing. This harness stops the believing.
@@ -71,7 +71,7 @@ zsh qa/phase83/run.sh audit docs handover    # the fast half
 | `suite` | The suite runs in the **packaged Debug** bundle — staged and signed by the same tool with the same flags as the artifact — at 199 / 159 / 3457. The Release artifact cannot run it at all: the suite is `#if DEBUG`, because its ~30 activations would each buy a Dock tile. The totals are written to `golden/suite.tsv`, which is what the handover's state table reads. Three of its checks (`p45`'s focus trio) need the app to hold the foreground for 0.6 s, so a `p45` failure is a question about the machine first: check `active=` and `key=` in the log before suspecting the code |
 | `artifact` | The thing a user actually runs: launched from the mounted read-only image with a settings directory that did not exist, reporting the version its file name claims, ending cleanly, leaving no Dock tile and no instance |
 | `regression` | Phase 82's accepted numbers, still its numbers: `sweep.py show`'s pinned totals, both report generators, and its `evidence` step — run by Phase 82's own script, because that script is the only statement of what that evidence set is |
-| `handover` | Both documents exist, carry every block the generator promises, and none of the blocks is empty; and `docs/PHASE_LOG.md` says 84 of 84 with a row and an entry for Phase 83 to match |
+| `handover` | Both documents exist, carry every block the generator promises, and none of the blocks is empty; `docs/PHASE_LOG.md`'s progress line carries the count its own tables give (asked of `docs.py log`, never written down here) and keeps its Phase 83 row and entry; and the log and the handover agree about what the next phase is — 84 since 2026-12-11 |
 | `evidence` | The golden set is complete (`plugin-api.tsv`, `mapping.tsv`, `release.tsv`, `suite.tsv`) and no kept log is empty |
 | `clean` | The user is untouched: the Dock holds what it held when the run **started** (a delta, not a fixed count — see below), their settings tree and `session.xml` byte-identical, no instance of the port left running. The tree is snapshotted **inside** the step — a first version diffed against a file written after the step loop, which compared the tree with the *previous run's* state and so could both invent and forgive damage |
 

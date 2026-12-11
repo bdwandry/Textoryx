@@ -451,16 +451,35 @@ step_handover() {
 	# generator that was interrupted, and the reader sees a table that is simply gone.
 	run_tool handover "$RELEASE" blocks
 
-	# The phase log must say what this phase says it says: the pipeline closed, with a
-	# row and an entry to match. A handover that claims completion the log denies is
-	# the rot this whole phase exists to catch.
-	local log="$PORT/docs/PHASE_LOG.md"
-	grep -q "Overall progress: 84 of 84 phases complete" "$log" \
-		|| bad "handover: the phase log's progress line does not say 84 of 84"
+	# The phase log must say what the gate computes it says, and Phase 83 must still
+	# have its row and its entry. The progress numbers are deliberately NOT written
+	# here: this line used to read `84 of 84`, hardcoded, and it then had to be edited
+	# by hand the day four phases were added — which is all a second copy of a derived
+	# number ever does. `docs.py log` computes them from the table rows, so the harness
+	# asks it what they are and checks the document against that.
+	local log="$PORT/docs/PHASE_LOG.md" handover="$PORT/docs/HANDOVER.md"
+	local hdr next
+	hdr=$(cd "$PORT" && python3 qa/phase80/docs.py log 2>/dev/null \
+		| sed -n 's/.*header progress \([0-9][0-9]* of [0-9][0-9]*\).*/\1/p' | head -1)
+	[[ -n $hdr ]] || bad "handover: the log gate printed no progress count to compare against"
+	grep -q "Overall progress: $hdr phases complete" "$log" \
+		|| bad "handover: the phase log's progress line does not say '$hdr', which is what its own tables give"
 	grep -q "^| 83 |" "$log" \
 		|| bad "handover: the phase log has no row for Phase 83"
 	grep -q "^## Phase 83 —" "$log" \
 		|| bad "handover: the phase log has no Phase 83 entry"
+	# The two documents must describe the same pipeline state. The rot this whole phase
+	# exists to catch is a handover that promises completion the log denies — and, since
+	# 2026-12-11, the mirror image: a log that reopens while the handover still says
+	# there is nothing left to do.
+	next=$(sed -n 's/.*[Tt]he next phase is \([0-9][0-9]*\).*/\1/p' "$log" | head -1)
+	if [[ -n $next ]]; then
+		grep -q "Phase $next" "$handover" \
+			|| bad "handover: the log says the next phase is $next, and the handover never names it"
+	else
+		grep -q 'there is no "next phase"' "$handover" \
+			|| bad "handover: the log closes the pipeline, and the handover does not say so"
+	fi
 }
 
 step_evidence() {

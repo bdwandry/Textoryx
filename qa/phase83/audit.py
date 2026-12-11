@@ -24,7 +24,7 @@ the message. "The code talks about the API" and "the code implements the API" ar
 different claims, and a generated table is uniquely good at hiding the difference.
 
 `PLATFORM_MAPPING.md` — the Win32-mechanism ledger, one row per mechanism, whose
-Phase column carries the status markers. Once the pipeline is complete no row may
+Phase column carries the status markers. No row may
 still say "planned": a row that is done must say so, and a row that will never be
 done must carry the delta marker and name where the delta is documented.
 
@@ -70,7 +70,7 @@ sys.path.insert(0, os.path.join(PORT, "qa", "phase80"))
 import docs as p80			# noqa: E402
 
 DONE = "\u2705"		# done
-PLANNED = "\U0001f51c"		# planned — illegal once the pipeline is complete
+PLANNED = "\U0001f51c"		# planned — illegal: planned work has a phase number
 DELTA = "\U0001f6ab"		# no counterpart, and that is documented
 PARTIAL = "\u23f3"		# done in part, and the missing part is a named open issue
 
@@ -371,9 +371,11 @@ def audit_mapping():
 	Three rules, all of them born from what this file looked like when the audit was
 	written:
 
-	  * no row may carry `\U0001f51c` (planned). The pipeline is complete, so "planned" is
-	    either a stale marker — ten rows said so about work finished in Phases 6 to 67
-	    — or a promise nobody owns. Ten were stale; they now say what they are.
+	  * no row may carry `\U0001f51c` (planned). Planned work has a phase number: the
+	    four gaps still open when the pipeline closed became Phases 84-87, so a
+	    `\U0001f51c` here is either a stale marker — ten rows said so about work finished
+	    in Phases 6 to 67 — or a promise nobody owns. Ten were stale; they now say what
+	    they are, and anything genuinely unwritten gets a phase, not a marker.
 	  * every row carries exactly one marker. `\u23f3` (partial) and `\U0001f6ab` (no
 	    counterpart) are allowed, but only with the reason in the cell and a pointer to
 	    where it is written down, because a gap that is not written down is a gap that
