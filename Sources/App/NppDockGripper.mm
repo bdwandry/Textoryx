@@ -176,6 +176,7 @@ void GripDoCalcRect(NppDockRect *rc, const NppDockRect &rcCorr, NppDockPoint pt)
 }
 
 - (BOOL)dragging { return _dragging; }
+- (BOOL)startMovingFromTab { return _startMovingFromTab; }
 - (NppDockRect)previewRect { return _rcPrev; }
 
 // ---------------------------------------------------------------------------

@@ -50,6 +50,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 // ---- state exposed for the self-test ----------------------------------------
 @property (nonatomic, readonly) BOOL dragging;
+// _startMovingFromTab — the drag began on a tab strip (initTabInformation
+// (:909) takes it from the container), which is what makes a drop onto another
+// container move just that one panel instead of the whole container.
+@property (nonatomic, readonly) BOOL startMovingFromTab;
 // The current preview rect (screen, y-down, {x, y, w, h} — _rcPrev).
 @property (nonatomic, readonly) NppDockRect previewRect;
 // contHitTest (:808) / workHitTest (:833) — the container dropped onto,

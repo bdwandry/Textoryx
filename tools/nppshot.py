@@ -516,6 +516,15 @@ def cmd_port(a):
                 proc.wait(timeout=5)
             except Exception:
                 pass
+        if a.log:
+            # Copy it out before the sandbox goes: after the process is reaped the log is
+            # complete, and a harness that judges a hook's own report needs it more than
+            # it needs the png.
+            try:
+                shutil.copyfile(log_path, a.log)
+            except OSError as e:
+                print(f"nppshot: the shot is fine but the log could not be kept at {a.log}: {e}",
+                      file=sys.stderr)
         shutil.rmtree(work, ignore_errors=True)
 
 
@@ -559,6 +568,10 @@ def main(argv):
     p.add_argument("--title", default=None, metavar="TEXT",
                    help="shoot the largest window whose title contains TEXT (a dialog "
                         "state, where the app's main window is the bigger one)")
+    p.add_argument("--log", default=None, metavar="PATH",
+                   help="copy the launch's console log here before the sandbox is deleted "
+                        "(a hook that REPORTS its state — qa/phase84's caption geometry — has "
+                        "its claim in the log, not in the png)")
     p.set_defaults(func=cmd_port)
 
     p = sub.add_parser("ref", help="shoot the CrossOver reference (capture only)")

@@ -126,6 +126,11 @@ static const NSInteger kContMapMax = 50;
 		[[NSNotificationCenter defaultCenter] addObserver:self
 			selector:@selector(windowKeyStateChanged:)
 			name:NSWindowDidResignKeyNotification object:nil];
+
+		// NPP_QA_PHASE84 (qa/phase84): report the caption/tab rects the port
+		// paints, once the window has settled. See _qa84Act.
+		if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE84"] != nil)
+			[self _qa84Act];
 	}
 	return self;
 }
@@ -875,5 +880,223 @@ static const NSInteger kContMapMax = 50;
 // Active gripper session (DMM_MOVE :346-351)
 // ---------------------------------------------------------------------------
 - (NppDockGripper *)activeGripper { return [NppDockGripper activeGripper]; }
+
+// ---------------------------------------------------------------------------
+// Screenshot QA seam (NPP_QA_PHASE84, qa/phase84)
+// ---------------------------------------------------------------------------
+// A caption that does not draw is invisible to every behavioural check in this
+// tree — none of the suite's 3,556-odd assertions looks at pixels — so the only
+// instrument that can settle "is the caption on screen" is a screenshot. The one
+// thing a harness cannot infer from the outside is WHERE the port believes it
+// drew: measuring a caption the harness guessed the position of proves nothing
+// about the port. So the port reports the rects it painted, in the coordinate
+// space the capture is in (window points, top-left origin, the whole window
+// including the title bar — which is exactly what `screencapture -l<id>` writes),
+// and the harness reads the colour that landed there.
+//
+// NPP_QA_PHASE84=1          report once, from a settled main queue
+// NPP_QA_PHASE84=focus      focus the first docked panel first, so its caption is
+//                           the ACTIVE one, then report
+// NPP_QA_PHASE84=interact   then drive the caption and tab strip with synthetic
+//                           mouse events and report what each click did
+- (void)_qa84Report
+{
+	NSWindow *win = _view.window;
+	const CGFloat contentH = win.contentView.frame.size.height;
+	// `screencapture -l<id>` writes the whole window, title bar included, so the
+	// harness needs y measured from the window's top edge, not the content view's.
+	const CGFloat titleBar = win ? win.frame.size.height - contentH : 0;
+
+	// view rect -> window points, y down from the top of the whole window
+	NSString *(^winRect)(NSView *, NSRect) = ^NSString *(NSView *v, NSRect r) {
+		if (!v.window)
+			return @"none";
+		const NSRect w = [v convertRect:r toView:nil];   // window coords, y up
+		return [NSString stringWithFormat:@"%.0f,%.0f,%.0f,%.0f", w.origin.x,
+		        titleBar + (contentH - (w.origin.y + w.size.height)),
+		        w.size.width, w.size.height];
+	};
+
+	NSLog(@"p84: window %.0f titlebar %.0f content %@", win.frame.size.height,
+	      titleBar, NSStringFromRect(win.contentView.bounds));
+
+	NSInteger i = -1;
+	for (NppDockingContainerView *c in _containers)
+	{
+		++i;
+		if (c.tabItemCount == 0)
+			continue;   // an empty base container draws nothing to measure
+		NSLog(@"p84: cont[%ld] float=%d hidden=%d tabs=%ld strip=%d win=%@",
+		      (long)i, (int)c.isFloating, (int)c.isHidden, (long)c.tabItemCount,
+		      (int)c.tabStripShown, winRect(c, c.bounds));
+		// The caption is 18pt across the top of a docked container and the whole
+		// window of a floating one (getCaptionWnd) — the two rects the reference
+		// owner-draws, and the two the harness reads pixels out of.
+		NSLog(@"p84:   caption %@ active=%d", winRect(c, c.captionRect),
+		      (int)[c isActiveCaption]);
+		if (c.tabStripShown)
+			NSLog(@"p84:   strip %@", winRect(c, [c tabStripRect]));
+		for (NSUInteger t = 0; t < (NSUInteger)c.tabItemCount; ++t)
+			NSLog(@"p84:   tab[%lu] %@ selected=%d", (unsigned long)t,
+			      winRect(c, [c tabRectAtIndex:t]),
+			      (int)(c.activeTab == (NSInteger)t));
+		// And the arithmetic the drawing depends on, asserted against the
+		// reference's constants rather than against this build's own.
+		[c qa84LogChecks];
+	}
+}
+
+// ---------------------------------------------------------------------------
+// The interaction half (NPP_QA_PHASE84=interact)
+// ---------------------------------------------------------------------------
+// The caption and the tab strip exist to be clicked, and no screenshot can show
+// that a click does anything. Both are plain AppKit mouse handlers on the
+// container here — the same three methods the reference's three window procs
+// dispatch — so they can be driven with synthetic events carrying the same
+// locationInWindow and clickCount the WindowServer would deliver. Every check
+// below therefore runs the real chain: point → isInRect zone → action, with
+// nothing substituted for the handler.
+- (NSEvent *)_qa84EventAt:(NSPoint)winPoint type:(NSEventType)type clicks:(NSInteger)clicks
+{
+	return [NSEvent mouseEventWithType:type location:winPoint modifierFlags:0
+	                           timestamp:0 windowNumber:0 context:nil
+	                         eventNumber:0 clickCount:clicks
+	                            pressure:(type == NSEventTypeLeftMouseUp ? 0 : 1)];
+}
+
+// One click of `clicks` at a point given in the container's own coordinates —
+// the same coordinate space the caption/tab rects above are reported in.
+- (void)_qa84Click:(NppDockingContainerView *)c at:(NSPoint)p clicks:(NSInteger)clicks
+{
+	const NSPoint win = [c convertPoint:p toView:nil];
+	[c mouseDown:[self _qa84EventAt:win type:NSEventTypeLeftMouseDown clicks:clicks]];
+	[c mouseUp:[self _qa84EventAt:win type:NSEventTypeLeftMouseUp clicks:clicks]];
+}
+
+- (void)_qa84Interact
+{
+	__block NSInteger total = 0, bad = 0;
+	void (^check)(NSString *, NSInteger, NSInteger) = ^(NSString *n, NSInteger got, NSInteger want) {
+		++total;
+		if (got != want)
+			++bad;
+		NSLog(@"p84: act %-22@ got %ld want %ld %@", n, (long)got, (long)want,
+		      got == want ? @"ok" : @"FAIL");
+	};
+
+	// The container a widget lives in RIGHT NOW. Float and dock are not a flag on
+	// the container you clicked: toggleVisWidget (:836-893) builds a target
+	// container, moves the widgets into it and empties the source, so the object
+	// to assert on after a step is whichever container holds the panel now.
+	NppDockingContainerView *(^ownerOf)(NppDockWidget *) = ^NppDockingContainerView *(NppDockWidget *w) {
+		for (NppDockingContainerView *k in _containers)
+			if ([[k dataOfAllTabs] containsObject:w])
+				return k;
+		return nil;
+	};
+
+	NppDockingContainerView *c = nil;
+	for (NppDockingContainerView *k in _containers)
+	{
+		if (k.tabItemCount >= 2 && !k.isFloating && !k.isHidden)
+		{
+			c = k;
+			break;
+		}
+	}
+	if (!c)
+	{
+		NSLog(@"p84: act no 2-tab docked container to drive (need NPP_QA_DOCK=tabs)");
+		return;
+	}
+	NppDockWidget *other = [c dataOfAllTabs][1];
+
+	// 1. a tab click selects that tab (runProcTab WM_LBUTTONDOWN/UP → selectTab),
+	//    and the selected panel's view is the one on screen.
+	NSRect r = [c tabRectAtIndex:0];
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:1];
+	check(@"tabClickSelects", c.activeTab, 0);
+	NppDockWidget *w = [c dataOfActiveTab];
+	check(@"tabClickShowsPanel", (w.contentView && !w.contentView.hidden) ? 1 : 0, 1);
+
+	// 2. a caption double-click floats everything the container holds (:349
+	//    DMM_FLOATALL) into one new float, and the same click on the float docks
+	//    it all back (:1174 DMM_DOCKALL).
+	r = c.captionRect;
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	NppDockingContainerView *f = ownerOf(w);
+	check(@"captionDblFloats", f.isFloating, 1);
+	check(@"floatAllTabs", f.tabItemCount, 2);
+	r = f.captionRect;
+	[self _qa84Click:f at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	NppDockingContainerView *d = ownerOf(w);
+	check(@"captionDblDocks", d.isFloating, 0);
+	check(@"dockAllTabs", d.tabItemCount, 2);
+
+	// 3. a tab-strip double-click moves only the ACTIVE panel (:779 DMM_FLOAT /
+	//    DMM_DOCK), so its sibling stays docked and the strip goes away on both
+	//    sides — one panel each.
+	r = d.tabStripRect;
+	[self _qa84Click:d at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	NppDockingContainerView *f2 = ownerOf(w);
+	check(@"stripDblFloatsOne", f2.isFloating, 1);
+	check(@"stripDblFloatSingleton", f2.tabItemCount, 1);
+	check(@"stripDblSiblingStays", ownerOf(other).isFloating, 0);
+	// The float now holds one panel and has no strip left, so it comes back by its
+	// caption double-click (DMM_DOCKALL), which restores the 2-tab docked container.
+	r = f2.captionRect;
+	[self _qa84Click:f2 at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	check(@"floatDblDocksBack", d.tabItemCount, 2);
+
+	// 4. a drag off a tab hands the move to the gripper with the from-tab flag set
+	//    (runProcTab WM_MOUSEMOVE :821-829 → startGrip → initTabInformation). The
+	//    session is hook-driven, so it is cancelled again right here.
+	r = [d tabRectAtIndex:1];
+	const NSPoint win = [d convertPoint:NSMakePoint(NSMidX(r), NSMidY(r)) toView:nil];
+	[d mouseDown:[self _qa84EventAt:win type:NSEventTypeLeftMouseDown clicks:1]];
+	[d mouseDragged:[self _qa84EventAt:win type:NSEventTypeLeftMouseDragged clicks:1]];
+	NppDockGripper *g = NppDockGripper.activeGripper;
+	check(@"dragStartsGrip", g.dragging, 1);
+	check(@"gripFromTab", g.startMovingFromTab, 1);
+	[g cancel];
+	check(@"gripEnds", NppDockGripper.activeGripper == nil, 1);
+
+	// 5. the close button closes the panel under it (WM_LBUTTONUP :337 → doClose →
+	//    DMM_CLOSE → DMN_CLOSE), which leaves one tab in the container.
+	r = d.captionCloseRect;
+	[self _qa84Click:d at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:1];
+	check(@"closeDropsOneTab", d.tabItemCount, 1);
+	check(@"closeKeepsContainer", d.tabItemCount > 0, 1);
+
+	NSLog(@"p84: interaction checks %ld/%ld %@", (long)(total - bad), (long)total,
+	      bad == 0 ? @"ok" : @"FAILED");
+}
+
+- (void)_qa84Act
+{
+	// "focus" reports the ACTIVE caption; "interact" drives the mouse handlers;
+	// anything else reports the state as launched.
+	NSString *mode = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE84"];
+	const BOOL focus = [mode isEqualToString:@"focus"];
+	const BOOL interact = [mode isEqualToString:@"interact"];
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)),
+	               dispatch_get_main_queue(), ^{
+		if (focus)
+		{
+			// The caption draws active only when the container holds the key
+			// window's first responder (refreshActiveStates, the IsChild test).
+			for (NppDockingContainerView *c in _containers)
+			{
+				if (c.tabItemCount == 0 || c.isFloating)
+					continue;
+				[c focusClient];
+				break;
+			}
+		}
+		[self _qa84Report];
+		if (interact)
+			[self _qa84Interact];
+	});
+}
 
 @end

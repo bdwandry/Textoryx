@@ -45,12 +45,25 @@ constexpr CGFloat kIconSize   = nppDockTabIconSize;      // 16
 constexpr CGFloat kIconPad    = nppDockTabIconPadding;   // 3
 // DockingCont.cpp:1266 — tabDpiDynamicalHeight = 16 + 3*2 + 2 = 24.
 constexpr CGFloat kTabStripH  = nppDockTabIconSize + nppDockTabIconPadding * 2 + nppDockCaptionGap;
-// DockingCont.cpp:1084-1087 — TCM_SETMINTABWIDTH / SetPadding / SetItemSize.
+// DockingCont.cpp:1084-1087 — the three tab-control calls, verbatim:
+//   tabDpiPadding = scale(16 + 3*2) = 22
+//   TCM_SETMINTABWIDTH 0, 22          → the floor
+//   TabCtrl_SetPadding  11, 0         → the padding
+//   TabCtrl_SetItemSize 44, 22        → the CEILING (2 * 22) and the row height
+// The padding is inert here: TCM_SETPADDING only affects a control with
+// TCS_MULTILINE, and DockingGUIWidget.rc:31-32 gives this one
+// TCS_BOTTOM|TCS_OWNERDRAWFIXED and nothing else. So the strip's tabs are
+// text-width sized, clamped to [22, 44] — which is what keeps a narrow docked
+// container's tab strip inside the container at all.
 constexpr CGFloat kTabMinW    = kIconSize + kIconPad * 2;          // 22
-constexpr CGFloat kTabPadding = kTabMinW / 2;                      // 11
+constexpr CGFloat kTabPadding = kTabMinW / 2;                      // 11 (inert)
+constexpr CGFloat kTabMaxW    = 2 * kTabMinW;                      // 44
 constexpr CGFloat kTabRowH    = kTabMinW;                          // 22
 // DockingCont.cpp:1645 — the selected tab's fake "icon space" before text.
 const NSString *kFakeIconSpaces = @"        ";   // 8 spaces
+// DockingCont.cpp:570 — the dark caption's close button is not a bitmap, it is
+// this glyph drawn in the GUI font.
+const NSString *kDockCloseGlyph = @"✕";
 
 inline NSString *DockW2NS(const std::wstring &w)
 {
@@ -614,59 +627,118 @@ NSString *DockCaptionFor(NppDockWidget *w)
 }
 
 // ---------------------------------------------------------------------------
-// Drawing — drawCaptionItem (:475) + drawTabItem (:976) light branches.
+// Drawing — WM_ERASEBKGND (:1110) + the tab control's WM_PAINT (:655) +
+// drawCaptionItem (:475) + drawTabItem (:976).
+//
+// The reference owns the caption and the tab strip as two owner-drawn child
+// windows; the port draws both as regions of this one view (header note), so
+// the children's paint order becomes this method's order: erase, caption, tabs.
+// Every offset below is the reference's own integer. GDI computes all of these
+// rects in whole pixels and its divisions floor, so the port floors too: a
+// half-point here is a device pixel of softness on a Retina display, and the
+// reference never produces one.
 // ---------------------------------------------------------------------------
 - (void)drawRect:(NSRect)dirtyRect
 {
 	const NSRect b = self.bounds;
 
-	// WM_ERASEBKGND: COLOR_3DFACE behind the child regions (:1110-1132), or
-	// getDlgBackgroundBrush() in dark mode (:644-651 / :657-671).
+	// WM_ERASEBKGND (:1110-1132): COLOR_3DFACE (dark: getDlgBackgroundBrush())
+	// over the client rect, with the caption, tab-strip and client rects
+	// excluded. All three are painted below, each from that same brush or its
+	// own, so the exclusion is invisible — including the 2pt of strip above the
+	// tab row, which is the tab control's own erase (:642-654) and is the same
+	// dialog brush.
 	NSColor *bg = dockDark() ? nppDarkModeNSColor(NppDarkMode::getDlgBackgroundColor())
 	                       : clrBtnFace();
 	[bg setFill];
 	NSRectFill(b);
 
-	[self drawCaptionInRect:NSMakeRect(0, 0, b.size.width, kCaptionH)];
+	[self drawCaptionInRect:self.captionRect];
 
 	if (_tabStripShown)
+		[self drawTabStripInRect:_tabStripRect];
+}
+
+// The tab control's own paint. Light mode: comctl32 draws the tab shapes and the
+// subclass only owner-draws their contents, so what reaches the screen is the
+// container's COLOR_BTNFACE behind each tab plus what drawTabItem adds. Dark
+// mode: WM_PAINT (:655-756) takes the control over — fill the strip with the
+// dialog brush, then for every tab draw the getEdgePen() separators and the item
+// clipped to the item rect shrunk by one on the right and moved DOWN by
+// scale(CAPTION_GAP * 2) (:714-715). The separators are drawn before that clip
+// is set, so they keep the full height of the moved rect.
+- (void)drawTabStripInRect:(NSRect)strip
+{
+	for (NSUInteger i = 0; i < _tabItems.count; ++i)
 	{
-		for (NSUInteger i = 0; i < _tabItems.count; ++i)
-			[self drawTabItem:_tabItems[i] inRect:[self tabRectAtIndex:i]
-			         selected:((NSInteger)i == _curSel)];
+		const BOOL selected = ((NSInteger)i == _curSel);
+		NSRect rc = [self tabRectAtIndex:i];
+		if (!dockDark())
+		{
+			[self drawTabItem:_tabItems[i] inRect:rc selected:selected];
+			continue;
+		}
+
+		rc.size.width -= 1;					// :713 rcItem.right -= 1
+		rc.origin.y += kCaptionGap * 2;		// :714 OffsetRect(0, scale(2 * gap))
+
+		[clrEdge() setFill];				// :716-731 the two Polyline edges
+		if (i == 0)
+			NSRectFill(NSMakeRect(rc.origin.x - 1, rc.origin.y, 1, rc.size.height));
+		NSRectFill(NSMakeRect(NSMaxX(rc), rc.origin.y, 1, rc.size.height));
+
+		[NSGraphicsContext saveGraphicsState];
+		[[NSBezierPath bezierPathWithRect:rc] addClip];	// :733-735
+		[self drawTabItem:_tabItems[i] inRect:rc selected:selected];
+		[NSGraphicsContext restoreGraphicsState];
 	}
 }
 
+// drawCaptionItem (:475-609). The fill, the grid and the text rect all come out
+// of the same block (:511-536), and its shape is what the port had wrong: the
+// grid runs in the INACTIVE branch only — dark mode changes the pen and the
+// brushes, not which branch is taken, so an active dark caption has no frame —
+// and the fill is the whole rect when active but one point narrower and shorter
+// when not, because the reference decrements rc.right/rc.bottom *after* FillRect
+// in the active branch and *before* it in the inactive one.
 - (void)drawCaptionInRect:(NSRect)rc
 {
 	NppDockWidget *w = [self dataOfActiveTab];
 	NSString *caption = w ? DockCaptionFor(w) : @"";
 
-	// :492-510 — the light theme takes COLOR_ACTIVECAPTION/COLOR_BTNFACE; the
-	// dark one getCtrlBackgroundBrush()/getBackgroundBrush() and frames BOTH
-	// states with getEdgePen() (the light inactive branch's BTNSHADOW frame is
-	// what clrEdge() answers for in dark mode, and the dark active branch frames
-	// too — :511-536 runs the frame for either state once isEnabled()).
-	[clrCaptionFill(_isActive) setFill];
-	NSRectFill(NSMakeRect(rc.origin.x, rc.origin.y, rc.size.width - 1, rc.size.height - 1));
-	if (dockDark() || !_isActive)
+	NSRect rcFill = rc;
+	if (_isActive)
 	{
-		// :511-536 — the grid lines: COLOR_BTNSHADOW in the light inactive
-		// caption, getEdgePen() in either dark caption.
-		[clrEdge() setStroke];
-		NSBezierPath *frame = [NSBezierPath bezierPathWithRect:
-			NSMakeRect(rc.origin.x + 0.5, rc.origin.y + 0.5, rc.size.width - 2, rc.size.height - 2)];
-		[frame setLineWidth:1];
-		[frame stroke];
+		[clrCaptionFill(YES) setFill];
+		NSRectFill(rcFill);					// :518 — FillRect on the whole rcItem
+		rcFill.size.width -= 1;				// :519-520 — the shrink comes after
+		rcFill.size.height -= 1;
+	}
+	else
+	{
+		rcFill.size.width -= 1;				// :525-526 — the shrink comes first
+		rcFill.size.height -= 1;
+		[clrCaptionFill(NO) setFill];
+		NSRectFill(rcFill);
+		// :531-535 — the grid: MoveToEx(left,top) then four LineTo's over the
+		// SHRUNK rect, so the four one-point bands land on columns 0 and width-2
+		// and rows 0 and height-2, and the caption's last column and last row keep
+		// the container's own erase brush. Stroking a path inset by half a point
+		// puts them a device pixel inside, and framing the full rect puts them one
+		// outside; NSFrameRectWithWidth over the filled rect is the same four bands
+		// GDI lays down.
+		[clrEdge() setFill];
+		NSFrameRectWithWidth(rcFill, 1);
 	}
 
-	// text: rc.left+2, rc.top+1, rc.right-16 (close-button reserve),
-	// DT_LEFT|SINGLELINE|VCENTER|END_ELLIPSIS (:538-548)
-	const NSRect rcText = NSMakeRect(rc.origin.x + 2, rc.origin.y + 1,
-	                                 rc.size.width - 2 - 16, rc.size.height - 1);
+	// text: rc.left+2, rc.top+1, rc.right-16 (the close-button reserve) on the
+	// shrunk rect — so the text zone is width-19 wide, not width-18 (:539-541).
+	// DT_LEFT|DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX.
+	const NSRect rcText = self.captionTextRect;
 	NSDictionary *attrs = @{ NSFontAttributeName : dockGUIFont(),
 	                         NSForegroundColorAttributeName : clrCaptionInk(_isActive) };
 	const NSSize need = [caption sizeWithAttributes:attrs];
+	// :550-552 — _bCaptionTT, the truncation flag that arms the hover tooltip.
 	_captionTruncated = (need.width > rcText.size.width);
 	if (_captionTruncated)
 	{
@@ -676,29 +748,57 @@ NSString *DockCaptionFor(NppDockWidget *w)
 		           NSForegroundColorAttributeName : clrCaptionInk(_isActive),
 		           NSParagraphStyleAttributeName : ps };
 	}
-	[caption drawInRect:NSMakeRect(rcText.origin.x, rcText.origin.y + (rcText.size.height - need.height) / 2.0,
+	[caption drawInRect:NSMakeRect(rcText.origin.x,
+	                               rcText.origin.y + floor((rcText.size.height - need.height) / 2.0),
 	                               rcText.size.width, rcText.size.height)
 	         withAttributes:attrs];
 
-	// close button: CloseUp / CloseDown while pressed+over (:584-606)
-	const NSRect rcBtn = NSMakeRect(rc.origin.x + rc.size.width - kCloseSize - kClosePos,
-	                                rc.origin.y + kClosePos, kCloseSize, kCloseSize);
-	NSImage *img = ((_isMouseOver && _isMouseDown) ? _closeDown : _closeUp);
-	if (img)
-		[img drawInRect:rcBtn fromRect:NSZeroRect operation:NSCompositingOperationCopy fraction:1.0];
+	if (dockDark())
+	{
+		// :561-579 — dark mode draws no bitmap at all: the glyph "✕" in the
+		// default GUI font, DT_CENTER|DT_VCENTER over the 15pt box at the right
+		// of the caption, so the glyph is centred 7.5pt in from the right edge
+		// rather than boxed in the bitmap's 12pt frame — and white while the
+		// pointer holds it down. (_hFont and _hFontCaption are one face here: the
+		// port's chrome font is the documented macOS-system-font mapping,
+		// PLATFORM_MAPPING.md row 154.)
+		const NSRect rcGlyph = self.captionCloseRect;
+		NSDictionary *ga = @{ NSFontAttributeName : dockGUIFont(),
+			NSForegroundColorAttributeName :
+			    (_isMouseOver && _isMouseDown) ? NSColor.whiteColor
+			                                   : clrCaptionInk(_isActive) };
+		const NSSize gs = [kDockCloseGlyph sizeWithAttributes:ga];
+		// DT_VCENTER|DT_CENTER (:575): the glyph is centred in the box on BOTH axes,
+		// so it is drawn at the box's middle, not at its left edge — a 15pt box is
+		// wider than the glyph, and left-aligned drawing moves the whole button.
+		[kDockCloseGlyph drawInRect:NSMakeRect(rcGlyph.origin.x + floor((rcGlyph.size.width - gs.width) / 2.0),
+			rcGlyph.origin.y + floor((rcGlyph.size.height - gs.height) / 2.0),
+			rcGlyph.size.width, rcGlyph.size.height) withAttributes:ga];
+	}
+	else
+	{
+		// :575-604 — the light theme BitBlts CloseUp / CloseDown at
+		// (right - bmpWidth - posLeft, posTop), 12x12, SRCCOPY.
+		NSImage *img = ((_isMouseOver && _isMouseDown) ? _closeDown : _closeUp);
+		if (img)
+			[img drawInRect:self.captionCloseRect fromRect:NSZeroRect
+			      operation:NSCompositingOperationCopy fraction:1.0];
+	}
 }
 
 - (void)drawTabItem:(NppDockWidget *)widget inRect:(NSRect)rc selected:(BOOL)selected
 {
-	// :1004-1017 — dark mode fills EVERY tab with the palette pair and shifts it
-	// up 1px (OffsetRect(0, -onePadding)); the light theme only paints the
-	// selected tab's 4px RGB(250,170,60) bar.
+	// :1004-1017 — dark mode fills EVERY tab with the palette pair and then moves
+	// the rect the icon and text are drawn in UP by one point
+	// (OffsetRect(&rc, 0, -onePadding)); the light theme paints nothing but the
+	// selected tab's 4pt RGB(250,170,60) bar.
 	if (dockDark())
 	{
 		NSColor *tabFill = nppDarkModeNSColor(selected ? NppDarkMode::getCtrlBackgroundColor()
 		                                              : NppDarkMode::getBackgroundColor());
 		[tabFill setFill];
 		NSRectFill(rc);
+		rc.origin.y -= 1;					// :1010 — the icon and text follow
 	}
 	else if (selected)
 	{
@@ -706,50 +806,59 @@ NSString *DockCaptionFor(NppDockWidget *w)
 		NSRectFill(NSMakeRect(rc.origin.x, NSMaxY(rc) - 4, rc.size.width, 4));
 	}
 
-	// icon (:1019-1034): selected → left + 3; unselected → centered
+	// icon (:1020-1032): selected → left + padding; unselected → centred in the
+	// tab. Both offsets are integer divisions in the reference — (w - 16 + 1) / 2
+	// and (h - 16 - 1) / 2 — and they floor, which is half a point higher than
+	// the true quotient and is where the icon lands in the reference's pixels.
 	if (widget->_data.hasIconTab &&
 	    [widget.panel respondsToSelector:@selector(panelIcon)])
 	{
 		NSImage *img = [widget.panel panelIcon];
 		if (img)
 		{
-			const CGFloat ix = selected ? rc.origin.x + kIconPad
-			                            : rc.origin.x + (rc.size.width - kIconSize + 1) / 2.0;
-			const CGFloat iy = rc.origin.y + (rc.size.height - kIconSize - 1) / 2.0;
+			const CGFloat ix = rc.origin.x + (selected ? kIconPad
+			                            : floor((rc.size.width - kIconSize + 1) / 2.0));
+			const CGFloat iy = rc.origin.y + floor((rc.size.height - kIconSize - 1) / 2.0);
 			[img drawInRect:NSMakeRect(ix, iy, kIconSize, kIconSize)
 			       fromRect:NSZeroRect operation:NSCompositingOperationCopy fraction:1.0];
 		}
 	}
 
-	// text — only the selected tab draws it (:1036-1050)
+	// text — only the selected tab draws it (:1032-1050). The icon's space is
+	// reserved by moving rc.left, so the text starts one padding after it.
 	if (selected)
 	{
 		NSRect rcText = rc;
 		if (widget->_data.hasIconTab)
-			rcText.origin.x += kIconSize + kIconPad * 2;
+			rcText.origin.x += kIconSize + kIconPad * 2;	// :1032
 		rcText.size.width = NSMaxX(rc) - rcText.origin.x;
-		// :1045 — getTextColor() in dark mode, RGB(0,0,0) otherwise.
+		// :1036-1042 — dark mode lifts the text a further
+		// 3 * onePadding / 2 - 1 = 0 points at the port's fixed 100% scale, so
+		// the expression is written out rather than silently dropped.
+		if (dockDark())
+			rcText.origin.y -= (3 * 1 / 2 - 1);
+		// :1045 — getTextColor() in dark mode, RGB(0,0,0) otherwise (the local is
+		// named _unselectedColor; it is the colour of the SELECTED tab's text).
 		NSDictionary *attrs = @{ NSFontAttributeName : dockGUIFont(),
 		                         NSForegroundColorAttributeName :
 		                             dockDark() ? nppDarkModeNSColor(NppDarkMode::getTextColor())
 		                                        : NSColor.blackColor };
 		const NSSize sz = [widget.panel.panelName sizeWithAttributes:attrs];
 		[widget.panel.panelName drawInRect:NSMakeRect(rcText.origin.x,
-			rcText.origin.y + (rcText.size.height - sz.height) / 2.0,
+			rcText.origin.y + floor((rcText.size.height - sz.height) / 2.0),
 			rcText.size.width, rcText.size.height)
 			withAttributes:attrs];
 	}
 }
 
-// Tab widths (selectTab :1612-1650 + TCM sizing): unselected tabs carry an
-// empty label (min width 22), the selected one "        " + the WIDEST tab
-// name + 2 * 11 padding (the fake icon space).
+// Tab widths (selectTab :1612-1650 + the TCM sizing at :1084-1087): unselected tabs
+// carry an empty label, the selected one "        " + the WIDEST tab name (the fake
+// icon space), and TCS_OWNERDRAWFIXED makes that one width apply to every tab.
 - (CGFloat)tabWidthAtIndex:(NSUInteger)i
 {
 	(void)i;
 	// TCS_OWNERDRAWFIXED (DockingGUIWidget.rc:31-32): the tab control draws
-	// every tab at the same width — the widest item (TCM_SETMINTABWIDTH
-	// :1085 only raises the floor, mirrored by kTabMinW).
+	// every tab at the same width — the widest item's.
 	NSString *maxTxt = @"";
 	for (NppDockWidget *w in _tabItems)
 	{
@@ -760,7 +869,18 @@ NSString *DockCaptionFor(NppDockWidget *w)
 	}
 	const NSString *label = [kFakeIconSpaces stringByAppendingString:maxTxt];
 	const NSSize sz = [label sizeWithAttributes:@{ NSFontAttributeName : dockGUIFont() }];
-	return MAX(kTabMinW, sz.width + 2 * kTabPadding);
+	// GetTextExtentPoint32 answers in whole pixels, and every consumer of the
+	// width here — the tab rects, the separators, the hit test — is integral in
+	// the reference. A fractional width would put a different tab edge on a
+	// different device pixel for every tab, which is not a state the reference
+	// can be in.
+	//
+	// Then the clamp the reference itself installs: TabCtrl_SetItemSize(44, 22)
+	// caps the item width and TCM_SETMINTABWIDTH(22) floors it. Without the cap a
+	// docked container narrower than the widest panel name runs its tabs off the
+	// container's right edge — the reference cannot, because 44pt of tab in a
+	// 200pt strip is four tabs before it needs its scroll arrows.
+	return MIN(kTabMaxW, MAX(kTabMinW, round(sz.width)));
 }
 
 - (NSRect)tabRectAtIndex:(NSUInteger)i
@@ -970,13 +1090,178 @@ typedef NS_ENUM(NSInteger, DockMousePos) { DockPosOutside, DockPosCaption, DockP
 	return v;
 }
 
+- (CGFloat)captionHeight { return kCaptionH; }
+
+- (NSRect)captionRect
+{
+	// The strip this view paints and lays out the client below: HIGH_CAPTION at
+	// the top, docked or floating alike. The reference hides its caption when
+	// floating (DockingCont.cpp:98) because the float window carries a native
+	// WS_CAPTION; the port's borderless float window keeps the internal strip
+	// (onSize's documented adaptation), so the painted strip is the same rect
+	// either way here. The GRIPPER's hit region is a different thing — see
+	// captionScreenRect, which follows getCaptionWnd and takes the whole window
+	// of a float.
+	return NSMakeRect(0, 0, self.bounds.size.width, kCaptionH);
+}
+
+// The caption's text zone: the shrunk rect (drawCaptionItem's rc is one point
+// narrower and shorter than rcItem in both branches) inset 2 left and 1 top, and
+// 16 off the right for the close button (:539-541). For a w-wide caption that is
+// a rect of width w-19 — one point narrower than "width minus 18", which is what
+// reading the three insets as offsets from the *unshrunk* rect gives you, and the
+// difference is the last pixel of the ellipsis.
+- (NSRect)captionTextRect
+{
+	const NSRect rc = self.captionRect;
+	return NSMakeRect(NSMinX(rc) + 2, NSMinY(rc) + 1,
+	                  NSWidth(rc) - 1 - 16 - 2, NSHeight(rc) - 1);
+}
+
+// The close button's box: the 12pt bitmap at (right - 12 - 3, top + 3) in the
+// light theme (:597-600), and the 15pt box the dark theme centres its glyph in
+// (:570-571, `rc.left = rc.right - _closeButtonWidth - _closeButtonPosLeftDynamic`
+// with the original rcItem, so the box runs to the caption's right edge).
+- (NSRect)captionCloseRect
+{
+	const NSRect rc = self.captionRect;
+	return dockDark()
+		? NSMakeRect(NSMaxX(rc) - kCloseSize - kClosePos, NSMinY(rc),
+		             kCloseSize + kClosePos, NSHeight(rc))
+		: NSMakeRect(NSMaxX(rc) - kCloseSize - kClosePos, NSMinY(rc) + kClosePos,
+		             kCloseSize, kCloseSize);
+}
+
+- (NSRect)tabStripRect { return _tabStripRect; }
+
+- (BOOL)isActiveCaption { return _isActive; }
+
+// NPP_QA_PHASE84 (qa/phase84) — the caption and tab arithmetic, asserted against
+// DockingCont's own constants and logged for the harness to read.
+//
+// The numbers below are restated from the reference (HIGH_CAPTION 18,
+// CAPTION_GAP 2, CLOSEBTN_POS_LEFT/TOP 3, g_dockingContCloseBtnSize 12,
+// g_dockingContTabIconSize 16, g_dockingContTabIconPadding 3 — DockingCont.h:43-51
+// — and the strip height 16 + 3*2 + 2 = 24 and the tab floor 16 + 3*2 = 22 from
+// DockingCont.cpp:1084-1087 and :1266) rather than read from the constants this
+// file draws with. An assertion that quoted the formulas under test would move
+// with them, and a check that cannot disagree with the code is not a check.
+- (void)qa84LogChecks
+{
+	const CGFloat W = NSWidth(self.bounds);
+	const CGFloat H = NSHeight(self.bounds);
+	NSInteger bad = 0, total = 0;
+
+#define P84EQ(name, want, got) do {												\
+		const double g_ = (double)(got), w_ = (double)(want);					\
+		const BOOL ok_ = fabs(g_ - w_) < 0.001;									\
+		++total;																	\
+		if (!ok_) ++bad;															\
+		NSLog(@"p84: check %-16s got %g want %g %@", #name, g_, w_,				\
+		      ok_ ? @"ok" : @"FAIL");											\
+	} while (0)
+
+	P84EQ(captionHeight, 18, NSHeight(self.captionRect));
+	P84EQ(captionX, 0, NSMinX(self.captionRect));
+	P84EQ(captionY, 0, NSMinY(self.captionRect));
+	P84EQ(captionWidth, W, NSWidth(self.captionRect));
+	// :539-541 — 2 in from the left, 1 from the top, 16 off the right of a rect
+	// already one narrower: width - 19, and the last point of it is the ellipsis.
+	P84EQ(textX, 2, NSMinX(self.captionTextRect));
+	P84EQ(textY, 1, NSMinY(self.captionTextRect));
+	P84EQ(textWidth, W - 19, NSWidth(self.captionTextRect));
+	// :597-600 light / :570-571 dark — the box starts 15pt in from the right edge
+	// either way; only its size differs (12x12 bitmap at y=3, 15x18 glyph box).
+	P84EQ(closeX, W - 15, NSMinX(self.captionCloseRect));
+	if (dockDark())
+	{
+		P84EQ(closeY, 0, NSMinY(self.captionCloseRect));
+		P84EQ(closeWidth, 15, NSWidth(self.captionCloseRect));
+		P84EQ(closeHeight, 18, NSHeight(self.captionCloseRect));
+	}
+	else
+	{
+		P84EQ(closeY, 3, NSMinY(self.captionCloseRect));
+		P84EQ(closeWidth, 12, NSWidth(self.captionCloseRect));
+		P84EQ(closeHeight, 12, NSHeight(self.captionCloseRect));
+	}
+
+	// isInRect (:611-630) — the caption zone stops 18pt from the right edge and
+	// the close zone is the 12pt between x=W-15 and x=W-3, y=3..15. The column at
+	// exactly W-18 belongs to neither, which is the reference's own quirk and is
+	// why a click there must not close the panel.
+	{
+		const struct { const char *n; CGFloat x, y; NSInteger want; } zones[] = {
+			{ "zoneLeftEdge",   0,     9,  DockPosOutside },
+			{ "zoneCaption",    5,     9,  DockPosCaption },
+			{ "zoneCaptionTop", 5,     1,  DockPosCaption },
+			{ "zoneCaptionBot", 5,    17,  DockPosCaption },
+			{ "zoneBelow",      5,    18,  DockPosOutside },
+			{ "zoneYZero",      5,     0,  DockPosOutside },
+			{ "zoneClose",      W - 9,  9, DockPosClose },
+			{ "zoneNeither",    W - 18, 9, DockPosOutside },
+			{ "zoneRightEdge",  W - 1,  9, DockPosOutside },
+			{ "zoneCloseTop",   W - 9,  4, DockPosClose },
+			{ "zoneCloseOut",   W - 9, 17, DockPosOutside },
+		};
+		for (const auto &z : zones)
+		{
+			const NSInteger got = [self isInRectAtX:z.x y:z.y];
+			const BOOL ok = (got == z.want);
+			++total;
+			if (!ok) ++bad;
+			NSLog(@"p84: check %-16s got %ld want %ld %@", z.n, (long)got,
+			      (long)z.want, ok ? @"ok" : @"FAIL");
+		}
+	}
+
+	// onSize (:1255-1367) — the client host starts below the caption plus the
+	// 2pt gap, and loses the tab strip's 24pt as well once two panels share the
+	// container. The strip sits at height-26, so the caption and the strip are
+	// the container's first and last 18 and 24 points.
+	const NSInteger nTabs = (NSInteger)_tabItems.count;
+	P84EQ(stripHeight, 24, NSHeight(_tabStripRect));
+	P84EQ(stripY, nTabs >= 2 ? H - 26 : 0, NSMinY(_tabStripRect));
+	P84EQ(clientY, 20, NSMinY(_clientHost.frame));
+	P84EQ(clientHeight, H - (nTabs >= 2 ? 44 : 20), NSHeight(_clientHost.frame));
+
+	// TCS_OWNERDRAWFIXED: every tab the same width, integral (GDI answers in
+	// whole pixels), at least the TCM_SETMINTABWIDTH floor, tiled from the strip's
+	// left edge with no gap, and the row is the strip's bottom 22 points.
+	if (nTabs >= 2)
+	{
+		const NSRect t0 = [self tabRectAtIndex:0];
+		P84EQ(tabTiled, NSMinX(_tabStripRect), NSMinX(t0));
+		P84EQ(tabRowHeight, 22, NSHeight(t0));
+		P84EQ(tabRowBottom, NSMaxY(_tabStripRect), NSMaxY(t0));
+		P84EQ(tabWidthIntegral, 0, fmod(NSWidth(t0), 1));
+		P84EQ(tabMinWidth, 1, NSWidth(t0) >= 22 ? 1 : 0);
+		// TabCtrl_SetItemSize(2 * tabDpiPadding, tabDpiPadding) is a CEILING: without
+		// it a container narrower than the widest panel name runs its tabs past its own
+		// right edge, which the reference's 44pt cap makes impossible.
+		P84EQ(tabMaxWidth, 1, NSWidth(t0) <= 44 ? 1 : 0);
+		for (NSInteger i = 1; i < nTabs; ++i)
+		{
+			const NSRect prev = [self tabRectAtIndex:(NSUInteger)(i - 1)];
+			const NSRect cur = [self tabRectAtIndex:(NSUInteger)i];
+			P84EQ(tabSameWidth, NSWidth(prev), NSWidth(cur));
+			P84EQ(tabAdjacent, NSMaxX(prev), NSMinX(cur));
+		}
+	}
+
+#undef P84EQ
+	NSLog(@"p84: container checks %ld/%ld %@ (%ld tabs, %@, %@)",
+	      (long)(total - bad), (long)total, bad == 0 ? @"ok" : @"FAILED", (long)nTabs,
+	      dockDark() ? @"dark" : @"light", _isActive ? @"active" : @"inactive");
+}
+
 - (NppDockRect)captionScreenRect
 {
 	// getCaptionWnd: docked → the caption region; floating → the whole window
 	// (the OS title bar was the caption on Windows; the gripper's float
 	// branch restricts the hit to the top 24pt, verbatim).
 	if (!_isFloating)
-		return DockRectInScreenOfWindow(NSMakeRect(0, 0, self.bounds.size.width, kCaptionH), self.window);
+		return DockRectInScreenOfWindow(self.captionRect, self.window);
 	return [self windowScreenRect];
 }
 

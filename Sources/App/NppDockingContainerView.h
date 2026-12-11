@@ -113,8 +113,9 @@ NS_ASSUME_NONNULL_BEGIN
 // floating:YES turns the container into a floating window.
 - (void)doDialog:(BOOL)willBeShown;
 - (void)doDialog:(BOOL)willBeShown floating:(BOOL)isFloating;
-// reSizeToWH — place a floating container from rcFloat (left/top = position,
-// right/bottom = size).
+// reSizeToWH — place a floating container from rcFloat, in the COORDINATE form
+// {left, top, right, bottom} that GetWindowRect writes (so the size is
+// right-left / bottom-top, not right / bottom).
 - (void)reSizeToWH:(const NppDockRect &)rc;
 
 // SetActive (:118) — active/inactive caption.
@@ -134,6 +135,24 @@ NS_ASSUME_NONNULL_BEGIN
 // ---- caption/tab state consumed by the gripper -----------------------------
 // startMovingFromTab (:110) — read + clear.
 - (BOOL)takeDragFromTab;
+// The caption strip this view paints — HIGH_CAPTION across the top, docked or
+// floating — and whether it draws active. `captionScreenRect` is the GRIPPER's
+// region instead, which follows getCaptionWnd and is the whole window of a
+// floating container. Both are exposed for the screenshot harness, which must
+// know where the port painted before it can say what landed there.
+- (NSRect)captionRect;
+- (CGFloat)captionHeight;               // HIGH_CAPTION (DockingCont.h:43)
+// The caption's two inner rects, named so the drawing, the hover tooltip and the
+// screenshot harness read the same numbers: the text zone (width-19) and the
+// close button's box (the 12pt bitmap in the light theme, the 15pt glyph box in
+// the dark one).
+- (NSRect)captionTextRect;
+- (NSRect)captionCloseRect;
+- (NSRect)tabStripRect;                 // the IDC_TAB_CONT region, or zero
+- (BOOL)isActiveCaption;                // SetActive state
+// NPP_QA_PHASE84 (qa/phase84): assert the caption/tab arithmetic against the
+// reference's constants and log the result. Not a suite block — see the harness.
+- (void)qa84LogChecks;
 // Screen rects (y-down, the gripper's Windows coordinate space).
 - (NppDockRect)captionScreenRect;   // getCaptionWnd (docked: caption, float: window)
 - (NppDockRect)tabStripScreenRect;  // getTabWnd (only meaningful while visible)
