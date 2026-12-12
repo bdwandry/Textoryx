@@ -40,7 +40,7 @@ file assumes you have, and only talks about what moves.
 | `HMENU`, docking, DocList, dark-mode subclassing, modeless-dialog registration | the host's own surfaces; the `NPPM_*` are relayed and answer `0` | §7 |
 | `swprintf(buf, n, L"…%s…", wideArg)` | `%ls`, ASCII-only literals, and the return value checked — Darwin's `swprintf` fails on both counts | §8 |
 | `ShortcutKey{true,true,false,'S'}` | the same struct, the same fields, rendered ⌘⌥S — and ⌘⌥S is already Save As | §9 |
-| `NPPN_*` | unchanged, and 31 of the 33 fire here | §10 |
+| `NPPN_*` | unchanged, and 31 of the 32 fire here | §10 |
 | `NPPM_SETSTATUSBAR` | the same six parts, clipped to the part like `DrawText` clips | §11 |
 | the VS project | a `type: bundle` target (or any dylib build) + `cp -R` into the plugin root | §12 |
 
@@ -87,10 +87,10 @@ The numbers are the same numbers. The reference derives everything from `WM_USER
 1010 on both. `ID_PLUGINS_CMD` is 22000 on both, and the host hands out the plugin
 rows from it in the reference's order.
 
-**Of the reference's 118 `NPPM_*` ids the port answers 49 and relays the other 69**
+**Of the reference's 118 `NPPM_*` ids the port answers 97 and relays the other 21**
 (§7, and `docs/PLUGIN_API.md` §7.8 for the group-by-group reasons). A relayed
 message still reaches every plugin's `messageProc` and the sender gets `0`, which
-is what a plugin sees today on Windows for a message nobody handles. **Of the 33
+is what a plugin sees today on Windows for a message nobody handles. **Of the 32
 `NPPN_*` codes 31 fire here** (§10).
 
 ---
@@ -319,7 +319,9 @@ The rule: **`NPPM_*` payloads are `wchar_t*`, `SCI_*` payloads are UTF-8 `char*`
 `NPPM_SETSTATUSBAR`, `NPPM_GETPLUGINHOMEPATH`, `NPPM_GETCURRENTLANGUAGENAME` and the
 rest of the host's family take wide buffers; every `SCI_*` message takes bytes, and
 the port's `_sendMessage` passes `uptr_t`/`sptr_t` straight through, so the raw-`SCI_*`
-codecs (`NPPM_ENCODESCI`/`NPPM_DECODESCI`) have nothing to do here (§7).
+codecs (`NPPM_ENCODESCI`/`NPPM_DECODESCI`) have nothing to marshal here: they are served,
+and each answers the encoding its buffer ended at rather than rewriting text the port
+never holds in a code page (§7.8).
 
 ### 5.8 The Win32 calls, mapped
 
@@ -381,21 +383,27 @@ sender sees it. Everything else on the broadcast tail is discarded.
 
 ## 7. The window-shaped families
 
-Six groups of `NPPM_*` exist to touch a plugin's **window**. They are recognised
-here and **relayed** rather than served: the sender gets `0`, exactly what a plugin
-sees today for a message nobody handles, and the id still reaches every plugin's
-`messageProc`. `docs/PLUGIN_API.md` §7.8 has the full table with the reason for
-each group; the short version is that all of them assume an addressable `HWND` or
-`HMENU`:
+Every `NPPM_*` this port does not serve touches a window, and each one assumes an
+addressable `HWND` or `HMENU` a plugin created and the host agreed to name. They are
+recognised here and **relayed**: the sender gets `0`, exactly what a plugin sees today
+for a message nobody handles, and the id still reaches every plugin's `messageProc`.
+`docs/PLUGIN_API.md` §7.8 has the per-message list with the reason beside each; what
+belongs here is what replaces each family, because that is the question a migrating
+author asks. Two of the six families this section used to list are served since
+Phase 86 — the Document List, and the two `SCI_*` codecs — and the dark-mode family is
+served on its read side (`NPPM_ISDARKMODEENABLED`, `NPPM_GETDARKMODECOLORS`) and not on
+its subclass-and-theme side:
 
 | family | what assumed a window | what replaced it here |
 |---|---|---|
-| docking (`NPPM_DMMREGASDCKDLG` + 5) | docking a plugin-owned `HWND` in a host container | the port's dockable panels are `NSView`s owned by `NppDockingManager`; a plugin that wants a panel owns an `NSPanel` |
-| menu / toolbar (`NPPM_GETMENUHANDLE`, `NPPM_ADDTOOLBARICON*`, `NPPM_GETTOOLBARICONSETCHOICE`) | an addressable `HMENU` and an owner-drawn toolbar button | the host builds both itself; a plugin's rows come from `getFuncsArray` and its accelerator from `_pShKey` |
-| DocList (`NPPM_SHOWDOCLIST` + 3) | the Document List panel | not ported yet; it is a panel of its own |
-| dark mode (`NPPM_DARKMODESUBCLASSANDTHEME`, `NPPM_GETDARKMODECOLORS`, …) | subclassing the plugin's window procedure and painting it | `NppDarkMode` styles AppKit controls; a plugin's window is AppKit's own and follows the appearance automatically |
+| docking by handle (`NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`) | an `HWND` the plugin created and the host agreed to name | there is no window here for a plugin to have made, so there is no handle to show, hide, redraw or look up; a plugin that wants a window owns an `NSPanel` |
+| docking by request (`NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB`) | a `DockedWidgetData` struct and a name — the two messages that ask the host to host the panel, neither of which passes a handle | **the gap.** The container, the caption, the tab strip and the persistence chapter are ported and measured (`NppDockingManager`, `qa/phase84`, `qa/phase85`); what is missing is the seam from a plugin's struct to a view it draws into. Phase 88 |
+| the menu itself (`NPPM_GETMENUHANDLE`) | an `HMENU` a plugin could walk and extend | the menu is drawn rather than held, so the `case` answers the reference's `-1`; Phase 87 decides whether that stays |
+| toolbar icons (`NPPM_ADDTOOLBARICON_FORDARKMODE`, and the deprecated `NPPM_ADDTOOLBARICON_DEPRECATED`) | two `HICON`s for a button the host owner-draws | a plugin's rows come from `getFuncsArray` and its accelerator from `_pShKey`; the icon-set **number** is answered, so `NPPM_GETTOOLBARICONSETCHOICE` works |
+| dark-mode theming (`NPPM_DARKMODESUBCLASSANDTHEME`) | subclassing the plugin's window procedure and applying UxTheme to it | `NppDarkMode` styles AppKit controls, and a plugin's window is AppKit's own and follows the appearance automatically |
 | modeless dialogs (`NPPM_MODELESSDIALOG`) | a per-dialog accelerator table in the message loop | AppKit owns key handling for a plugin's own window (Tier-4) |
-| raw `SCI_*` codecs (`NPPM_ENCODESCI`, `NPPM_DECODESCI`) | marshalling `SCI_*` arguments through a `HWND` | `_sendMessage` passes `uptr_t`/`sptr_t` directly, so there is nothing to encode |
+| an external lexer (`NPPM_CREATELEXER`, `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`, `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`) | a lexer compiled as a plugin, its `ILexer*` handed to `SCI_SETILEXER` | the port links its lexers into `LexillaLib` and never loads an external one |
+| a Windows version (`NPPM_GETWINDOWSVERSION`) | a version number to branch on | there is no macOS answer, and the port does not invent one: answering `0x0603` would hand a plugin a licence to take a Windows path |
 
 A plugin whose whole feature is one of these cannot be migrated by editing — it
 needs the surface it assumed. Everything else a plugin does — drive the editor,
@@ -495,13 +503,15 @@ A row with `_pShKey == nullptr` still registers: it gets a disabled
 
 `beNotified` is unchanged, including the detail that the reference passes a **copy**
 of the `SCNotification` ("to avoid the plugin change the data", `PluginsManager.cpp:689-719`)
-— so mutating it is safe but pointless. 31 of the 33 codes fire in the port. The two
-that do not:
+— so mutating it is safe but pointless. 31 of the 32 codes fire in the port. The one
+that does not:
 
 | code | why not |
 |---|---|
-| `NPPN_CMDLINEPLUGINMSG` | it needs the `--plugin=` command line, which is Phase 69 |
 | `NPPN_EXTERNALLEXERBUFFER` | external lexers are not loaded as plugins here (Tier-4) |
+
+`NPPN_CMDLINEPLUGINMSG` used to be in that table too: it needed the `--plugin=` command
+line, and Phase 69 landed it.
 
 Two facts about the sequence that a migrated plugin can rely on, because both are
 the reference's:
@@ -643,13 +653,12 @@ Two things to know before you point a QA run at a real install:
 
 Saying this plainly is part of the guide. A Windows plugin that needs any of the
 following cannot be migrated by editing; it needs a feature of its own, and the
-first three are the reason §7's families are relayed rather than served:
+first two are the reason §7's families are relayed rather than served:
 
 * **a window of its own that the host docks, themes or tracks** — the host has no
   `HWND` to hand out, and its docking containers hold `NSView`s;
 * **an `HMENU` to extend, or a toolbar button to own-draw** — both surfaces are the
   host's, built from the command table and the accelerator table;
-* **`--plugin=` command-line activation** (`NPPN_CMDLINEPLUGINMSG`) — Phase 69;
 * **an external-lexer plugin** (`NPPN_EXTERNALLEXERBUFFER`, `NPPM_CREATELEXER`) —
   the port links its lexers into `LexillaLib` and never loads an external lexer;
 * **a Windows version, a drive letter, a UNC path, or the settings-on-cloud path**

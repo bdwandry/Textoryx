@@ -405,3 +405,25 @@ std::string nppGetUdlStyleName(int styleID);
 // Windows produces with no language pack loaded. Used for the untitled-tab
 // label "tab-untitled-string" (UNTITLED_STR "new ").
 std::wstring nppLocalizedStr(const wchar_t* id, const std::wstring& defaultValue);
+
+// NppParameters::addScintillaModEventMask (Parameters.h:1784) — `_sintillaModEventMask
+// |= mask2Add`, the widening half of NPPM_ADDSCNMODIFIEDFLAGS (NppBigSwitch.cpp:
+// 4141-4149): a plugin asks for the SCN_MODIFIED events it cares about, the host
+// ORs them into the one mask every view then carries, and applies the widened mask
+// to both views. The getter above is the read half; nothing else in this tree has
+// ever widened it, because until Phase 86 the only writer was config.xml's
+// "modified status sync" chapter, which sets rather than adds.
+void nppAddScintillaModEventMask(unsigned long mask2Add);
+
+// NppBigSwitch.cpp:1478-1517 — NPPM_ENCODESCI's answer. The reference reads the
+// view's whole text, hands it to Utf8_16_Read, and answers (and stores in the
+// buffer) the encoding that converter's detector found. This is that detector on
+// its own: bytes in, UniMode out, no rewrite of anything. The two answers that
+// matter are the ones a plugin can see and no one guesses: text that is pure
+// 7-bit ASCII is uni7Bit (5), not uniUTF8, and text that is UTF-8 without a BOM
+// is uniUTF8_NoBOM (4) — also 5 for an empty document, because the reference's
+// loop runs zero times and leaves its ASCII flag set. The bytes must be the
+// view's own: a BOM the buffer carries in its mode is not in Scintilla's text on
+// either program, which is why this message really does drop a BOM'd buffer's
+// BOM on Windows, and here.
+UniMode nppDetectTextEncoding(const char *utf8Text, size_t len);

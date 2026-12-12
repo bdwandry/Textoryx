@@ -344,6 +344,8 @@ def gen_api_gap():
 	       "silent `FALSE`/`0` out of the relay tail, so the plugin misbehaves and "
 	       "nothing says why |" % n("to-implement"),
 	       "| deprecated by the reference | %d | not worth serving |" % n("deprecated"),
+	       "| impossible on this platform, by decision | %d | a decision this port made "
+	       "and gives its reason for, below |" % n("port-impossible"),
 	       "| no macOS counterpart | %d | a decision, recorded below |"
 	       % n("no-counterpart"),
 	       "| **total published** | **%d** | |" % total,
@@ -359,15 +361,35 @@ def gen_api_gap():
 	       "",
 	       "### The %d messages still to serve" % n("to-implement"),
 	       "",
-	       "Most of these have a mechanism already in the port — the Document List, the "
-	       "shell visibility state, the language queries — so this is a wiring job with a "
-	       "known list rather than a research project. Each description below is the "
-	       "reference's own comment, quoted from its header.",
+	       "This is the whole gap, and it is small enough to name. Every message here is "
+	       "one the port could answer with machinery it already has and does not: the "
+	       "`case` is absent, so the call falls through to the relay tail and the plugin "
+	       "gets a silent `FALSE`. `docs/PLATFORM_MAPPING.md`'s mechanism ledger carries "
+	       "the row this work belongs to, marked open, and that row names the phase that "
+	       "closes it, so this list and the ledger cannot drift into describing different "
+	       "work. Each description is the reference's own comment, quoted from its header.",
 	       "",
 	       "| message | what the reference's own comment says it is for |",
 	       "|---|---|"]
 	for r in groups.get("to-implement", []):
 		out.append("| `%s` | %s |" % (r["name"], r["doc"][:150]))
+	if groups.get("port-impossible"):
+		# The reasons are this repository's sentences, from `PORT_IMPOSSIBLE` in
+		# audit.py, and they are the point of that table: the reference's comment
+		# explains what the message does on Windows, which is not the question a
+		# reader of this port's handover is asking.
+		out += ["", "### The %d this port decided it cannot serve"
+		        % n("port-impossible"), "",
+		        "None of these is an oversight, and none is a message that merely looks "
+		        "Windows-shaped: each is a decision this port made, and the right-hand "
+		        "column is this repository's own reason, generated from "
+		        "`PORT_IMPOSSIBLE` in `qa/phase83/audit.py`. An entry whose message the "
+		        "dispatcher starts serving fails that audit, so the list cannot quietly "
+		        "outlive the code that made it true.",
+		        "",
+		        "| message | why this port cannot serve it |", "|---|---|"]
+		for r in groups["port-impossible"]:
+			out.append("| `%s` | %s |" % (r["name"], r["reason"]))
 	if groups.get("no-counterpart"):
 		# The sentence names the handle types these messages actually use, derived
 		# from the signatures in the reference's own comments. A first draft here

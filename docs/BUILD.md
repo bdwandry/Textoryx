@@ -184,7 +184,7 @@ building this tree:
 
 - **The suite cannot be run from the packaged Release bundle — though its code is in
   there.** The *road* to it is `#if DEBUG`
-  (`Sources/App/AppDelegate.mm:1693-1726`, and the same guard in `main.mm`), because its
+  (`Sources/App/AppDelegate.mm:1684-1720`, and the same guard in `main.mm`), because its
   ~30 activations each buy a Dock tile. What that does not mean is that a Release binary
   is free of the tests: the check bodies are not guarded, so the shipped executable still
   carries 423 self-test methods among its 14,089 code symbols, and at most 0.8 MB of its

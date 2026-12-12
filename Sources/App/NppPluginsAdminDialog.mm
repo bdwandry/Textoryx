@@ -481,7 +481,7 @@ namespace
 - (void)openRepositoryLink
 {
 	// ShellExecute on the SysLink's URL. Tier-2: NSWorkspace (the same mapping
-	// AppDelegate.mm:18261-18276 documents).
+	// AppDelegate.mm:18286-18301 documents).
 	[[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:kRepositoryURL]];
 }
 

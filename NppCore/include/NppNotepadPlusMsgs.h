@@ -235,3 +235,18 @@ struct CommunicationInfo
 #define NPPN_GLOBALMODIFIED                        (NPPN_FIRST + 30)  // To notify plugins that the current document is just modified by Replace All action.
 #define NPPN_NATIVELANGCHANGED                     (NPPN_FIRST + 31)  // To notify plugins that the current native language is just changed to another one.
 #define NPPN_TOOLBARICONSETCHANGED                 (NPPN_FIRST + 32)  // To notify plugins that toolbar icon set selection has changed
+
+// The payload NPPM_SAVESESSION carries (Notepad_plus_msgs.h:120-124). The
+// reference declares it inline at its message define, which is where
+// CommunicationInfo above sits in this header too; it is down here only because
+// the message ids are the header's first half and this file's line numbers are
+// cited by docs/PLUGIN_MIGRATION.md, so a mid-file insert would move a citation.
+// Field order and types are the reference's, nbFile being a plain int there —
+// and the reference's loop compares it against a size_t, so a plugin that hands
+// it a negative length is overrunning its own array on both programs.
+struct sessionInfo
+{
+	wchar_t *sessionFilePathName;   // Full session file path name to be saved
+	int nbFile;                     // Size of "files" array - number of files to be saved in session
+	wchar_t **files;                // Array of file name (full path) to be saved in session
+};

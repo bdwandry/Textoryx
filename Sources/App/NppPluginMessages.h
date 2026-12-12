@@ -95,4 +95,39 @@ FOUNDATION_EXPORT void NppPluginsNotifyScintilla(const void *_Nullable scNotific
 // port equivalent (the port's windows are not dialog children).
 FOUNDATION_EXPORT void NppPluginsNotifyLinkTriggered(void *_Nullable hwndFrom);
 
+// ---------------------------------------------------------------------------
+// The app-shell half of the plugin show/hide family (Phase 86).
+//
+// NPPM_HIDETOOLBAR / HIDEMENU / HIDESTATUSBAR / HIDETABBAR and the four
+// IS*HIDDEN queries (NppBigSwitch.cpp:3473-3556) address the four bars of the
+// main window. Those bars are the app shell's subviews and their setters are
+// the app delegate's (setToolbarShown:, setMenuBarShown:, setStatusBarShown:,
+// setTabBarHidden:), so the dispatcher's cases reach them through these two
+// functions rather than through a handler block installed at boot: the same
+// shape nppDockRunPanelCommand (NppDockingManager.h) uses for the docking
+// replay, one free function that resolves the delegate. A dispatcher with no
+// delegate yet — the suite's headless host — reports "not hidden" and changes
+// nothing.
+// ---------------------------------------------------------------------------
+typedef NS_ENUM(NSInteger, NppChromeElement) {
+	NppChromeToolbar = 0,	// _rebarTop's REBAR_BAR_TOOLBAR row
+	NppChromeMenu,			// GetMenu(hwnd) == NULL / the in-window strip
+	NppChromeStatusBar,		// NppGUI::_statusBarShow
+	NppChromeTabBar,		// NppGUI::_tabStatus & TAB_HIDE
+};
+
+// The element's current hidden-ness — the reference's own probe for each of the
+// four IS*HIDDEN queries, which is the live widget for the toolbar and the menu
+// (getIDVisible / GetMenu) and the persisted flag for the status bar and the tab
+// bar (_statusBarShow, TAB_HIDE). Not the flag for all four: the reference is
+// not uniform here, and the port follows it element by element.
+FOUNDATION_EXPORT BOOL nppChromeIsHidden(NppChromeElement element);
+
+// Applies the reference's write for `element` and returns its hidden-ness
+// BEFORE the write, which is what the four HIDEMENU/HIDETOOLBAR/HIDESTATUSBAR/
+// HIDETABBAR cases hand back (two of them invert it — see the dispatcher).
+// No-op returning the current state when the requested state already holds,
+// which is the reference's own early bail in three of the four handlers.
+FOUNDATION_EXPORT BOOL nppChromeSetHidden(NppChromeElement element, BOOL hidden);
+
 NS_ASSUME_NONNULL_END

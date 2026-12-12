@@ -15627,15 +15627,20 @@ std::wstring NppGetDateTimeStrFrom(const std::wstring &dateTimeFormat, NSDate *d
 }
 
 // Notepad_plus::fileSaveSession (NppIO.cpp:2921) — the explicit variant. The
-// reference's (nbFile, fileNames) list form is driven only by the plugin
-// messages NPPM_SAVESESSIONFILES/NPPM_SAVECURRENTSESSIONASFILES (Phase 59);
-// the port's variant always captures the live session (documented).
+// reference's (nbFile, fileNames) list form is driven only by NPPM_SAVESESSION
+// (Phase 86), whose case builds the list itself because every file in it is
+// named by the plugin; this variant always captures the live session.
 - (NSString *)fileSaveSessionToPath:(NSString *)sessionFile2save includeFileBrowser:(BOOL)includeFileBrowser
 {
 	if (sessionFile2save && sessionFile2save.length > 0)
 	{
 		Session currentSession;
-		[self getCurrentOpenedFiles:currentSession includeUntitledDoc:YES];
+		// NppIO.cpp:2935 — the default-argument call, includeUntitledDoc FALSE:
+		// what is written is what exists on disk (Notepad_plus.cpp:6616-6618).
+		// Both of the reference's internal captures pass true instead
+		// (NppBigSwitch.cpp:1000, :2965), and this class's two copies of those
+		// captures do too; a session the USER asked to save is not one of them.
+		[self getCurrentOpenedFiles:currentSession includeUntitledDoc:NO];
 
 		currentSession._includeFileBrowser = includeFileBrowser ? true : false;
 
@@ -18971,6 +18976,96 @@ namespace
 	NppPluginsNotify(code, idFrom);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 86 — the two helpers the plugin message block needs
+// ---------------------------------------------------------------------------
+
+// Notepad_plus.cpp's fileRenameUntitledPluginAPI rejects the characters the
+// Rename dialog rejects, and the set is NppIO.cpp:64's
+// `filenameReservedChars`, verbatim: L"<>:\"/\\|\?*\t". It is a contract with
+// the plugin, not a statement about this filesystem — a name the Windows
+// program refuses has to be refused here too, or the same plugin behaves
+// differently on the two.
+static const std::wstring kFilenameReservedChars = L"<>:\"/\\|\?*\t";
+
+// Notepad_plus::fileRenameUntitledPluginAPI (NppIO.cpp:2270-2343), reached only
+// by NPPM_SETUNTITLEDLINE below. "We are just going to rename the tab nothing
+// else" is the reference's own comment, and it is why the function is short: no
+// file is touched, no buffer is re-keyed, the recent-file list is not told.
+//
+// The snapshot-mode tail renames the backup file with the tab, because a
+// snapshot-mode backup is named after the tab and would otherwise be orphaned
+// under the old name. Windows does ReplaceFile() when the destination exists
+// and MoveFileEx(MOVEFILE_REPLACE_EXISTING) otherwise; NSFileManager's pair is
+// remove-then-move, which is the same two outcomes on a case-sensitive volume
+// and the same single move in the ordinary case.
+//
+// Neither program refreshes the tab's own text here — the label follows on the
+// next tab refresh, which is what the reference's silent return means.
+static bool nppRenameUntitledTab(NppViewManager *vm, BufferID id,
+                                 const wchar_t *tabNewName)
+{
+	if (tabNewName == nullptr) return false;
+
+	BufferID bufferID = id;
+	if (id == BUFFER_INVALID)
+		bufferID = [vm.editView getCurrentBufferID];
+
+	const int bufferIndex = MainFileManager.getBufferIndexByID(bufferID);
+	if (bufferIndex == -1) return false;
+
+	Buffer *buf = MainFileManager.getBufferByIndex(static_cast<size_t>(bufferIndex));
+	if (buf == nullptr || !buf->isUntitled()) return false;
+
+	std::wstring tabNewNameStr(tabNewName);
+	trim(tabNewNameStr);	// "No leading and trailing space allowed"
+
+	if (tabNewNameStr.empty()) return false;
+	if (tabNewNameStr.length() > static_cast<size_t>(langNameLenMax - 1)) return false;
+	if (tabNewNameStr.find_first_of(kFilenameReservedChars) != std::wstring::npos)
+		return false;
+
+	// _pDocTab then _pNonDocTab — the current view first, then the other.
+	BufferID sameNamedBufferId =
+		[vm docTabForView:[vm currentView]]->findBufferByName(tabNewNameStr.c_str());
+	if (sameNamedBufferId == BUFFER_INVALID)
+	{
+		sameNamedBufferId =
+			[vm docTabForView:[vm otherFromView:[vm currentView]]]
+				->findBufferByName(tabNewNameStr.c_str());
+	}
+	if (sameNamedBufferId != BUFFER_INVALID) return false;
+
+	NppPluginsNotify(NPPN_FILEBEFORERENAME, reinterpret_cast<uintptr_t>(bufferID));
+
+	const std::wstring oldName = buf->getFullPathName();
+	buf->setFileName(tabNewNameStr.c_str());
+
+	NppPluginsNotify(NPPN_FILERENAMED, reinterpret_cast<uintptr_t>(bufferID));
+
+	buf->setUntitledTabRenamedStatus(true);
+
+	if (nppAppDefaults().isSnapshotMode())
+	{
+		const std::wstring oldBackUpFileName = buf->getBackupFileName();
+		if (oldBackUpFileName.empty()) return true;
+
+		std::wstring newBackUpFileName = oldBackUpFileName;
+		newBackUpFileName.replace(newBackUpFileName.rfind(oldName), oldName.length(),
+		                          tabNewNameStr);
+
+		NSFileManager *fm = [NSFileManager defaultManager];
+		NSString *dst = NppNSStringFromW(newBackUpFileName);
+		if (nppDoesFileExist(newBackUpFileName.c_str()))
+			[fm removeItemAtPath:dst error:nil];	// ReplaceFile's overwrite
+		[fm moveItemAtPath:NppNSStringFromW(oldBackUpFileName) toPath:dst error:nil];
+
+		buf->setBackupFileName(newBackUpFileName);
+	}
+
+	return true;
+}
+
 // Notepad_plus::process's plugin half (NppBigSwitch.cpp:532-4380). The
 // reference's structure is a giant switch whose cases answer with `return`, and
 // a tail every other message falls through to:
@@ -18982,7 +19077,9 @@ namespace
 // one — including anything a plugin invents, and the WM_COMMAND of the
 // NPPM_ALLOCATECMDID range — reaches every plugin's messageProc and answers 0,
 // DefWindowProc's answer. The same shape is reproduced here: every case below
-// returns, and the tail is the relay.
+// returns, and the tail is the relay. One case does both, because the reference
+// does: NPPM_RELOADFILE sets `result` and `break`s instead of returning, so it
+// is relayed to every plugin AND answers the reload's own outcome.
 - (intptr_t)pluginMessage:(unsigned int)message handle:(void *)handle
 				   wParam:(uintptr_t)wParam lParam:(intptr_t)lParam
 {
@@ -19525,6 +19622,772 @@ namespace
 			if (message == NPPM_ALLOCATEMARKER)
 				return pm->allocateMarker(static_cast<int>(wParam), start) ? TRUE : FALSE;
 			return pm->allocateIndicator(static_cast<int>(wParam), start) ? TRUE : FALSE;
+		}
+
+		// ===================================================================
+		// Phase 86 — the rest of the plugin message surface
+		// (NppBigSwitch.cpp's remaining cases; docs/PLUGIN_API.md §7.8)
+		// ===================================================================
+		//
+		// Every case below has its mechanism already in this tree, which is what
+		// §7.8's four rows marked "portable" claimed in Phase 62 and what the
+		// audit now counts rather than believes: 49 messages served before this
+		// block, 96 after. What is deliberately NOT here is not an oversight
+		// either — docs/PLUGIN_API.md §7.8 and `qa/phase83/audit.py messages`
+		// name the rest message by message, with the reason each one waits.
+		//
+		// qa/phase86 is the proof, and it is not a dispatch test: a real plugin
+		// bundle, loaded by the real loader, asks every one of these of a real
+		// host and writes the answers to a file the harness compares row by row.
+		// A case that returns the reference's failure value for the wrong reason
+		// reads the same in a log and differently in that file.
+
+		// ---- the four bars (NppBigSwitch.cpp:3473-3556) ----------------------
+		//
+		// The reference is not uniform about what these four answer, and the
+		// port follows it element by element rather than tidying it:
+		//
+		//   HIDETABBAR   → the hidden-ness as it was   (its `oldVal` is TAB_HIDE)
+		//   HIDEMENU     → the hidden-ness as it was   (`isHidden`, GetMenu == NULL)
+		//   HIDETOOLBAR  → the VISIBLE state as it was (`currentStatus`, getIDVisible)
+		//   HIDESTATUSBAR→ the VISIBLE state as it was (`oldVal`, _statusBarShow)
+		//
+		// A plugin that compares the two answers of a pair — hide, then ask —
+		// therefore sees a different sign for two of the four, on both programs.
+		// "Fixing" that here would make the port disagree with the Windows
+		// program about the same call, which is the one thing a port of a
+		// published ABI may not do.
+		case NPPM_HIDETABBAR:
+		{
+			const BOOL hide = (lParam != 0);
+			const BOOL oldVal = nppChromeIsHidden(NppChromeTabBar);
+			if (hide != oldVal)
+				nppChromeSetHidden(NppChromeTabBar, hide);
+			return oldVal;
+		}
+
+		case NPPM_ISTABBARHIDDEN:
+			// (nppGUI._tabStatus & TAB_HIDE) != 0 — the flag, not the view.
+			return nppChromeIsHidden(NppChromeTabBar);
+
+		case NPPM_HIDETOOLBAR:
+		{
+			const BOOL show = (lParam != TRUE);
+			const BOOL currentStatus = !nppChromeIsHidden(NppChromeToolbar);
+			if (show != currentStatus)
+				nppChromeSetHidden(NppChromeToolbar, show ? NO : YES);
+			return currentStatus;	// the visible state — see the note above
+		}
+
+		case NPPM_ISTOOLBARHIDDEN:
+			// !getIDVisible(REBAR_BAR_TOOLBAR) — the live band.
+			return nppChromeIsHidden(NppChromeToolbar);
+
+		case NPPM_HIDEMENU:
+		{
+			const BOOL hide = (lParam == TRUE);
+			const BOOL isHidden = nppChromeIsHidden(NppChromeMenu);
+			if (hide != isHidden)
+				nppChromeSetHidden(NppChromeMenu, hide);
+			return isHidden;
+		}
+
+		case NPPM_ISMENUHIDDEN:
+			// ::GetMenu(hwnd) == NULL — the live menu, not _menuBarShow.
+			return nppChromeIsHidden(NppChromeMenu);
+
+		case NPPM_HIDESTATUSBAR:
+		{
+			const BOOL show = (lParam != TRUE);
+			const BOOL oldVal = !nppChromeIsHidden(NppChromeStatusBar);
+			if (show != oldVal)
+				nppChromeSetHidden(NppChromeStatusBar, show ? NO : YES);
+			return oldVal;	// the visible state — see the note above
+		}
+
+		case NPPM_ISSTATUSBARHIDDEN:
+			// !nppGUI._statusBarShow — the flag.
+			return nppChromeIsHidden(NppChromeStatusBar);
+
+		case NPPM_GETTOOLBARICONSETCHOICE:
+			// _toolBar.getState() (:3296-3299) — which of the five icon sets the
+			// toolbar is drawing (TB_SMALL, TB_LARGE, TB_SMALL2, TB_LARGE2,
+			// TB_STANDARD), the number a plugin picks its own toolbar bitmap
+			// from. Note it does NOT say whether the toolbar is visible: hiding
+			// the band goes through the rebar's getIDVisible/setIDVisible and
+			// never calls setState, so a hidden toolbar still answers with its
+			// icon set on both programs. The port's same state is the ToolBar
+			// chapter's value, which the Preferences dialog's apply writes and
+			// applyToolbarIconSet: draws from (AppDelegate.mm).
+			return static_cast<LRESULT>(nppAppDefaults()._tbIconInfo._tbIconSet);
+
+		// ---- the Document List (NppBigSwitch.cpp:3880-3912) ------------------
+		//
+		// §7.8 excused these four with "the Document List panel is not ported
+		// yet". It has been since Phase 46; the row was stale, and the panel is
+		// the dispatcher's own `_docList`, so all four are ordinary here.
+		case NPPM_SHOWDOCLIST:
+		{
+			if (lParam != 0)
+			{
+				if (_docList == nil || ![_docList isVisible])
+					[self launchDocumentList];
+			}
+			else if (_docList != nil)
+			{
+				// _pDocumentListPanel->display(false) — the reference leaves the
+				// panel created and hides it; the port's own View-menu handler
+				// does the same two steps (display:NO + isClosed, above), and the
+				// menu tick follows the panel, as it does there.
+				[_docList display:NO];
+				_docList.isClosed = YES;
+				_docListMenuChecked = NO;
+			}
+			return TRUE;
+		}
+
+		case NPPM_ISDOCLISTSHOWN:
+			if (_docList == nil)
+				return FALSE;
+			return [_docList isVisible] ? TRUE : FALSE;
+
+		case NPPM_DOCLISTDISABLEPATHCOLUMN:
+		case NPPM_DOCLISTDISABLEEXTCOLUMN:
+		{
+			// One handler for both, the columns chosen by `message` — and note
+			// the write is `isOff == TRUE`, so ANY non-zero, non-one value means
+			// "not off". That is the reference's, kept: lParam 2 enables.
+			NppGUI &gui = NppParameters::getInstance().getNppGUI();
+			const BOOL isOff = (static_cast<intptr_t>(lParam) == 1);
+			if (message == NPPM_DOCLISTDISABLEEXTCOLUMN)
+				gui._fileSwitcherWithoutExtColumn = (isOff != NO);
+			else
+				gui._fileSwitcherWithoutPathColumn = (isOff != NO);
+
+			// "if (_pDocumentListPanel) _pDocumentListPanel->reload();" — a
+			// panel that was never opened needs nothing, which is the
+			// reference's `else // nothing to do`.
+			if (_docList != nil)
+				[_docList reload];
+			return TRUE;
+		}
+
+		// ---- dark mode (NppBigSwitch.cpp:3771-3800) --------------------------
+		case NPPM_ISDARKMODEENABLED:
+			// NppDarkMode::isEnabled() — the engine's flag, which Phase 55 made
+			// the port's truth (the reference's is what its own subclassing
+			// engine resolved; this is the same resolved state).
+			return NppDarkMode::isEnabled() ? TRUE : FALSE;
+
+		case NPPM_GETDARKMODECOLORS:
+		{
+			// The size check is the ABI version check: a plugin passes the
+			// sizeof it compiled against, and a mismatch answers FALSE rather
+			// than writing a struct it half understands. NppDarkMode::Colors in
+			// NppCore is the reference's twelve fields in order, so the number
+			// matches a Windows plugin's too.
+			if (static_cast<size_t>(wParam) != sizeof(NppDarkMode::Colors))
+				return static_cast<LRESULT>(false);
+
+			NppDarkMode::Colors *colors = reinterpret_cast<NppDarkMode::Colors *>(lParam);
+
+			// A null struct answers FALSE, and this comment exists because the
+			// fall-through reading is tempting: `if (currentColors != NULL)` has
+			// no else, and the two cases under it are the editor's default colour
+			// queries, so a reader who stops at that `if`'s closing brace
+			// concludes the caller picks up a colour. It does not — the case ends
+			// in `return static_cast<LRESULT>(false);`, after that brace
+			// (`NppBigSwitch.cpp:3776-3801`), and that is what a plugin gets. The
+			// first draft of this case took the fall-through reading and answered
+			// the background colour; `qa/phase86` caught it only once its probe
+			// row was read against the reference instead of off the port.
+			if (colors == nullptr)
+				return static_cast<LRESULT>(false);
+
+			colors->background       = NppDarkMode::getBackgroundColor();
+			colors->softerBackground = NppDarkMode::getCtrlBackgroundColor();
+			colors->hotBackground    = NppDarkMode::getHotBackgroundColor();
+			colors->pureBackground   = NppDarkMode::getDlgBackgroundColor();
+			colors->errorBackground  = NppDarkMode::getErrorBackgroundColor();
+			colors->text             = NppDarkMode::getTextColor();
+			colors->darkerText       = NppDarkMode::getDarkerTextColor();
+			colors->disabledText     = NppDarkMode::getDisabledTextColor();
+			colors->linkText         = NppDarkMode::getLinkTextColor();
+			colors->edge             = NppDarkMode::getEdgeColor();
+			colors->hotEdge          = NppDarkMode::getHotEdgeColor();
+			colors->disabledEdge     = NppDarkMode::getDisabledEdgeColor();
+			return static_cast<LRESULT>(true);
+		}
+
+		// ---- the editor's own state (NppBigSwitch.cpp:3766, 3386-3405,
+		//      2005-2031, 3828-3834, 3433-3461, 4141-4149) ---------------------
+		case NPPM_ISAUTOINDENTON:
+			// The reference returns NppGUI::_maintainIndent, which is an
+			// AutoIndentMode enum, not a bool (Parameters.h:767): 0 none,
+			// 1 advanced, 2 basic. A plugin testing `!= 0` reads "on".
+			return static_cast<LRESULT>(NppParameters::getInstance().getNppGUI()._maintainIndent);
+
+		case NPPM_GETLINENUMBERWIDTHMODE:
+			return nppSharedSvp()._lineNumberMarginDynamicWidth
+				? static_cast<LRESULT>(LINENUMWIDTH_DYNAMIC)
+				: static_cast<LRESULT>(LINENUMWIDTH_CONSTANT);
+
+		case NPPM_SETLINENUMBERWIDTHMODE:
+		{
+			if (lParam != LINENUMWIDTH_DYNAMIC && lParam != LINENUMWIDTH_CONSTANT)
+				return FALSE;
+
+			nppSharedSvp()._lineNumberMarginDynamicWidth = (lParam == LINENUMWIDTH_DYNAMIC);
+			// The reference's re-apply is `SendMessage(hwnd,
+			// NPPM_INTERNAL_LINENUMBER, 0, 0)` (:3394), and that handler
+			// (NppBigSwitch.cpp:4174-4190) TOGGLES the margin: hasMarginShown →
+			// hide, else show. It is the only sender that message has in the
+			// whole reference, so the plugin-visible behaviour really is "set the
+			// mode and flip the margin". Kept verbatim, bug included: a plugin
+			// that calls this twice hides the user's line-number margin on both
+			// programs, and a port that "fixed" it would disagree with the
+			// Windows program on screen. qa/phase86 pins the flip.
+			[self toggleMarginShown:NppMarginLineNumber];
+			return TRUE;
+		}
+
+		case NPPM_SETSMOOTHFONT:
+		{
+			// The message does NOT write a preference — it drives the two views
+			// and returns TRUE (Preferences ▸ "Smooth and anti-aliased font
+			// state" is a different write, and applySmoothFont above is its
+			// re-apply). So the plugin's choice is not persisted here either,
+			// which is the reference's behaviour, not an omission.
+			const uptr_t param = (lParam == 0) ? SC_EFF_QUALITY_DEFAULT
+			                                   : SC_EFF_QUALITY_LCD_OPTIMIZED;
+			[_viewManager.mainEditor execute:SCI_SETFONTQUALITY withW:param];
+			[_viewManager.subEditor execute:SCI_SETFONTQUALITY withW:param];
+			return TRUE;
+		}
+
+		case NPPM_SETEDITORBORDEREDGE:
+			// `withBorderEdge = (lParam == 1)` — exactly 1, like the DocList
+			// pair above: any other value means "no edge".
+			[self setEditorBorderEdge:(lParam == 1) ? YES : NO];
+			return TRUE;
+
+		case NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR:
+		case NPPM_GETEDITORDEFAULTBACKGROUNDCOLOR:
+			// The theme engine's current defaults (the Style Configurator's
+			// "Default Style" fg/bg, resolved per theme by Phase 37/55) — the
+			// same two members the reference reads at :3828-3834.
+			return static_cast<LRESULT>(message == NPPM_GETEDITORDEFAULTFOREGROUNDCOLOR
+				? NppParameters::getInstance().getCurrentDefaultFgColor()
+				: NppParameters::getInstance().getCurrentDefaultBgColor());
+
+		case NPPM_GETTABCOLORID:
+		{
+			// :3433-3461 — the view is chosen by wParam with the ACTIVE view as
+			// the fallback, tabIndex -1 means "the current tab", and anything
+			// out of range answers -1 ("no color (or unknown)"). The colour
+			// itself is Buffer::getDocColorId, which the tab bar and the
+			// Document List already paint from.
+			const int view = static_cast<int>(wParam);
+			int tabIndex = static_cast<int>(lParam);
+
+			NppDocTabModel *dt = [vm docTabForView:[vm currentView]];
+			if (view == MAIN_VIEW)
+				dt = [vm docTabForView:MAIN_VIEW];
+			else if (view == SUB_VIEW)
+				dt = [vm docTabForView:SUB_VIEW];
+
+			if (tabIndex == -1)
+				tabIndex = dt->getCurrentTabIndex();
+
+			if (tabIndex >= 0 && tabIndex < static_cast<int>(dt->nbItem()))
+			{
+				Buffer *b = MainFileManager.getBufferByID(dt->getBufferByIndex(tabIndex));
+				if (b != nullptr)
+					return static_cast<LRESULT>(b->getDocColorId());
+			}
+			return -1;
+		}
+
+		case NPPM_GETFILENAMEATCURSOR:
+		{
+			// :1150-1208, whose whole text half the port already owns as
+			// -filenameAtCursor (Phase 31, from the same reference function).
+			// What the reference adds around it is the buffer protocol: too
+			// small is FALSE and writes nothing, big enough is lstrcpyn(str,
+			// wParam) — at most wParam-1 characters plus the terminator.
+			const NSString *name = [self filenameAtCursor];
+			const std::wstring w = name != nil ? string2wstring(name.UTF8String) : std::wstring();
+			if (w.length() >= static_cast<size_t>(wParam))
+				return FALSE;
+
+			wchar_t *dst = reinterpret_cast<wchar_t *>(lParam);
+			if (dst != nullptr)
+			{
+				const size_t n = std::min(w.length(), static_cast<size_t>(wParam) - 1);
+				wcsncpy(dst, w.c_str(), n);
+				dst[n] = L'\0';
+			}
+			return TRUE;
+		}
+
+		case NPPM_ADDSCNMODIFIEDFLAGS:
+		{
+			// :4141-4149 — add to the ONE mask, then re-read the whole thing and
+			// hand it to both views, so two plugins asking for different flags
+			// both get theirs and neither can shrink the other's.
+			nppAddScintillaModEventMask(static_cast<unsigned long>(lParam));
+			const uptr_t mask = static_cast<uptr_t>(nppScintillaModEventMask());
+			[_viewManager.mainEditor execute:SCI_SETMODEVENTMASK withW:mask];
+			[_viewManager.subEditor execute:SCI_SETMODEVENTMASK withW:mask];
+			return TRUE;
+		}
+
+		// ---- the two encoders (NppBigSwitch.cpp:1443-1512) -------------------
+		//
+		// §7.8 called these "the raw-SCI_* encoders … Scintilla needs no codec
+		// here". They are not codecs: ENCODESCI rewrites the document as UTF-8
+		// and DECODESCI rewrites it as the buffer's code page, and each answers
+		// the encoding it ended at. That is a Tier delta rather than a no-op,
+		// though, because the port's Scintilla is UTF-8 internally on every
+		// buffer (docs/PLATFORM_MAPPING.md, "SCI_SETCODEPAGE"): the rewrite the
+		// reference performs is the state this port is permanently in. So the
+		// port keeps the two answers and the buffer's state change — ENCODESCI
+		// sets the mode and dirties the document, DECODESCI changes nothing —
+		// and skips the text rewrite and the SCI_EMPTYUNDOBUFFER that goes with
+		// it. Dropping a user's undo history to rewrite identical bytes is the
+		// reference's flaw, not its behaviour.
+		case NPPM_DECODESCI:
+		{
+			NppEditorView *view = (wParam == MAIN_VIEW) ? _viewManager.mainEditor
+			                      : (wParam == SUB_VIEW) ? _viewManager.subEditor : nullptr;
+			if (view == nullptr)
+				return -1;
+
+			Buffer *buf = [view getCurrentBuffer];
+			if (buf == nullptr)
+				return -1;
+			return static_cast<LRESULT>(buf->getUnicodeMode());
+		}
+
+		case NPPM_ENCODESCI:
+		{
+			NppEditorView *view = (wParam == MAIN_VIEW) ? _viewManager.mainEditor
+			                      : (wParam == SUB_VIEW) ? _viewManager.subEditor : nullptr;
+			if (view == nullptr)
+				return -1;
+
+			Buffer *buf = [view getCurrentBuffer];
+			if (buf == nullptr)
+				return -1;
+
+			// The reference's answer is whatever its detector found, and the
+			// detector is not trivial: a document of plain ASCII answers uni7Bit
+			// (5), a document with any non-ASCII character answers
+			// uniUTF8_NoBOM (4), a document holding an embedded NUL answers
+			// uni8Bit (0) — "For detection, we'll say that NUL means not UTF8"
+			// (Utf8_16.cpp:55). Answering uniUTF8 here would be the plausible
+			// wrong number, so the port runs the reference's own converter over
+			// the view's bytes (nppDetectTextEncoding, NppAppDefaults.h).
+			//
+			// What the port skips is the rewrite around it: the reference reads
+			// the text, decodes it and writes it back with SCI_EMPTYUNDOBUFFER
+			// (1497-1507). The port's Scintilla holds UTF-8 for every buffer
+			// (docs/PLATFORM_MAPPING.md, SCI_SETCODEPAGE), so that rewrite would
+			// write identical bytes and take the user's undo history down with
+			// it. The answer, the buffer's new mode and the dirty flag — the
+			// three things a plugin can observe — are all kept. A plugin that
+			// calls this and then saves writes the file, as it does there.
+			const intptr_t len = [view execute:SCI_GETTEXTLENGTH];
+			std::vector<char> text(static_cast<size_t>(len) + 1, '\0');
+			[view execute:SCI_GETTEXT withW:(uptr_t)(len + 1)
+			          withL:(sptr_t)reinterpret_cast<intptr_t>(text.data())];
+
+			const UniMode um = nppDetectTextEncoding(text.data(), static_cast<size_t>(len));
+			buf->setUnicodeMode(um);
+			buf->setDirty(true);
+			return static_cast<LRESULT>(um);
+		}
+
+		// ---- the macro engine (NppBigSwitch.cpp:1640-1647) -------------------
+		case NPPM_GETCURRENTMACROSTATUS:
+			// The four-way test in the same order: recording, playing back,
+			// then an empty _macro to split Idle from RecordingStopped. -macroStatus
+			// is Phase 43's port of exactly that, and the enum value is the wire
+			// format (NppMacro.h:55 = the reference's MacroStatus).
+			return [self macroStatus];
+
+		// ---- paths and the running program (NppBigSwitch.cpp:1649-1663,
+		//      765-769, 4123-4138, 1855-1860, 3866-3874, 3355-3384) ------------
+		case NPPM_GETCURRENTCMDLINE:
+		{
+			// The verbatim command line, which Phase 69 stores for exactly this
+			// purpose (NppParameters._cmdLineString) and the handoff forwards.
+			// The answer is the length; a buffer too small answers 0 and writes
+			// nothing (the reference's `return 0`, not the length).
+			const std::wstring &cmd = NppParameters::getInstance().getCmdLineString();
+			if (lParam != 0)
+			{
+				if (cmd.length() >= static_cast<size_t>(wParam))
+					return 0;
+				wcscpy(reinterpret_cast<wchar_t *>(lParam), cmd.c_str());
+			}
+			return static_cast<LRESULT>(cmd.length());
+		}
+
+		case NPPM_GETCURRENTNATIVELANGENCODING:
+			// 65001 — the reference's own constant for every language pack
+			// (localization.h:115), because every localization xml is UTF-8.
+			// Not a Tier delta: the number is the same on both programs.
+			return NativeLangSpeaker::getLangEncoding();
+
+		case NPPM_GETNATIVELANGFILENAME:
+		{
+			// The one string answer in the surface that is BYTES, not wide
+			// characters — the reference's `char*`/`strcpy` signature, kept, so
+			// a plugin's buffer sizing agrees with the Windows program's.
+			if (_nativeLangSpeaker == nullptr)
+				return 0;
+			const std::string fn = _nativeLangSpeaker->getFileName();
+			if (lParam != 0)
+			{
+				if (fn.length() >= static_cast<size_t>(wParam))
+					return 0;
+				strcpy(reinterpret_cast<char *>(lParam), fn.c_str());
+			}
+			return static_cast<LRESULT>(fn.length());
+		}
+
+		case NPPM_GETNBUSERLANG:
+		{
+			// The count, and the FIRST menu id of the user-defined block in
+			// lParam when the plugin asks for it — a plugin builds its own
+			// "run this UDL" commands from that base.
+			if (lParam)
+				*reinterpret_cast<int *>(lParam) = IDM_LANG_USER;
+			return NppParameters::getInstance().getNbUserLang();
+		}
+
+		case NPPM_GETAPPDATAPLUGINSALLOWED:
+		{
+			// The reference answers TRUE when it is not in doLocal mode, i.e.
+			// when plugins may be loaded from %LOCALAPPDATA%\Notepad++\plugins.
+			// The port has no install-side plugin folder at all — a code-sealed
+			// bundle cannot hold one — so its ONE plugin root IS the user-side
+			// folder, which is the "allowed" branch permanently (see
+			// bootstrapPlugins and docs/PLUGIN_API.md §7.1). TRUE is the right
+			// answer, not a permissive default.
+			return TRUE;
+		}
+
+		case NPPM_GETNPPSETTINGSDIRPATH:
+		{
+			// getUserPath() — the folder config.xml lives in, which is what
+			// -settingsDir chose when it was given and ~/Library/Application
+			// Support/Notepad++ otherwise. Same two-call shape as the command
+			// line above: length, or 0 when the buffer cannot hold it.
+			const std::wstring path = nppAppDefaults()._userPath;
+			if (lParam != 0)
+			{
+				if (path.length() >= static_cast<size_t>(wParam))
+					return 0;
+				wcscpy(reinterpret_cast<wchar_t *>(lParam), path.c_str());
+			}
+			return static_cast<LRESULT>(path.length());
+		}
+
+		case NPPM_GETSETTINGSONCLOUDPATH:
+		{
+			// NppGUI::_cloudPath (Preferences ▸ Cloud, Phase 58) — empty when no
+			// cloud folder is set, which is the reference's answer too, and the
+			// reason "0" here means "no cloud path" rather than "buffer too
+			// small": the length is returned either way when lParam is 0.
+			const std::wstring path = NppParameters::getInstance().getNppGUI()._cloudPath;
+			if (lParam != 0)
+			{
+				if (path.length() >= static_cast<size_t>(wParam))
+					return 0;
+				wcscpy(reinterpret_cast<wchar_t *>(lParam), path.c_str());
+			}
+			return static_cast<LRESULT>(path.length());
+		}
+
+		// ---- the two dialogs (NppBigSwitch.cpp:532-545, 1520-1540) -----------
+		case NPPM_LAUNCHFINDINFILESDLG:
+		{
+			// The one message the reference itself says cannot be a WM_COMMAND
+			// ("due to the number of parameters (2)"), and the same three steps
+			// IDM_SEARCH_FINDINFILES runs above, then the two fields.
+			// setFindInFilesDirFilter skips a null argument, which is the
+			// reference's setFindReplaceFolderFilter rule.
+			[_findDialog doDialog:FINDINFILES_DLG toShow:YES];
+			[_findDialog setSearchTextWithSettings];
+			[_findDialog setFindInFilesDirFilter:reinterpret_cast<const wchar_t *>(wParam)
+			                             filters:reinterpret_cast<const wchar_t *>(lParam)];
+			return TRUE;
+		}
+
+		case NPPM_TRIGGERTABBARCONTEXTMENU:
+		{
+			// NPPM_ACTIVATEDOC's body, then the tab popup: the reference
+			// synthesizes an NM_RCLICK from the view's tab control and its own
+			// WM_NOTIFY handler opens tabContextMenu.xml's menu
+			// (focusWndProc → ContextMenu::create). The port's equivalent of
+			// that whole path is the delegate's one line for a real right-click
+			// — switch to the bar's view, track the dispatcher's tab menu.
+			//
+			// Tracking blocks, exactly as the Windows menu loop does while the
+			// mouse is held on the popup: a plugin that calls this gets a modal
+			// menu and no answer until it is dismissed, on both programs.
+			const int whichView = (wParam != MAIN_VIEW && wParam != SUB_VIEW)
+				? [vm currentView] : static_cast<int>(wParam);
+			[vm switchEditViewTo:whichView];
+			[vm activateDoc:static_cast<size_t>(lParam)];
+
+			[NppMenuPopupController trackContextMenu:[self tabContextMenu]
+			                            inWindow:_window];
+			return TRUE;
+		}
+
+		// ---- document position (NppBigSwitch.cpp:2519-2554) ------------------
+		case NPPM_GETPOSFROMBUFFERID:
+		{
+			// The packed answer: the view in the top two bits (MAIN_VIEW 0 or
+			// SUB_VIEW 1, each `<< 30`) and the tab index in the rest, so
+			// `view = ret >> 30` and `index = ret & 0x3FFFFFFF`. The search
+			// order follows lParam's priority view, and a buffer open in both
+			// views answers the priority one.
+			const BufferID id = reinterpret_cast<BufferID>(wParam);
+			const int first = (lParam == SUB_VIEW) ? SUB_VIEW : MAIN_VIEW;
+			const int second = (first == SUB_VIEW) ? MAIN_VIEW : SUB_VIEW;
+
+			for (const int which : { first, second })
+			{
+				const int i = [vm docTabForView:which]->getIndexByBuffer(id);
+				if (i != -1)
+				{
+					long view = which;
+					view <<= 30;
+					return view | i;
+				}
+			}
+			return -1;
+		}
+
+		// ---- save and reload (NppBigSwitch.cpp:701-765, 3463-3467) -----------
+		case NPPM_RELOADBUFFERID:
+		{
+			if (!wParam)
+				return FALSE;
+
+			BufferID id = reinterpret_cast<BufferID>(wParam);
+			if (MainFileManager.getBufferIndexByID(id) == -1)
+				return FALSE;
+
+			return [self doReload:id alert:(lParam != 0)] ? TRUE : FALSE;
+		}
+
+		case NPPM_RELOADFILE:
+		{
+			if (!lParam)
+				return FALSE;
+
+			// GetLongPathName for a path containing '~' (:721-724) is a Windows
+			// 8.3-name repair with no macOS counterpart — POSIX paths are
+			// already the long names, and '~' is an ordinary character here.
+			const wchar_t *path = reinterpret_cast<const wchar_t *>(lParam);
+			LRESULT result = FALSE;
+			const BufferID id = MainFileManager.getBufferFromName(path);
+			if (id != BUFFER_INVALID)
+				result = [self doReload:id alert:(wParam != 0)] ? TRUE : FALSE;
+
+			// The reference does not `return` here — it sets `result` and
+			// `break`s, which drops to the end of process() where the message is
+			// relayed to every plugin's messageProc before the answer is
+			// returned. So this is the ONE published message that both answers
+			// and relays: a plugin watching document activity sees a reload
+			// another plugin asked for, and still gets the real result. The
+			// port's tail always answers FALSE, so the relay is done here and
+			// the answer returned directly.
+			if (pm != nullptr)
+				pm->relayNppMessages(message, wParam, lParam);
+			return result;
+		}
+
+		case NPPM_SAVEFILE:
+		{
+			// Notepad_plus::fileSaveSpecific (NppIO.cpp:1886-1905) — the current
+			// view's tab first, then the other, then FALSE. The name is matched
+			// case-insensitively on the full path (DocTabView::findBufferByName).
+			const wchar_t *path = reinterpret_cast<const wchar_t *>(lParam);
+			if (path == nullptr)
+				return FALSE;
+
+			BufferID idToSave = [vm docTabForView:MAIN_VIEW]->findBufferByName(path);
+			if (idToSave == BUFFER_INVALID)
+				idToSave = [vm docTabForView:SUB_VIEW]->findBufferByName(path);
+
+			if (idToSave == BUFFER_INVALID)
+				return FALSE;
+
+			[self fileSave:idToSave];
+			[self checkDocStatus];
+			return TRUE;
+		}
+
+		case NPPM_SAVECURRENTFILEAS:
+		{
+			// :746-756 — the CURRENT buffer, saved to the given name, as a copy
+			// when wParam is TRUE. No dialog: doSave writes the name it is
+			// given. A null filename is FALSE before anything else happens.
+			const wchar_t *filename = reinterpret_cast<const wchar_t *>(lParam);
+			if (filename == nullptr)
+				return FALSE;
+
+			const BufferID currentBufferID = [ev getCurrentBufferID];
+			return [self doSave:currentBufferID filename:filename
+			             isCopy:(wParam == TRUE)] ? TRUE : FALSE;
+		}
+
+		case NPPM_SETUNTITLEDNAME:
+			// Notepad_plus::fileRenameUntitledPluginAPI (NppIO.cpp:2270-2343),
+			// ported beside these cases as nppRenameUntitledTab: the tab's name
+			// only, the two notifications included, and the snapshot-mode backup
+			// file renamed with it.
+			return nppRenameUntitledTab(vm, reinterpret_cast<BufferID>(wParam),
+			                            reinterpret_cast<const wchar_t *>(lParam))
+				? TRUE : FALSE;
+
+		// ---- sessions (NppBigSwitch.cpp:1395-1441, 1909-1928) ----------------
+		case NPPM_GETNBSESSIONFILES:
+		{
+			// :1395-1413 — wParam is an OUT BOOL the reference clears first and
+			// sets only when the file parses; lParam names the file. An empty or
+			// null path answers 0 with the flag left false, and a file that does
+			// not parse does the same: the flag is how a plugin tells "no files"
+			// from "not a session file".
+			size_t nbSessionFiles = 0;
+			const wchar_t *sessionFileName = reinterpret_cast<const wchar_t *>(lParam);
+			BOOL *pbIsValidXML = reinterpret_cast<BOOL *>(wParam);
+			if (pbIsValidXML)
+				*pbIsValidXML = false;
+
+			if (sessionFileName != nullptr && sessionFileName[0] != L'\0')
+			{
+				Session session2Load;
+				if (NppParameters::getInstance().loadSession(session2Load, sessionFileName, true))
+				{
+					if (pbIsValidXML)
+						*pbIsValidXML = true;
+					nbSessionFiles = session2Load.nbMainFiles() + session2Load.nbSubFiles();
+				}
+			}
+			return static_cast<LRESULT>(nbSessionFiles);
+		}
+
+		case NPPM_GETSESSIONFILES:
+		{
+			// :1415-1441 — the plugin passes an array of its OWN buffers
+			// (wParam) and the file name (lParam); the main view's files come
+			// first, then the sub view's, and the reference writes into each row
+			// without checking that the row exists. That is the plugin's job —
+			// it is expected to have called NPPM_GETNBSESSIONFILES first — and
+			// the port does not add a bound the reference does not have.
+			const wchar_t *sessionFileName = reinterpret_cast<const wchar_t *>(lParam);
+			wchar_t **sessionFileArray = reinterpret_cast<wchar_t **>(wParam);
+
+			if (sessionFileName == nullptr || sessionFileName[0] == L'\0')
+				return FALSE;
+
+			Session session2Load;
+			if (!NppParameters::getInstance().loadSession(session2Load, sessionFileName, true))
+				return FALSE;
+
+			size_t i = 0;
+			for (; i < session2Load.nbMainFiles(); )
+			{
+				const wchar_t *pFn = session2Load._mainViewFiles[i]._fileName.c_str();
+				wcscpy(sessionFileArray[i++], pFn);
+			}
+			for (size_t j = 0, len = session2Load.nbSubFiles(); j < len; ++j)
+			{
+				const wchar_t *pFn = session2Load._subViewFiles[j]._fileName.c_str();
+				wcscpy(sessionFileArray[i++], pFn);
+			}
+			return TRUE;
+		}
+
+		case NPPM_LOADSESSION:
+			// :1909-1913 — fileLoadSession, and TRUE whatever it did: the
+			// reference answers TRUE even for a file that will not parse (the
+			// user gets the error box, the plugin gets TRUE). Kept.
+		{
+			const wchar_t *path = reinterpret_cast<const wchar_t *>(lParam);
+			[self fileLoadSession:path != nullptr
+				? NppNSStringFromW(std::wstring(path)) : nil];
+			return TRUE;
+		}
+
+		case NPPM_SAVECURRENTSESSION:
+			// :1915-1918 — fileSaveSession(0, NULL, path): the LIVE session,
+			// written to the path, and the answer is the path itself as a
+			// wchar_t* (the reference's `(LRESULT)fileSaveSession(...)` — a
+			// pointer, not a bool, which is why the plugin-facing signature says
+			// wchar_t*). NULL when the path was empty.
+		{
+			const wchar_t *path = reinterpret_cast<const wchar_t *>(lParam);
+			if (path == nullptr || path[0] == L'\0')
+				return 0;
+
+			// The reference's case is one call: fileSaveSession(0, NULL, path)
+			// (:1918), i.e. the explicit variant with no list and the default
+			// includeFileBrowser — so the port drives its own home for that
+			// function rather than repeating its body here. The default matters
+			// twice over: no Folder-as-Workspace chapter is written, and the
+			// session capture is the default-argument getCurrentOpenedFiles
+			// (NppIO.cpp:2935), includeUntitledDoc FALSE — so a tab that has
+			// never been saved is NOT written, and neither is a file some other
+			// program deleted from under us. The rule there is "does the path
+			// exist" (Notepad_plus.cpp:6616-6618), not "is it untitled". The two
+			// internal captures in this class pass YES because the reference's
+			// two internal captures do (NppBigSwitch.cpp:1000, :2965).
+			NSString *written = [self fileSaveSessionToPath:NppNSStringFromW(std::wstring(path))
+			                             includeFileBrowser:NO];
+
+			// The answer is the wchar_t* the caller passed, not a copy and not a
+			// bool: the reference's `(LRESULT)fileSaveSession(...)` hands back
+			// the path pointer, which is why the documented plugin-facing
+			// signature says wchar_t*. NULL when the write did not happen.
+			return written != nil ? reinterpret_cast<LRESULT>(path) : 0;
+		}
+
+		case NPPM_SAVESESSION:
+		{
+			// :1920-1928 — the EXPLICIT list form: sessionInfo{nbFile, files,
+			// sessionFilePathName} on lParam. fileSaveSession's list branch
+			// (NppIO.cpp:2921-2965) keeps only the files that exist, puts them
+			// all in the main view, and writes; the answer is the path or NULL.
+			if (lParam == 0)
+				return 0;
+
+			sessionInfo *pSi = reinterpret_cast<sessionInfo *>(lParam);
+			if (pSi->sessionFilePathName == nullptr || pSi->sessionFilePathName[0] == L'\0')
+				return 0;
+
+			Session currentSession;
+			// The reference's `for (size_t i = 0; i < nbFile; ++i)` over an int
+			// length: the conversion is its own, and a plugin that hands a
+			// negative length overruns on both programs, so the port adds no
+			// check the reference does not have.
+			for (size_t i = 0, len = static_cast<size_t>(pSi->nbFile); i < len; ++i)
+			{
+				if (pSi->files != nullptr && pSi->files[i] != nullptr
+				    && nppDoesFileExist(pSi->files[i]))
+					currentSession._mainViewFiles.push_back(
+						sessionFileInfo(std::wstring(pSi->files[i])));
+			}
+			NppParameters::getInstance().writeSession(currentSession,
+			                                          pSi->sessionFilePathName);
+			return reinterpret_cast<LRESULT>(pSi->sessionFilePathName);
 		}
 
 		default:

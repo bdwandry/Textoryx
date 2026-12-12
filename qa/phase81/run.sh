@@ -529,7 +529,7 @@ step_suite() {
 	# and the entitlements let a sealed bundle do everything the build tree's does.
 	run_package suite sign --config Debug --out "$WORK/dbg"
 	# The suite's own fixtures. Three of its checks dlopen the test plugin bundles that
-	# Xcode builds *beside* the app, in the products directory (`AppDelegate.mm:30207`
+	# Xcode builds *beside* the app, in the products directory (`AppDelegate.mm:30232`
 	# reads the app's parent), and a package does not ship test fixtures — the reference
 	# does not ship them either, they are the counterpart of the build tree's bin\ folder.
 	# So they are placed beside the staged bundle for this run, outside the bundle, where

@@ -9061,7 +9061,7 @@ void NppParameters::feedDockingManager(const NppXml::Element& element)
 	// "no real Notepad++ wnd available" branch (:7398-7410). That branch reads
 	// _appPos/_isMaximized, which the port does not persist — the main window's
 	// frame is AppKit's, and the port's own note on why is at
-	// AppDelegate.mm:2704-2712 — so the branch lands on its own fallback: the
+	// AppDelegate.mm:2718-2726 — so the branch lands on its own fallback: the
 	// monitor size. Tier delta, docs/PLATFORM_MAPPING.md row 32.
 	long monitorCx = 0;
 	long monitorCy = 0;
@@ -9088,12 +9088,12 @@ void NppParameters::feedDockingManager(const NppXml::Element& element)
 			if (panelSize < (nppSizeCx - dmd._minDockedPanelVisibility))
 				size2set = panelSize;
 			else
-				size2set = nppSizeCx - dmd._minDockedPanelVisibility; // invalid, reset
+				size2set = static_cast<int>(nppSizeCx - dmd._minDockedPanelVisibility); // invalid, reset
 		}
 		else
 		{
 			// invalid, reset
-			size2set = dmd._minDockedPanelVisibility;
+			size2set = static_cast<int>(dmd._minDockedPanelVisibility);
 		}
 	};
 

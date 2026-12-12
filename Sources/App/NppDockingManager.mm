@@ -1009,7 +1009,9 @@ static const NSInteger kContMapMax = 50;
 	// container, moves the widgets into it and empties the source, so the object
 	// to assert on after a step is whichever container holds the panel now.
 	NppDockingContainerView *(^ownerOf)(NppDockWidget *) = ^NppDockingContainerView *(NppDockWidget *w) {
-		for (NppDockingContainerView *k in _containers)
+		// self-> is the warning's own advice: the block does retain self (the
+		// manager outlives the QA step), and saying so is the point.
+		for (NppDockingContainerView *k in self->_containers)
 			if ([[k dataOfAllTabs] containsObject:w])
 				return k;
 		return nil;
@@ -1105,7 +1107,7 @@ static const NSInteger kContMapMax = 50;
 		{
 			// The caption draws active only when the container holds the key
 			// window's first responder (refreshActiveStates, the IsChild test).
-			for (NppDockingContainerView *c in _containers)
+			for (NppDockingContainerView *c in self->_containers)
 			{
 				if (c.tabItemCount == 0 || c.isFloating)
 					continue;

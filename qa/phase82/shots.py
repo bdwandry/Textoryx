@@ -452,7 +452,7 @@ WORD_NOTES = {
 	               "`php` and `asp` at (587,470); `y` is a fragment of the line above",
 	"run-dlg": "`command`, `npp`, `phase60`, `saved` are the port's own QA fixture: the "
 	           "combo holds the saved user command `npp-phase60-saved-command` the hook "
-	           "seeds (`AppDelegate.mm:30056`), which the reference's session has no "
+	           "seeds (`AppDelegate.mm:30081`), which the reference's session has no "
 	           "reason to contain",
 	"run-dlg-1x": "as `run-dlg`: the same fixture, read out of the same port capture at "
 	              "half scale",

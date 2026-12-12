@@ -18,10 +18,10 @@ in silence.
 
 **A gap is stated with its size.** "The port is 1:1 with Windows" is not printed
 anywhere, because it is not true in every corner. The ledger says 8 of its 548 rows are
-not simply ported; the plugin surface says 49 of the reference's 118 published
-`NPPM_*` messages are served, 1 is recognised and answers nothing, and 56 are defined
-and not served. Those numbers are in the documents, and the gate fails if the documents
-and the measurements disagree.
+not simply ported; the plugin surface says 97 of the reference's 118 published
+`NPPM_*` messages are served, 1 is recognised and answers nothing, and 20 are not served
+for four different reasons the audit keeps apart. Those numbers are in the documents, and
+the gate fails if the documents and the measurements disagree.
 
 ## The audit, and the number it got wrong first
 
@@ -37,6 +37,22 @@ So the audit now asks Phase 80's parser who answers, and adds the state that gre
 never see: **recognised**, a `case` that exists and answers nothing
 (`NPPM_GETMENUHANDLE`). A plugin author reading a `case` reads an implementation. That
 state is the reason to keep this audit rather than a sentence in a README.
+
+Phase 86 moved the surface — 48 messages landed, so 49 served became 97 — and the residue
+split into kinds a keyword scan cannot write. `bucket()` answers six ways now: `served`,
+`recognised`, `to-implement`, `deprecated`, `no-counterpart` (the message hands the host a
+window handle, and this platform has none to hand back), and `port-impossible`: decisions
+**this repository** made that the reference's own comment does not state, held in
+`PORT_IMPOSSIBLE` with the sentence that says why. That sentence becomes the `reason`
+column of `golden/plugin-api.tsv` and a section of the handover's api-gap table, because a
+scan of `Notepad_plus_msgs.h` cannot produce it — `NPPM_GETWINDOWSVERSION`'s comment says
+nothing a scan would catch, and `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`'s is a paragraph
+about a lexer. The table is guarded rather than trusted: a message listed there that the
+dispatcher **does** serve fails the `messages` step, because a decision that outlived the
+code that made it keeps a working message in the "cannot be done" column forever.
+`NPPM_GETDARKMODECOLORS` is the proof the guard is not hypothetical — it joined the switch
+in Phase 86 while `NPPM_DARKMODESUBCLASSANDTHEME` beside it stays impossible, and an entry
+that had been written for the pair would have been stale the day it shipped.
 
 The same lesson ran the other way in the ledger: ten rows said `🔜 planned` about work
 that had shipped in Phases 6 to 67 — the `config.xml` bootstrap, the plugin router, the
@@ -71,7 +87,7 @@ zsh qa/phase83/run.sh audit docs handover    # the fast half
 | `suite` | The suite runs in the **packaged Debug** bundle — staged and signed by the same tool with the same flags as the artifact — at 199 / 159 / 3457. The Release artifact cannot run it at all: the suite is `#if DEBUG`, because its ~30 activations would each buy a Dock tile. The totals are written to `golden/suite.tsv`, which is what the handover's state table reads. Three of its checks (`p45`'s focus trio) need the app to hold the foreground for 0.6 s, so a `p45` failure is a question about the machine first: check `active=` and `key=` in the log before suspecting the code |
 | `artifact` | The thing a user actually runs: launched from the mounted read-only image with a settings directory that did not exist, reporting the version its file name claims, ending cleanly, leaving no Dock tile and no instance |
 | `regression` | Phase 82's accepted numbers, still its numbers: `sweep.py show`'s pinned totals, both report generators, and its `evidence` step — run by Phase 82's own script, because that script is the only statement of what that evidence set is |
-| `handover` | Both documents exist, carry every block the generator promises, and none of the blocks is empty; `docs/PHASE_LOG.md`'s progress line carries the count its own tables give (asked of `docs.py log`, never written down here) and keeps its Phase 83 row and entry; and the log and the handover agree about what the next phase is — 84 since 2026-12-11 |
+| `handover` | Both documents exist, carry every block the generator promises, and none of the blocks is empty; `docs/PHASE_LOG.md`'s progress line carries the count its own tables give (asked of `docs.py log`, never written down here) and keeps its Phase 83 row and entry; and the log and the handover agree about what the next phase is — 87 since 2026-12-11 |
 | `evidence` | The golden set is complete (`plugin-api.tsv`, `mapping.tsv`, `release.tsv`, `suite.tsv`) and no kept log is empty |
 | `clean` | The user is untouched: the Dock holds what it held when the run **started** (a delta, not a fixed count — see below), their settings tree and `session.xml` byte-identical, no instance of the port left running. The tree is snapshotted **inside** the step — a first version diffed against a file written after the step loop, which compared the tree with the *previous run's* state and so could both invent and forgive damage |
 
@@ -88,7 +104,7 @@ it was not a claim at all but a gate measuring the wrong thing:
   framework call exists in `Sources/`. The row now says which arm is live and why the
   other cannot be exercised on an ad-hoc-signed host.
 - **Line 33 said the docking messages were answered by the router,** citing
-  `NppCommandDispatcher.mm:16454` — a comment. The dispatcher has no `case` for any of
+  `NppCommandDispatcher.mm:16459` — a comment. The dispatcher has no `case` for any of
   the four `NPPM_DMM*` messages; the panels reach the docking manager by direct calls.
   The row now says the mechanism is ported and the messages are not served, which is
   what a plugin author needs to know.

@@ -1638,13 +1638,6 @@ private:
 	// (maintainStateForNpc) re-asserts it on every activation.
 	[self.dispatcher applySetNpcFromIncludeCcCtrl:NO];
 
-	// Notepad_plus_Window.cpp:353-358 — "Notify plugins that Notepad++ is ready".
-	// The reference's own gate: every internal startup send above has run, so a
-	// plugin's NPPN_READY handler sees the final editor configuration. (The
-	// reference's `_addNewDocumentOnStartup && _rememberLastSession` IDM_FILE_NEW
-	// just above it is the port's session logic, not a plugin seam.)
-	[self.dispatcher notifyPlugins:NPPN_READY idFrom:0];
-
 	// Windows startup tail (Notepad_plus.cpp:943-949): load the two attached
 	// default docs into their view's tab membership, activate them, focus the
 	// main view.
@@ -2096,6 +2089,27 @@ private:
 	// command line's files, the -loadingTime and --help boxes, and the two
 	// "do the work and quit" modes.
 	[self consumeBootCmdLineFileList];
+
+	// Notepad_plus_Window.cpp:353-358 — "Notify plugins that Notepad++ is ready",
+	// at the reference's own point in the startup: the session is loaded (:183-190
+	// above) and the command line's files are open (:326 above, which is
+	// loadCommandlineParams — a function that OPENS them, not merely parses them),
+	// and the internal startup sends have run.
+	//
+	// Phase 86 moved this call down from the tail of the editor configuration to
+	// here, because the reference's NPPN_READY handler can read the documents: on
+	// Windows a plugin that asks NPPM_GETFULLCURRENTPATH or
+	// NPPM_GETNBOPENFILES inside its READY handler gets the file the user typed,
+	// and every session-restoring, linting and "act on the file I just opened"
+	// plugin is built on that. Fired any earlier the same plugin sees an empty
+	// editor on this program. The order of the plugin NOTIFICATIONS depends on it
+	// too: NPPN_FILEOPENED for the startup documents precedes NPPN_READY on
+	// Windows, and it does here now for the same reason.
+	//
+	// The two "do the work and quit" modes above still exit before this line,
+	// which is the reference's behaviour as well: winmain.cpp answers --help and
+	// the loading-time box before the window that would notify ever exists.
+	[self.dispatcher notifyPlugins:NPPN_READY idFrom:0];
 
 	if (qa24 != nil)
 		[self _qa24Act:qa24];
@@ -8365,9 +8379,20 @@ static std::wstring NppTitleBarAdd(void)
 		NSString *res = [disp fileSaveSessionToPath:saveTo includeFileBrowser:NO];
 		check(res != nil && nppDoesFileExist(wpath(saveTo).c_str()),
 		      @"p24: fileSaveSessionToPath writes the session file");
+		// TWO of the three live tabs, not three. This is the reference's
+		// fileSaveSession(0, NULL, path) (NppIO.cpp:2921-2935), and its capture is
+		// the DEFAULT-argument getCurrentOpenedFiles — includeUntitledDoc false,
+		// which turns on a doesFileExist test (Notepad_plus.cpp:6616-6618). The
+		// untitled tab and the DOC_INACCESSIBLE placeholder have no file on disk,
+		// so a session the USER asked for drops both. Only the reference's two
+		// internal captures pass true (NppBigSwitch.cpp:1000, :2965) and keep them,
+		// and that is the capture the block above takes with YES. Phase 86 moved
+		// this method to the reference's argument while serving
+		// NPPM_SAVECURRENTSESSION; this check is the other half of that fix — it
+		// pinned 3, which was the port's argument rather than the reference's.
 		Session in;
-		check(nppParam.loadSession(in, wpath(saveTo).c_str(), true) && in._mainViewFiles.size() == 3,
-		      @"p24: saved session parses back with the live tabs");
+		check(nppParam.loadSession(in, wpath(saveTo).c_str(), true) && in._mainViewFiles.size() == 2,
+		      @"p24: a saved session keeps the tabs with a file on disk and drops the rest (NppIO.cpp:2935)");
 	}
 
 	// --- 10. quitSessionTail (the full WM_CLOSE sequence, quit faked) ------------
@@ -30545,10 +30570,15 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 		@"p64: NPPM_GETMENUHANDLE answers 0 — the port's menu is not an addressable HMENU (Tier-4)");
 
 	// An id the port does not serve: the sender gets 0, and its own messageProc
-	// still sees the id (the reference's relay tail).
+	// still sees the id (the reference's relay tail). The id is NPPM_GETWINDOWSVERSION
+	// — a message that stays unhandled here for good, because the answer is a
+	// Windows version number (docs/PLATFORM_MAPPING.md, "Windows version"). Phase 86
+	// is why this row does not use the NPPM_GETCURRENTCMDLINE it used before: that
+	// id is served now, so it answers its length and is never relayed, and the
+	// check would then measure the opposite of what it names.
 	reset();
-	send("testSendToHost", NPPM_GETCURRENTCMDLINE, 0, 0);
-	check(answer() == 0 && iGet("testLastMessage") == static_cast<int>(NPPM_GETCURRENTCMDLINE),
+	send("testSendToHost", NPPM_GETWINDOWSVERSION, 0, 0);
+	check(answer() == 0 && iGet("testLastMessage") == static_cast<int>(NPPM_GETWINDOWSVERSION),
 		@"p64: an unhandled id answers 0 to its sender and still reaches every messageProc (:4599)");
 
 	// ---- 3. The SCI_* route through the Scintilla handles --------------------
@@ -39079,7 +39109,7 @@ void qa79AxControls(std::string &out, const std::string &dialog, NSView *v,
 	// not install a loop here: what the suite pins is that the editor, not the chrome,
 	// owns the focus, and that the chrome was not strung into a loop the installer built.
 	// The view that takes focus is the editor's content view, which the port names at
-	// launch (AppDelegate.mm:3499); NppEditorView forwards keys to it rather than taking
+	// launch (AppDelegate.mm:3513); NppEditorView forwards keys to it rather than taking
 	// focus itself, so asking the wrapper the question measures the wrong thing.
 	NSView *mainFocus = [self.editor editorContentView];
 	check(mainFocus != nil && [mainFocus acceptsFirstResponder],
@@ -39133,4 +39163,78 @@ void nppDockRunPanelCommand(const std::wstring &pluginName, int internalID)
 	if (![app isKindOfClass:[AppDelegate class]])
 		return;
 	[app runDockablePanelCommand:pluginName internalID:internalID];
+}
+
+// ---------------------------------------------------------------------------
+// Phase 86 — the app-shell half of the plugin show/hide family (the two
+// functions NppPluginMessages.h declares for the dispatcher's cases)
+// ---------------------------------------------------------------------------
+// The four bars are this class's subviews and their setters are its methods, so
+// the seam resolves the delegate here exactly as nppDockRunPanelCommand does for
+// the docking replay: the dispatcher has no view of the shell, and installing a
+// fourth handler block for each bar would put the reference's own per-element
+// rules (which element answers from its live widget, which from its flag) in a
+// boot-time block instead of beside the cases that use them.
+BOOL nppChromeIsHidden(NppChromeElement element)
+{
+	AppDelegate *app = (AppDelegate *)NSApp.delegate;
+	if (![app isKindOfClass:[AppDelegate class]])
+		return NO;	// the headless suite host has no chrome: nothing is hidden
+
+	switch (element)
+	{
+		case NppChromeToolbar:
+			// !_rebarTop.getIDVisible(REBAR_BAR_TOOLBAR) (:3506-3510) — the live
+			// band, not a flag.
+			return app.toolbar.hidden ? YES : NO;
+
+		case NppChromeMenu:
+			// ::GetMenu(hwnd) == NULL (:3528-3532) — the live menu, not
+			// _menuBarShow. The two agree in this port: the only other writer of
+			// the flag is the full-screen pass, which hides the strip too
+			// (AppDelegate.mm's own `_menuBarShow` writes).
+			return app.menuBar.hidden ? YES : NO;
+
+		case NppChromeStatusBar:
+			// !nppGUI._statusBarShow (:3550-3556) — the flag, verbatim.
+			return nppAppDefaults()._statusBarShow ? NO : YES;
+
+		case NppChromeTabBar:
+			// nppGUI._tabStatus & TAB_HIDE (:437-443) — the flag, verbatim.
+			return (nppAppDefaults()._tabStatus & TAB_HIDE) ? YES : NO;
+	}
+	return NO;
+}
+
+BOOL nppChromeSetHidden(NppChromeElement element, BOOL hidden)
+{
+	// The reference's four handlers all answer with the state as it was BEFORE
+	// the write, and all three of the ones that bail do so on the same test
+	// ("if (hide == isHidden) return isHidden;"). The pre-read here is that
+	// answer; each setter repeats the bail, so a no-op write changes nothing.
+	const BOOL before = nppChromeIsHidden(element);
+
+	AppDelegate *app = (AppDelegate *)NSApp.delegate;
+	if (![app isKindOfClass:[AppDelegate class]])
+		return before;
+
+	switch (element)
+	{
+		case NppChromeToolbar:
+			[app setToolbarShown:(hidden ? NO : YES)];
+			break;
+		case NppChromeMenu:
+			[app setMenuBarShown:(hidden ? NO : YES)];
+			break;
+		case NppChromeStatusBar:
+			[app setStatusBarShown:(hidden ? NO : YES)];
+			break;
+		case NppChromeTabBar:
+			// setTabBarHidden: is the one setter that already returns the old
+			// state (the reference's own oldVal), and it is the same value the
+			// pre-read measured.
+			[app setTabBarHidden:(hidden ? YES : NO)];
+			break;
+	}
+	return before;
 }

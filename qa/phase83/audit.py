@@ -16,6 +16,17 @@ message that is **published but not served** is the dangerous third state: a plu
 asking it gets the reference's relay tail and a silent `FALSE`, so the plugin
 misbehaves and nothing says why. That state is the reason this script exists.
 
+Not every unanswered message is a gap, and the audit separates the kinds. Some the
+reference's own comment marks `DEPRECATED`; some take or hand back a Windows handle
+the reference's comment names, so there is no value to pass in; and some are
+decisions **this port** made and states in `PORT_IMPOSSIBLE` below, because a
+keyword scan of the reference's comment cannot write a sentence like "this program
+is not running on Windows, so answering a Windows version number would send a plugin
+down a code path this platform cannot walk". The scan stays as the fallback and the
+table is consulted first, and a table entry whose message the dispatcher starts
+serving fails the audit — a decision that outlived the code that made it is the same
+lie by omission a stale ledger row is.
+
 The count is deliberately unflattering. `docs/PLUGIN_API.md` has always said the
 port answers 49 ids, generated from the dispatcher; this audit's first draft said 70
 because it counted a message as answered if the port's source mentioned it anywhere,
@@ -243,19 +254,89 @@ def reference_deprecated(name, doc):
 	            or re.search(re.escape(name) + r"\s*\(DEPRECATED\)", d))
 
 
+# The messages the reference publishes and THIS port can never answer, each with
+# the reason in this port's own words.
+#
+# The table exists because a keyword scan of the reference's comment cannot write
+# these sentences. `WINDOWS_ONLY_KEYS` finds the messages whose comment names a
+# handle, which is most of them and none of the interesting ones:
+# `NPPM_GETWINDOWSVERSION`'s comment says nothing a scan would catch, and
+# `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`'s is a paragraph about a lexer. Worse, a
+# scan answers a question nobody asked: it says the WORDS in the reference's
+# comment look Windows-shaped, when the decision a handover owes a reader is what
+# THIS program would have to do and why it will not. So the scan stays as the
+# fallback and the table is consulted first — and a message listed here that the
+# dispatcher starts serving is an error, because a decision that outlived the code
+# that made it is the same lie by omission this audit already fails a stale
+# `stale`-flagged ledger row for.
+PORT_IMPOSSIBLE = {
+	"NPPM_ADDTOOLBARICON_FORDARKMODE":
+		"the argument is a `toolbarIconsWithDarkMode` block of two `HICON`s, and the "
+		"port's toolbar draws `NSImage`s it owns: there is no icon handle to hand it, "
+		"and the icon set the user chose is the toolbar's decision, not a plugin's",
+	"NPPM_CREATELEXER":
+		"answers an `ILexer*` for the plugin to pass on to `SCI_SETILEXER`; this port's "
+		"lexers are built into the application and reached through Lexilla's own "
+		"create call, so there is no pointer of that shape to hand out",
+	"NPPM_DARKMODESUBCLASSANDTHEME":
+		"subclasses a window procedure and applies UxTheme to it; the port's dark mode "
+		"is `NSAppearance` plus its own colour tables, and the colours a plugin can "
+		"ask for are already answered by `NPPM_GETDARKMODECOLORS`",
+	"NPPM_GETEXTERNALLEXERAUTOINDENTMODE":
+		"reads the auto-indent mode of an EXTERNAL lexer, loaded through the "
+		"reference's `LoadLibrary`-based external-lexer interface, which this port has "
+		"no counterpart of. A stub is the trap here: the mode and the failure value "
+		"are the same integer, so a stub would answer in a voice that reads as support",
+	"NPPM_SETEXTERNALLEXERAUTOINDENTMODE":
+		"the same interface, written to — there is no external lexer to write the mode "
+		"onto, and a `TRUE` here would tell a plugin its setting took effect",
+	"NPPM_GETWINDOWSVERSION":
+		"answers a Windows version number. This program is not running on Windows, and "
+		"inventing a number would send a plugin down a Windows code path that this "
+		"platform cannot walk (docs/PLATFORM_MAPPING.md, \"Windows version\")",
+}
+
+
 def verdict(name, doc):
 	"""Why a message the port does not answer is not answered.
 
 	`deprecated` and `no-counterpart` are decisions the docs record.
+	`port-impossible` is the same, stated by this port rather than read out of the
+	reference's comment, and carries its reason in `PORT_IMPOSSIBLE`.
 	`to-implement` is the gap, and the handover hands it over as such rather than
 	letting a count of 70 stand in for a claim of 118.
 	"""
 	d = (doc or "").lower()
 	if reference_deprecated(name, doc):
 		return "deprecated"
+	if name in PORT_IMPOSSIBLE:
+		return "port-impossible"
 	if any(k in d for k in WINDOWS_ONLY_KEYS):
 		return "no-counterpart"
 	return "to-implement"
+
+
+def reason(name, v):
+	"""The `why` of one row, in words this file owns.
+
+	Kept out of the verdict because the verdict is a bucket name and a bucket name
+	has to stay short enough to print in a summary line; the reason is what a
+	reader of `docs/HANDOVER.md` actually wants, and it is the reason the decision
+	table is worth keeping: the table's value is the sentences, not the counts.
+	"""
+	if name in PORT_IMPOSSIBLE:
+		return PORT_IMPOSSIBLE[name]
+	return {
+		"served": "the dispatcher answers it",
+		"recognised": "the `case` is there and answers the reference's failure value, "
+		              "so nothing is relayed and nothing is answered",
+		"deprecated": "the reference's own comment marks it DEPRECATED",
+		"no-counterpart": "the reference's comment names a Windows handle or type this "
+		                  "platform has no value for",
+		"port-impossible": "",			# always the table's own sentence
+		"to-implement": "no decision recorded: the port has the mechanism and has not "
+		                "used it — this is the gap",
+	}[v]
 
 
 
@@ -276,13 +357,15 @@ def bucket(r):
 		return "recognised"
 	if r["verdict"] == "deprecated":
 		return "deprecated"
+	if r["verdict"] == "port-impossible":
+		return "port-impossible"
 	if r["verdict"] == "no-counterpart":
 		return "no-counterpart"
 	return "to-implement"
 
 
 MSG_COLS = ["name", "ref_line", "defined", "served", "has_case", "state",
-            "verdict", "doc"]
+            "verdict", "reason", "doc"]
 MAP_COLS = ["line", "kind", "mechanism", "status", "where"]
 
 
@@ -303,14 +386,20 @@ def audit_messages(bless=False):
 			"state": state,
 			"verdict": (verdict(name, ref[name]["doc"])
 			            if state != "served" else "served"),
+			"reason": "",			# filled below, once the verdict is known
 			"doc": ref[name]["doc"].replace("\t", " ")[:160],
 		})
+	for r in rows:
+		r["reason"] = reason(r["name"], r["verdict"]).replace("\t", " ")[:220]
 	if bless:
 		write_tsv(os.path.join(GOLDEN, "plugin-api.tsv"),
 		          "The plugin-facing message surface: every NPPM_* the reference "
 		          "publishes, whether the port defines it, whether the dispatcher "
-		          "serves it, and the verdict for the ones it does not. Regenerate "
-		          "with `python3 qa/phase83/audit.py messages --bless`. Run without "
+		          "serves it, the verdict for the ones it does not, and the reason "
+		          "in that verdict. The reason comes from PORT_IMPOSSIBLE when this "
+		          "port made the decision itself and from the reference's own comment "
+		          "otherwise, so the two kinds never look alike. Regenerate with "
+		          "`python3 qa/phase83/audit.py messages --bless`. Run without "
 		          "`--bless` and this table is the gate: the api-gap table in "
 		          "docs/HANDOVER.md and the release notes' limits are generated from "
 		          "it, so a message that starts or stops being served without the "
@@ -499,7 +588,7 @@ def main(argv):
 		              "mentioned", "unmentioned"):
 			if state in tally:
 				print("   %-14s %d" % (state, tally[state]))
-		# The same five disjoint buckets the handover's table prints, from the
+		# The same disjoint buckets the handover's table prints, from the
 		# same rule — a summary that decomposes the surface differently from the
 		# table beside it is how two green numbers start meaning different things.
 		gap = {}
@@ -507,22 +596,50 @@ def main(argv):
 			b = bucket(r)
 			gap[b] = gap.get(b, 0) + 1
 		if sum(gap.values()) != len(rows):
-			bad("the buckets do not partition the surface: %d rows in %s"
-			    % (sum(gap.values()), ", ".join("%s=%d" % kv
-			                                for kv in sorted(gap.items()))))
+			print("   FAIL the buckets do not partition the surface: %d rows in %s"
+			      % (sum(gap.values()), ", ".join("%s=%d" % kv
+			                                for kv in sorted(gap.items()))),
+			      file=sys.stderr)
+			return 1
+		# A message this port decided it can never answer, that the dispatcher now
+		# answers anyway. The decision is the kind that stays true when the code
+		# moves — `NPPM_GETDARKMODECOLORS` was added to the switch in Phase 86 while
+		# `NPPM_DARKMODESUBCLASSANDTHEME` next to it stays impossible — so a row that
+		# outlives its reason would keep a served message in the "cannot be done"
+		# column forever, which is the same lie by omission this audit fails a stale
+		# ledger row for.
+		answered = [r["name"] for r in rows
+		            if r["name"] in PORT_IMPOSSIBLE and r["state"] == "served"]
+		if answered:
+			print("   FAIL %d message(s) the decision table calls impossible are "
+			      "served by the dispatcher: %s. Delete them from PORT_IMPOSSIBLE "
+			      "and re-measure the documents."
+			      % (len(answered), ", ".join(answered)), file=sys.stderr)
+			return 1
 		print("   the surface, one bucket per message:")
 		for v in ("served", "recognised", "to-implement", "deprecated",
-		          "no-counterpart"):
+		          "port-impossible", "no-counterpart"):
 			if v in gap:
 				print("      %-16s %d" % (v, gap[v]))
-		print("\n   the gap, message by message:")
-		for r in rows:
-			if r["verdict"] == "to-implement":
-				print("     %-44s %s" % (r["name"], r["doc"][:78]))
-		for r in rows:
-			if r["verdict"] == "no-counterpart":
-				print("     %-44s %s  [no counterpart]"
-				      % (r["name"], r["doc"][:50]))
+		# The lists below are the same rows the counts above just counted, so they
+		# filter on `bucket`, not on `verdict`. The two differ for
+		# `NPPM_GETMENUHANDLE`: its parameter is an `HMENU`, which makes its verdict
+		# `no-counterpart`, but the dispatcher has a `case` for it, which makes its
+		# bucket `recognised`. Listing it under "no counterpart" beside a count that
+		# does not include it is how a reader starts adding up 119 messages.
+		for title, v in (("\n   the gap — the port has the mechanism and has not "
+		                  "used it:", "to-implement"),
+		                 ("\n   the decisions this port made itself, not read out "
+		                  "of the reference's comment:", "port-impossible"),
+		                 ("\n   the reference's own wording says why:",
+		                  "no-counterpart")):
+			said = [r for r in rows if bucket(r) == v]
+			if not said:
+				continue
+			print(title)
+			for r in said:
+				why = (r["reason"] if v == "port-impossible" else r["doc"])[:110]
+				print("     %-44s %s" % (r["name"], why))
 		if not bless:
 			bad = diff_tsv(os.path.join(GOLDEN, "plugin-api.tsv"), MSG_COLS, rows)
 			for b in bad[:24]:

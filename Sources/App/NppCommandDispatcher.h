@@ -1040,10 +1040,11 @@ BOOL NppToggleReadOnlyFlagFromFileAttributes(const wchar_t *fileFullPath, BOOL *
 // Notepad_plus::fileSaveSession (NppIO.cpp:2921/2967) — the Save Session
 // panel variant, then the explicit variant (getCurrentOpenedFiles +
 // writeSession). Returns the written path, nil on cancel. The reference's
-// explicit (nbFile, fileNames) overload is only driven by the plugin
-// messages NPPM_SAVESESSIONFILES/NPPM_SAVECURRENTSESSIONASFILES
-// (NppBigSwitch.cpp:1917/1924 — unhandled, docs/PLUGIN_API.md §7.8) — the
-// port's variant always captures the live session (documented).
+// explicit (nbFile, fileNames) overload is driven only by NPPM_SAVESESSION
+// (NppBigSwitch.cpp:1920-1925, served in Phase 86), whose case builds the
+// Session from the plugin's own list instead of calling this — the plugin
+// names every file, so there is nothing to capture. This variant always
+// captures the live session.
 - (nullable NSString *)fileSaveSessionPanel;
 - (nullable NSString *)fileSaveSessionToPath:(NSString *)sessionFile2save
 			   includeFileBrowser:(BOOL)includeFileBrowser;

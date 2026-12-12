@@ -168,7 +168,7 @@ Select All In-betw&een {} [] or ()
 the only label of 581 where the RC mnemonic marker had leaked into the *string* rather than
 being lifted out of it — so the port drew an ampersand in the menu where Windows draws an
 underline under `e`. Fixed to `Select All In-between {} [] or ()` with the underline at index
-18, and the suite assertion at `AppDelegate.mm:4582`, which had been **pinning the defect**,
+18, and the suite assertion at `AppDelegate.mm:4596`, which had been **pinning the defect**,
 now pins the stripped label plus `NppMenuItemMnemonic(selBraces) == 18`.
 
 That is the kind of thing this phase is for: it is invisible to any single-feature test,

@@ -7,9 +7,10 @@ for what a plugin is. The **loader** (scan → `dlopen` → register → disable
 in **Phase 63**, the **menu/message integration** (the live handles, the Plugins
 popup, the `NPPM_*` switch, the `NPPN_*` fan-out) in **Phase 64**, and the
 **config dirs + the plugin index + the compatibility gate + the Plugins Admin
-dialog + the importer** in **Phase 65** — §7.7 says what ships today, §7.8 lists
-what is recognised but not served. A sample plugin + harness is **Phase 66**; this
-guide is finalized for plugin authors in **Phase 67**.
+dialog + the importer** in **Phase 65** — §7.7 says what ships today, §7.8 groups
+what the port does not serve and says which kind of "not served" each one is. A
+sample plugin + harness is **Phase 66**; this guide is finalized for plugin authors
+in **Phase 67**. Phase 86 served most of what §7.8 used to call "portable".
 
 Everything here is grounded in the reference source
 (`PowerEditor/src/MISC/PluginsManager/`), read verbatim; the macOS mappings are
@@ -317,12 +318,16 @@ a plugin's `messageProc` can see.
   reference's other path — `CheckMenuItem` on the handle from
   `NPPM_GETMENUHANDLE` — has no analogue; a plugin that uses only
   `SETMENUITEMCHECK` behaves identically. *planned:* nothing more.
-- **Toolbar / docking:** *planned* — `NPPM_ADDTOOLBARICON_FORDARKMODE` would
-  register into `NppToolbarView`, `NPPM_DMMREGASDCKDLG` into
-  `NppDockingManager`; today both are relayed (§7.8).
-- **Dialogs:** *planned* — `NPPM_MODELESSDIALOG` has no analogue: the port's
-  dialogs are `NSWindow`s whose key handling AppKit owns, so no per-dialog
-  accelerator registration exists and the message is relayed (§7.8).
+- **Toolbar / docking:** `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` are the
+  port's one remaining plugin gap: `NppDockingManager` has the container, the
+  caption and the panel protocol, and no seam from a plugin's `DockedWidgetData` to
+  a view it draws into. Phase 88 owns it, and `docs/PLATFORM_MAPPING.md`'s docking
+  row carries the ⏳ until then. `NPPM_ADDTOOLBARICON_FORDARKMODE` is not waiting on
+  anything: the port's toolbar draws `NSImage`s it owns, so there is no icon handle
+  for a plugin to hand over (§7.8).
+- **Dialogs:** `NPPM_MODELESSDIALOG` has no analogue: the port's dialogs are
+  `NSWindow`s whose key handling AppKit owns, so there is no per-dialog accelerator
+  table to register into, and the parameter is an `HWND` the plugin created (§7.8).
 - **Config:** `NPPM_GETPLUGINSCONFIGDIR` answers `<userPath>/plugins/Config` and
   `NPPM_GETPLUGINHOMEPATH` `<userPath>/plugins`, both with the reference's
   length-then-copy semantics (`NppBigSwitch.cpp:3324-3360`: ask for the size, then
@@ -350,7 +355,7 @@ a plugin's `messageProc` can see.
 | HMENU menu insertion | **2** | `NSMenu` rebuilt from the model on every open |
 | `CheckMenuItem` / the menu's own check state | **2** | the manager's check set + `validateMenuItem:` |
 | `GetDlgCtrlID(hwndFrom)` in the synthetic `SCN_PAINTED` | **4** | `idFrom = 0` — no control-id concept |
-| `HMENU`-handing APIs (`GETMENUHANDLE`, `ADDTOOLBARICON_*`, the `DMM*` family, `DOCLIST*`) | **4** for now | answered `0`/relayed — see §7.8 |
+| `HMENU`/`HICON`-handing APIs (`NPPM_GETMENUHANDLE`, `NPPM_ADDTOOLBARICON_FORDARKMODE`, the `DMM*` panel family) | **4** | no addressable `HMENU` and no icon handle to accept: the menu query answers the reference's failure value, the panel messages are relayed, and the icon one is a decision this port states — all three in §7.8. (This row used to name `DOCLIST*` too; those two are served since Phase 86) |
 | `darkMessageBoxW` crash/exception boxes | **1** | `NSAlert` via the host seam |
 | `FindFirstFile` scan + `Config`/`disabled` skip | **2** | directory walk, same skips |
 | `<nppPath>\plugins` as the scan root | **3** | `<userPath>/plugins` — the bundle is code-sealed (see §7.1) |
@@ -489,39 +494,40 @@ where the reference does (`Notepad_plus.cpp:536-540`, `-bootstrapPlugins`):
   process delivers nothing to any plugin — so a screenshot harness that wants to
   photograph a plugin's *reaction* has to launch without that history.
 
-### 7.8 `NPPM_*` the port recognises but does not serve (relayed instead)
+### 7.8 The `NPPM_*` the port does not serve
 
-The reference's `process` answers 118 ids; the port serves 49 and **relays the
-other 69** — each one still reaches every plugin's `messageProc`, and the sender
+The reference's `process` answers 118 ids; the port serves 97 and **relays the
+other 21** — each one still reaches every plugin's `messageProc`, and the sender
 gets `0`, exactly what a plugin sees today for a message no one handles. The
-groups, and why:
+per-message list, with a reason beside each, is generated rather than typed:
+`qa/phase83/audit.py` parses the same switch this document describes, and
+`python3 qa/phase83/release.py docs` writes its verdicts into the api-gap block of
+`docs/HANDOVER.md`. So a message that starts or stops being served has to move the
+handover's table in the same change, or the gate fails. What belongs here is the
+shape of the 21, because "not served" comes in four kinds and they are nowhere near
+equally worth waiting for:
 
-| group | ids | why it is not served |
+| group | ids | what it means for an author |
 |---|---|---|
-| the docking family | `NPPM_DMMREGASDCKDLG`, `DMMSHOW`, `DMMHIDE`, `DMMUPDATEDISPINFO`, `DMMVIEWOTHERTAB`, `DMMGETPLUGINHWNDBYNAME` | the reference docks a plugin-owned **`HWND`**; the port's dockable panels are `NSView`s owned by `NppDockingManager`, and a plugin's window would have to be a hosted `NSPanel` — a project of its own |
-| the HMENU/toolbar family | `NPPM_GETMENUHANDLE`, `NPPM_ADDTOOLBARICON_FORDARKMODE`, `NPPM_ADDTOOLBARICON_DEPRECATED`, `NPPM_GETTOOLBARICONSETCHOICE` | no addressable menu or owner-drawn toolbar button: the port's toolbar is an `NSToolbar`-backed view whose items it builds itself |
-| the DocList family | `NPPM_SHOWDOCLIST`, `ISDOCLISTSHOWN`, `DOCLISTDISABLEEXTCOLUMN`, `DOCLISTDISABLEPATHCOLUMN` | the Document List panel is not ported yet (it is a Panel of its own, not part of this phase) |
-| the dark-mode subclassing family | `NPPM_DARKMODESUBCLASSANDTHEME`, `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`, `NPPM_GETDARKMODECOLORS`, `NPPM_ISDARKMODEENABLED` | the reference subclasses the plugin's window procedure and paints it; the port's `NppDarkMode` engine styles AppKit controls, and a plugin's window is AppKit's own |
-| the external-lexer family | `NPPM_CREATELEXER`, `NPPM_GET/SETEXTERNALLEXERAUTOINDENTMODE` | external lexers are not loaded as plugins in the port (Tier-4, `NppEditorView`'s `setExternalLexer` seam) |
-| the raw-`SCI_*` encoders | `NPPM_ENCODESCI`, `NPPM_DECODESCI` | they exist to marshal `SCI_*` arguments through a `HWND` on 16-bit Windows; the port's `_sendMessage` passes `uptr_t`/`sptr_t` directly, so `SCI_*` needs no codec |
-| plugin-created Scintilla handles | `NPPM_CREATESCINTILLAHANDLE`, `DESTROYSCINTILLAHANDLE_DEPRECATED` | a plugin that wants a second editor surface creates its own `ScintillaView`; handing out views the host then owns has no benefit here |
-| the show/hide chrome family | `NPPM_HIDEMENU`, `HIDETOOLBAR`, `HIDESTATUSBAR`, `HIDETABBAR` + the four `IS*HIDDEN` queries | **portable and easy** — the port has all four surfaces; serving them is the obvious next slice (tracked below) |
-| the view-state queries | `NPPM_GETCURRENTMACROSTATUS`, `ISAUTOINDENTON`, `GET/SETLINENUMBERWIDTHMODE`, `SETSMOOTHFONT`, `GETEDITORDEFAULTFOREGROUND/BACKGROUNDCOLOR`, `SETEDITORBORDEREDGE`, `GETTABCOLORID`, `GETFILENAMEATCURSOR`, `ISDARKMODEENABLED` | **portable** — each maps to state the port already keeps; tracked as the next slice |
-| the file/session family | `NPPM_SAVEFILE`, `SAVECURRENTFILEAS`, `SAVESESSION`, `SAVECURRENTSESSION`, `LOADSESSION`, `RELOADFILE`, `RELOADBUFFERID`, `GETNBSESSIONFILES`, `GETSESSIONFILES`, `GETPOSFROMBUFFERID`, `SETUNTITLEDNAME`, `GETOPENFILENAMES*_DEPRECATED` | **portable** — the port's save/session code exists (Phases 8/22/24); the plugin entry points are the work |
-| the modeless-dialog registration | `NPPM_MODELESSDIALOG` | Tier-4 — AppKit owns key handling for a plugin's own window; there is no per-dialog accelerator table to register into |
-| misc | `NPPM_LAUNCHFINDINFILESDLG`, `NPPM_TRIGGERTABBARCONTEXTMENU`, `NPPM_GETCURRENTCMDLINE`, `NPPM_GETCURRENTNATIVELANGENCODING`, `NPPM_GETNATIVELANGFILENAME`, `NPPM_GETNBUSERLANG`, `NPPM_GETAPPDATAPLUGINSALLOWED`, `NPPM_GETWINDOWSVERSION`, `NPPM_GETSETTINGSONCLOUDPATH`, `NPPM_GETNPPSETTINGSDIRPATH`, `NPPM_GETEDITORDEFAULT*`, `NPPM_ADDSCNMODIFIEDFLAGS` | mixed: several are one-liners (`GETAPPDATAPLUGINSALLOWED` → `TRUE`, the native-lang pair → the Phase-61 engine); `GETWINDOWSVERSION` and `GETSETTINGSONCLOUDPATH` have no macOS answer at all (Tier-4) |
+| the gap — the mechanism exists here and is not wired to the message | `NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB` | **worth waiting for.** These two are how a plugin asks for a dockable panel and how it raises one by name. The container, the caption, the tab strip and the panel protocol all exist (`NppDockingManager`, Phase 17, measured by `qa/phase84`); what is missing is the seam from a plugin's `DockedWidgetData` to a view it draws into. Phase 88 owns it, and `docs/PLATFORM_MAPPING.md`'s docking row says ⏳ until then |
+| answered, but with the reference's own failure value | `NPPM_GETMENUHANDLE` | the `case` is there, so nothing is relayed and nothing is answered — the reference's `-1`. A `case` reads like support from the outside, which is why the audit names it instead of counting it as served. Phase 87 owns it |
+| no value to pass in, and none to hand back | `NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`, `NPPM_MODELESSDIALOG`, `NPPM_CREATESCINTILLAHANDLE` | the parameter, or the answer, is an `HWND` the plugin made and the host agreed to name. They are not waiting on a code change but on the row above: a plugin that has no window here also has no handle to show, hide, redraw or look up, and a stub that pretended otherwise would answer `TRUE` about a window that does not exist |
+| this port decided it cannot serve it | `NPPM_ADDTOOLBARICON_FORDARKMODE`, `NPPM_DARKMODESUBCLASSANDTHEME`, `NPPM_CREATELEXER`, `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`, `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`, `NPPM_GETWINDOWSVERSION` | **do not wait.** Each is a decision this port made and states in its own words, in `PORT_IMPOSSIBLE` in `qa/phase83/audit.py`; that table is what generates the reason column of the handover's table. `NPPM_GETWINDOWSVERSION` is the one to read first, because it is the one a well-meaning implementer would "fix" by answering `0x0603` — and a version number is a plugin's licence to take a Windows code path this platform cannot walk |
+| the reference deprecated it | `NPPM_ADDTOOLBARICON_DEPRECATED`, `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED`, `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`, `NPPM_GETOPENFILENAMES_DEPRECATED`, `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED`, `NPPM_GETOPENFILENAMESSECOND_DEPRECATED` | the reference's own comment says so, and its comment is the authority here rather than this port's judgement. The ids stay defined so Windows plugin source still compiles unchanged |
+
+The four `IS*HIDDEN` queries and the four `HIDE*` toggles used to sit in this
+section, and so did the Document List pair, the session and file operations, the
+settings-path and native-language queries, `NPPM_ENCODESCI` and `NPPM_DECODESCI`.
+Phase 86 served them, which is the whole difference between this section's two
+former halves — "portable, and the port has the state already" was a promise about
+work, and Phase 86 turned out to be that work rather than a mechanism that had to be
+invented first. What the phase did not touch is what is left above.
 
 **One notification** has no site here: `NPPN_EXTERNALLEXERBUFFER` needs external
 lexers loaded as plugins, which the port does not do (Tier-4 — the external-lexer
-row above). `NPPN_CMDLINEPLUGINMSG` used to be the other one, but Phase 69 landed
+group above). `NPPN_CMDLINEPLUGINMSG` used to be the other one, but Phase 69 landed
 the `--plugin=` command line and it fires now (`AppDelegate.mm:1112`). Every other
 code in the reference's enum fires in the port: **31 of the 32**.
-
-**Tracked next:** the four rows marked **portable** (the show/hide chrome, the
-view-state queries, the file/session family, and the easy misc ones) are the
-first follow-up — they need no new mechanism, only cases. The rest wait for the
-mechanism they assume (a plugin-hosted panel, the DocList panel, external
-lexers).
 
 ---
 
@@ -717,7 +723,9 @@ overprinted the neighbouring parts (`docs/PLATFORM_MAPPING.md`, `StatusBar.cpp:1
 | **66 ✅** | the example plugin + the install harness — `SamplePlugin/` (the `plugintemplate` ported: 4 STEPS, 5 commands + the `NULL` separator, `nbFunc = 6`, `⌥⇧⌘D/C/W`, the `NppSamplePlugin.ini` round-trip + `_init2Check` restore) as the `NppSamplePlugin.bundle` target, `CommunicationInfo` at `NPPM_MSGTOPLUGIN`, the four host rules the sample exposed (check-store lifetime, the `WM_NOTIFY` tail order, `_pluginCommands` surviving the shortcut chapters, the Phase-64 suite's restore), `qa/phase66/run.sh` (install → 10 modes → `.ini` → uninstall → tree + `session.xml` verified) (+55 checks — see §7.7, §8.1-8.5) |
 | **67 ✅** | the migration guide — `docs/PLUGIN_MIGRATION.md` (14 sections, every claim executed), the opt-in `NppCore/include/wincompat/` name layer (`windows.h` / `PluginInterface.h` / `Notepad_plus_msgs.h`), `TestFixtures/plugins-winstyle/` + the `NppWinStylePlugin.bundle` target (a Windows-idiom plugin with only the guide's `STEP A`-`STEP G` edits), the suite's 35 `p67:` checks, `qa/phase67/run.sh` (install → 7 modes → `.ini` → uninstall → tree + `session.xml` verified), and the `NPPM_SETSTATUSBAR` part clip (`StatusBar.cpp:125-128` + `:156`) — see §8.6 |
 
-The remaining unserved `NPPM_*` ids (§7.8) land with the mechanism they need:
-the portable ones (chrome visibility, view state, the file/session family) as a
-follow-up slice, the `HMENU`/dock/DocList/external-lexer families with those
-panels.
+The remaining unserved `NPPM_*` ids (§7.8) are two, and they are one mechanism:
+`NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a dockable panel that a **plugin**
+owns, which is Phase 88. `NPPM_GETMENUHANDLE` has a `case` and answers the reference's
+failure value; Phase 87 decides whether it gets a menu to answer with or a documented
+no. Everything else §7.8 lists is answered, deprecated by the reference itself, or a
+window handle this platform has no value for.
