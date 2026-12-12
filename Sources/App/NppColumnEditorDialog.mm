@@ -7,6 +7,7 @@
 
 #import "NppColumnEditorDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppEditorView.h"
 #import "NppViewManager.h"
@@ -259,6 +260,7 @@ namespace
 		[_window center];
 		NppInstallDialogKeyLoop(_window);
 		[_window makeKeyAndOrderFront:nil];
+		NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 	}
 	[_window makeFirstResponder:isTextMode ? _textEdit : _initialField];
 }

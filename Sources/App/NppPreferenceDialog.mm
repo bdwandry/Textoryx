@@ -8,6 +8,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later (derivative of Notepad++, GPL-3.0).
 #import "NppPreferenceDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #include <string>
 #include <vector>
@@ -9951,6 +9952,7 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 	{
 		NppInstallDialogKeyLoop(_window);
 		[_window makeKeyAndOrderFront:nil];
+		NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 		// The dialog manager hands the caret to the first tab stop, which is the
 		// category list (rc:32 WS_TABSTOP — the other one is the Close button).
 		[_window makeFirstResponder:_list];

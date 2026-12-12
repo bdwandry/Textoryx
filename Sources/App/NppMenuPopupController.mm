@@ -194,6 +194,7 @@ static const NSTimeInterval kSubShowDelay = 0.400;   // SM_SUBMENUSHOWDELAY
 	NSDate *_subDeadline;                         // pending submenu open
 	NppMenuLevel *_subDeadlineLevel;
 	NppMenuRow *_subDeadlineRow;
+	NSMenuItem *_pendingExecItem;                 // chosen row, dispatched after teardown
 }
 @end
 
@@ -404,6 +405,20 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 	[_levels removeAllObjects];
 	if (_parent)
 		[_parent makeKeyAndOrderFront:nil];
+	// The chosen row's command runs here, after the parent is back on top, and
+	// not at the moment of selection inside -execute:. The order is the whole
+	// point: an action that opens a window (About, Preferences, Find, Run)
+	// would otherwise have that window ordered behind the main one by the
+	// restore just above — makeKeyAndOrderFront: raises the frame above
+	// whatever the action had just spawned, which is exactly the defect the
+	// user reported on 2026-12-12 ("every window spawns behind the main
+	// application window"). Restoring first and executing second makes the
+	// menu path spawn a dialog where the toolbar and key-equivalent paths
+	// already spawn it: in front.
+	if (_pendingExecItem.action)
+		[NSApp sendAction:_pendingExecItem.action to:_pendingExecItem.target
+		            from:_pendingExecItem];
+	_pendingExecItem = nil;
 	return _slideOut != NSNotFound ? NppMenuPopupSlide : NppMenuPopupClosed;
 }
 
@@ -1022,8 +1037,11 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 {
 	[self _closeAll];
 	_done = YES;
-	if (row.item.action)
-		[NSApp sendAction:row.item.action to:row.item.target from:row.item];
+	// The action is not sent here. -_trackMenu:...:atScreenTop:... restores the
+	// parent window first and executes this item afterwards (see the teardown
+	// there), so a dialog the command opens lands in front of the main window
+	// instead of being buried by the restore.
+	_pendingExecItem = row.item;
 }
 
 - (void)_closeAll

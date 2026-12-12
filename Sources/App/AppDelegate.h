@@ -34,4 +34,10 @@ BOOL NppSelfTestRequested(void);
 BOOL NppLaunchStaysOutOfDock(void);
 
 @interface AppDelegate : NSObject <NSApplicationDelegate>
+
+// The port's one main window — the counterpart of the Windows frame every
+// dialog is owned by (see NppOwnedDialog.h). The delegate owns and creates
+// it; this is the read-only view other code reads it through.
+@property (nonatomic, strong, readonly, nullable) NSWindow *mainWindow;
+
 @end

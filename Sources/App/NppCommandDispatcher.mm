@@ -19,6 +19,7 @@
 #import "NppWindowsDialog.h"		// Phase 31 — WindowsDlg port (IDM_WINDOW_WINDOWS)
 #import "NppHashDialogs.h"		// Phase 31 — HashFromTextDlg/HashFromFilesDlg ports
 #import "NppAboutInfoDialogs.h"	// Phase 31 — DebugInfoDlg/CmdLineArgsDlg ports
+#import "NppOwnedDialog.h"		// the owned-dialog z-order (IDM_ABOUT panel attach)
 #import "NppGoToLineDialog.h"	// Phase 32 — GoToLineDlg port (IDM_SEARCH_GOTOLINE)
 #import "NppFunctionListPanel.h"	// Phase 41 — FunctionListPanel port (View > Function List)
 #import "NppDocListPanel.h"		// Phase 46 — VerticalFileSwitcher port (View > Document List)
@@ -6040,7 +6041,21 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 			// itself falls through to the About dialog, so this is 1:1.
 			// AboutDlg's build-info layout is Phase 23; the standard panel
 			// carries the app identity meanwhile.
+			//
+			// The reference shows its About through StaticDialog::create with
+			// the main window as parent (AboutDlg.cpp:246-252,
+			// StaticDialog.cpp:500), so it is owned: it cannot be pushed
+			// behind the frame. This panel is AppKit's object, so there is no
+			// dialog-side line to attach it from — diff the visible windows
+			// around the order and attach the one that appeared.
+			NSMutableSet<NSNumber *> *visibleBefore = [NSMutableSet set];
+			for (NSWindow *w in NSApplication.sharedApplication.windows)
+				if (w.isVisible)
+					[visibleBefore addObject:@(w.windowNumber)];
 			[NSApplication.sharedApplication orderFrontStandardAboutPanel:nil];
+			for (NSWindow *w in NSApplication.sharedApplication.windows)
+				if (w.isVisible && ![visibleBefore containsObject:@(w.windowNumber)])
+					NppOwnDialogToMainWindow(w);
 			break;
 		}
 
@@ -6265,6 +6280,12 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 	// reference's _isMaximized ternary has no port counterpart — see the header.
 	if (_showFromTrayHandler != nil)
 		_showFromTrayHandler();
+	// Phase 89 — the dialogs the hide detached come back into the frame's child
+	// list, which is what puts them above it again (NppOwnedDialog.h). Doing it
+	// here, after the frame is shown, mirrors the reference: the owned window
+	// never left the screen, it only stopped being ordered above a window that
+	// was not on the screen.
+	NppReattachOwnedDialogsToFrame();
 	[_docking showFloatingContainers:YES];
 	[self restoreMinimizeDialogs];
 }
@@ -6293,6 +6314,14 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 	// SW_SHOW, through the same seam the popup's handlers use.
 	if (_showFromTrayHandler != nil)
 		_showFromTrayHandler();
+
+	// Phase 89 — the dialogs the tray hide detached come back into the frame's
+	// child list, exactly as in showWindowFromTray. This is not the reference
+	// bringing hidden dialogs back (which the four lines above deliberately do
+	// not do): these never went anywhere, the reference's owned windows stay on
+	// the screen while its owner is hidden, and the re-attach only restores the
+	// ordering they had before the hide.
+	NppReattachOwnedDialogsToFrame();
 
 	// The -systemtray instance keeps its icon: its window can never really close, so
 	// the icon is the only way back once this file is done with.
@@ -6340,6 +6369,14 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 	[_pTrayIco doTrayIcon:NppTrayIconAdd];
 	[_docking showFloatingContainers:NO];
 	[self minimizeDialogs];
+	// Phase 89 — the frame's SW_HIDE (:3138) must not bury the owned dialogs:
+	// on Windows an owned window survives its owner's hiding (that is exactly
+	// why the reference needs the minimizeDialogs() list above, and why the
+	// dialogs missing from it visibly stay on screen). AppKit hides a child
+	// window with its parent, so the visible ones leave the child list here and
+	// come back in showWindowFromTray / showWindowFromOpen. The dialogs
+	// themselves are remembered by NppOwnedDialog.mm, not stashed here.
+	NppDetachVisibleOwnedDialogs();
 	if (_hideToTrayHandler != nil)
 		_hideToTrayHandler();		// ::ShowWindow(hwnd, SW_HIDE)
 	return YES;

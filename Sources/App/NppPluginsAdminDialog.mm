@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later (derivative of Notepad++, GPL-3.0).
 #import "NppPluginsAdminDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import <Cocoa/Cocoa.h>
 #include <dirent.h>
@@ -427,6 +428,7 @@ namespace
 	[self createControls];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)showWindow
@@ -434,6 +436,7 @@ namespace
 	[self createControls];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)closeClicked

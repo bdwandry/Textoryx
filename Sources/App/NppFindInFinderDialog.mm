@@ -7,6 +7,7 @@
 
 #import "NppFindInFinderDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppSearchResultWindow.h"
 
@@ -198,6 +199,7 @@ namespace
 		[_window center];                    // goToCenter(SWP_SHOWWINDOW|SWP_NOSIZE)
 		NppInstallDialogKeyLoop(_window);
 		[_window makeKeyAndOrderFront:nil];
+		NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 	}
 }
 

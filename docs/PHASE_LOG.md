@@ -1,7 +1,8 @@
-**Current phase: Phase 88 — ✅ COMPLETE (A plugin docks a panel — the seam this port has owed since Phase 17 is an `NSView *` a plugin hands over as `DockedWidgetData.hClient`, which the container adopts the way `DockingCont.cpp:136` re-parents the plugin's window, and all six `NPPM_DMM*` messages now name the panel by that pointer or by its name (`NppBigSwitch.cpp:3221-3282`). The proof is a plugin that registers two panels, reads both back through every one of the six, and then lets the host float the container, dock it again and press close twice — once on the panel that allows it, once on the one that vetoes `DMN_CLOSE`: `qa/phase88/probe/NppDockProbePlugin.mm`, **101 rows** against `expected.txt`, plus **54** on the next launch, where the `<PluginDlg>` chapter decides where the panels come back even though the plugin asked for a different container. It found two defects in code that had been in the tree since Phase 17 — a float or a re-dock silently un-parented every panel it moved, and `-updateCaption` wrote the composed caption into the panel's *name*, which is what `NPPM_DMMVIEWOTHERTAB` looks up — and moved one Phase-67 suite check off a message Phase 88 now answers. Surface **104 of 118**, the `to-implement` bucket **0** for the first time in the audit's history, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase88/README.md**)**
+**Current phase: Phase 89 — ✅ COMPLETE (A dialog the in-window menu bar opens appeared **behind** the frame — the user's report of 2026-12-12, with a screenshot of the About panel under it — for two reasons at once, and the phase fixes both. `NppMenuPopupController` sent the chosen row's action *inside* the tracking loop and then restored the main window with `makeKeyAndOrderFront:`, which raises it: every dialog the bar opened was ordered and buried in the same call sequence, which is why the toolbar and the key equivalents never showed the bug. The action now waits in `_pendingExecItem` (`NppMenuPopupController.mm:418-420`) and runs after the restore. And a port dialog was owned by nothing, so the first click on the frame buried it — the reference's rule comes from `::CreateDialogParam` taking `_hParent` (`StaticDialog.cpp:500`), and its Cocoa counterpart is `-[NSWindow addChildWindow:ordered:]`, which `NppOwnDialogToMainWindow` (`Sources/App/NppOwnedDialog.mm:48`) now applies to the 15 modeless dialogs and About. Owning them is what made the two roads off screen matter: the tray's `-orderOut:` and the yellow button's tile both take a child window with the parent, which a Windows owned window does not do (`minimizeDialogs()`, `Notepad_plus.cpp:8688`, exists precisely because hiding the frame does *not* hide the dialogs), so both roads detach on the way out and re-attach on the way back — from a weak registry, because the detach is what removes the dialogs from the frame's own child list, and the restore cannot walk a list it has emptied. `qa/phase89` drives the user's own chain (`-[NppMenuBarView openMenuAtIndex:]`, a type-ahead key read from the live menu, the real command) and reads the answer from `CGWindowListCopyWindowInfo` — the WindowServer's front-to-back list, not the app's belief about it — **9 rows**; with both fixes disabled the same seam reports `about-in-front=0`, `pref-in-front=0` and `pref-still-in-front=0`, which is the screenshot, measured. Surface **104 of 118** unmoved, suite **199 / 159 / 3457** unmoved, the p70 check the ownership change came closest to breaking green, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase89/README.md**)**
+**Previous phase: Phase 88 — ✅ COMPLETE (A plugin docks a panel — the seam this port has owed since Phase 17 is an `NSView *` a plugin hands over as `DockedWidgetData.hClient`, which the container adopts the way `DockingCont.cpp:136` re-parents the plugin's window, and all six `NPPM_DMM*` messages now name the panel by that pointer or by its name (`NppBigSwitch.cpp:3221-3282`). The proof is a plugin that registers two panels, reads both back through every one of the six, and then lets the host float the container, dock it again and press close twice — once on the panel that allows it, once on the one that vetoes `DMN_CLOSE`: `qa/phase88/probe/NppDockProbePlugin.mm`, **101 rows** against `expected.txt`, plus **54** on the next launch, where the `<PluginDlg>` chapter decides where the panels come back even though the plugin asked for a different container. It found two defects in code that had been in the tree since Phase 17 — a float or a re-dock silently un-parented every panel it moved, and `-updateCaption` wrote the composed caption into the panel's *name*, which is what `NPPM_DMMVIEWOTHERTAB` looks up — and moved one Phase-67 suite check off a message Phase 88 now answers. Surface **104 of 118**, the `to-implement` bucket **0** for the first time in the audit's history, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase88/README.md**)**
 **Previous phase: Phase 87 — ✅ COMPLETE (`NPPM_GETMENUHANDLE` answers the menu — the last `case` whose whole body was the reference's failure value now hands out the object that *is* the menu: the live Plugins popup for `NPPPLUGINMENU`, one bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else (`NppBigSwitch.cpp:1899-1907`). The proof is a plugin that **walks** what it was handed: `qa/phase87/probe/NppMenuProbePlugin.mm` reports **30 rows** against `expected.txt`, every value read out of the reference. The phase found two defects on the way — an `-[NSMenu itemAtIndex:]` that raises instead of answering `nil`, and a plugin's own `ShortcutKey` never reaching the row the host built for it. Surface **98 of 118**, the `recognised` bucket **0**, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase87/README.md**)**
 **Previous phase: Phase 86 — ✅ COMPLETE (Serve the plugin messages nobody answered — the surface went from 49 to **97 of the reference's 118** `NPPM_*` by adding 48 cases whose bodies are the ones `Notepad_plus::process` has, and the proof is a **real plugin**: `qa/phase86` builds `probe/NppProbePlugin.cpp` with `xcrun clang++`, installs it into the sandbox's `plugins/` through the real loader, and compares the **199 rows** it writes from inside `beNotified` — because a host log cannot tell "answered the reference's failure value for the wrong reason" from "answered it correctly". Driving it from `NPPN_READY` is what exposed the phase's first defect: **the port fired `NPPN_READY` before the command-line files were opened**, so a plugin obeying the documented "you may query the host now" gate saw the session's tabs and not the files the user had just named on the command line; the notification now sits at `AppDelegate.mm:2112`, after the command-line files are opened, where the reference's `NPPN_READY` goes out (`Notepad_plus_Window.cpp:325-356`). A second defect was in code that shipped in Phase 24 and had been **pinned wrong by the suite ever since**: `fileSaveSessionToPath:` captured with `includeUntitledDoc` YES, while the reference's `fileSaveSession` uses `getCurrentOpenedFiles`' **default argument** and so drops every tab with no file on disk (`NppIO.cpp:2921-2935`, `Notepad_plus.cpp:6616-6618`) — a session this port would have written, the Windows program would not. And two probe rows that had been blessed off the port's own behaviour were wrong **in the port's favour**: a null `NPPM_GETDARKMODECOLORS` struct answers `FALSE` (`NppBigSwitch.cpp:3776-3801`), not the editor's background colour, and a 7-bit file's buffer is `uniUTF8_NoBOM`, not `uni7Bit`, because `resolveLoadedEncoding` rewrites the detector's answer (`Buffer.cpp:1165-1174`) — both caught only by reading the reference for the value instead of reading the port, which is the whole argument for a harness that asks questions from outside. Four disagreements the port keeps because the Windows program has them are pinned rather than fixed: the four `HIDE*` signs disagree with each other, `NPPM_SETLINENUMBERWIDTHMODE` flips the line-number margin because the internal message it sends *toggles* it, `NPPM_GETTABCOLORID` falls back to the active view, and `NPPM_RELOADFILE` is the one published message the reference both answers **and** relays — a row only a plugin can see. `NPPM_TRIGGERTABBARCONTEXTMENU`'s modality is proved with `sample` showing the main thread inside `-[NppMenuPopupController _runLoop]`, not by the absence of a log line. The residue is named and numbered: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a plugin-hosted panel, and that is **Phase 88**. Suite **199 / 159 / 3457** unmoved, `qa/phase86` **3/3**, the audit's partition green, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase86/README.md**)**
-# PHASE_LOG.md — 89-phase pipeline (Phase 0 → Phase 88)
+# PHASE_LOG.md — 90-phase pipeline (Phase 0 → Phase 89)
 
 **Previous phase: Phase 85 — ✅ COMPLETE (Docking geometry persisted to `config.xml` — the chapter whose proof is a file and a relaunch rather than a picture, and which turned up a panel identity the port had been spelling wrong since Phase 41: `pszModuleName` is `Notepad++::InternalFunction`, not `notepad++`, and the name only became a defect once it became half of each row's identity on disk — see `qa/phase85/README.md**)
 **Previous phase: Phase 84 — ✅ COMPLETE (Docked-container caption + tab strip drawn 1:1 and measured on screen — the phase that opened on a defect which did not reproduce: the caption drew all along, so the deliverable became an instrument that could have disagreed with a claim about pixels, and five real drawing defects appeared as soon as the container's pixels could be read — see `qa/phase84/README.md**)
@@ -15,7 +16,7 @@
 **Previous phase: Phase 76 — ✅ COMPLETE (Behaviour parity golden tests for search, encodings, UDL and sessions — the phase that STOPS RE-PINNING: 75 phases asserted values a human typed next to the code under test, which is self-confirming, and this one found a Phase-13 assertion that had pinned a **defect** for 60 phases (`IDM_FORMAT_WIN_1252` greyed, "charsets wait for Phase 19/20") while `NppCommandDispatcher.mm` handled `IDM_FORMAT_ENCODE…KOI8R_CYRILLIC` nowhere and all 46 Encoding ▸ Character sets items were unreachable. Expectations now live in `qa/phase76/golden/` — 20 files whose headers name their authority: an **independent oracle** (Python `codecs` for 33 code pages both ways, Python `xml.etree` for `session.xml`/`.udl.xml`, `SCFIND_*`/`SCE_USER_*` **parsed** from the vendored headers — Scintilla 5 moved `SCFIND_REGEXP` to `0x00200000`, so typing constants yields a corpus that is confidently wrong); **derived-and-cited** (`encodings[]` + `menuCmdID.h` + `.rc`, the session reader/writer, the UDL reader, `convertExtendedToString`, `buildSearchFlags`), so a reference move fails `check` mode; and **plain pins** where vendored Scintilla/pugixml are the authority. `_runPhase76SelfTests:` (`AppDelegate.mm:36893`) merely *reads* that corpus, in six sections A–F, +45 checks, gated wholly on `NPP_QA_P76_GOLDEN`: `run.sh` launches twice and pins **199/159/3471** with it and **199/159/3426** without, so every earlier harness keeps its number. Two real defects — the greyed charset block (implemented verbatim from `NppCommands.cpp:3107-3207`, status-bar part read back out of the **menu's own label** like `GetMenuString`) and `iconvNameForCodepage` pointing 932/874 at `SHIFT-JIS`/`TIS-620`, which are JIS X 0201 and the strict TIS where `0x5C` is YEN SIGN and `0x7E` OVERLINE, while Windows 932/874 are the **Microsoft** tables: a Japanese file with a backslash came out `?`, invisible to any test whose two sides share one wrong table. Three lessons about goldens: pugixml emits `<X />` **with the space**; a golden must describe the model **after the reader** (all 35 attributes, the reader's defaults, `untitleTabRenamed` only when on); and `backupFilePath` is confined to `<userPath>/backup/<basename>`, hence a `{userPath}` placeholder resolved by the app and again by Python from the app's own report. One about harnesses: `NppSelfTest.cpp:1009` opens `english.xml` through a **cwd-relative** path and skips 4 checks when the open fails, so a launch from outside the root printed a green "ALL 195" — `run.sh` now `cd`s and pins all three totals, and `qa/phase73`/`74`/`75` got the same `cd`. 13 DOS pages stay unconvertible (no OEM pages in macOS `iconv`), pinned as `nullptr` and named in the README so the gap is a fact the suite holds. `run.sh` 5/5, `qa/phase73` 8/8, `74`/`75` green, Dock **23**, the user's tree and `session.xml` byte-identical — see the entry)**
 **Previous phase: Phase 75 — ✅ COMPLETE (Screenshot-diff harness vs reference app; fix visual deltas — the engine lives in `tools/` because Phases 76-83 compare screens too: `cgwinlist` (window id · pid · owner · bounds), `nppocr` (Vision text recognition, boxes in device px), `nppshot.py` (stdlib PNG geometry, and capture by CGWindow id, which is what lets the harness photograph the user's CrossOver reference without activating, raising or clicking it — and keeps the port from ever needing an activation, i.e. a Dock tile). `qa/phase75/mainwindow.py` compares structure, edge-to-edge distances, named colours and OCR text, and every difference carries the source-level fact that decides whose delta it is: **0 unexplained, 6 adjudicated** (`COLOR_BTNFACE` as Wine renders it ×2, the 96/72 point convention ×2, the Win32 status control's font-derived height, CrossOver's own title bar). The defect, found on the first run: every launch opened the Phase-3 demo C++ where the reference opens `newEmptyDocument()`'s empty "new 1" (`Buffer.cpp:1882`, `Parameters.h:501`) — the demo is a declared QA fixture now (`NppQaDemoDocumentRequested()` / `NPP_QA_DEMO_DOC=1`), and `run.sh` asserts BOTH halves because only the fixture half protects the suite's 3426 checks)**
 **Previous phase: Phase 74 — ✅ COMPLETE (Extract & wire all original icons 1:1 — `tools/extract_icons.py` owns the whole 327-file `PowerEditor/src/icons` tree and its `--verify` gate refuses any file that is neither shipped nor explained (328 assets pixel-identical, 316 shipped, 11 named dispositions). The defect it fixed: the port carried **only the light Fluent set**, so a dark toolbar drew the light art's `#212121` glyphs on the dark band — the reference does not tint one bitmap per appearance, it loads a different file (`ToolBar.cpp:502-528` + `Notepad_plus.rc:177-229`), and 0 of 47 regular icons match their twin. Also wired: `IDI_FIND_RESULT_ICON` (replacing the port's only invented glyph, an SF Symbol), `IDI_GET_INFO_FROM_TOOLTIP` on the Find strip, `IDI_ICONABSENT` as ImageList's last resort, and `icons/incrementalBg.bmp`'s `RGB(240,240,240)` band fill. Suite **199 / 159 / 3426**, `qa/phase74` **4/4**, the Phase-73 sweep **8/8**, see the Phase 74 entry at the end of this log)**
-**Overall progress: 89 of 89 phases complete (Phases 0-88 inclusive — the count is the number of ✅ rows in the tables below. **The pipeline is closed. Phase 88 landed on 2026-12-12 and closed the last open issue `docs/HANDOVER.md` carried: no ledger row says partial, no open issue is unowned, and the audit's `to-implement` bucket is empty for the first time in its history — every `NPPM_*` this port does not answer is unanswered by a decision it writes down beside the message id.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix, and Phase 88 is the counter-example: given a number, it emptied a bucket, closed a row that had said "partial" for 71 phases, and turned up two defects in code that had been passing every gate since Phase 17. What is left is maintenance — re-run the gates when the reference moves, and give every new claim an instrument in the same change.**)
+**Overall progress: 90 of 90 phases complete (Phases 0-89 inclusive — the count is the number of ✅ rows in the tables below. **The pipeline is closed, and Phase 89 is what a closed pipeline is for. Phase 88 landed on 2026-12-12 and closed the last open issue `docs/HANDOVER.md` carried: no ledger row says partial, no open issue is unowned, and the audit's `to-implement` bucket is empty for the first time in its history — every `NPPM_*` this port does not answer is unanswered by a decision it writes down beside the message id.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix, and Phase 88 is the counter-example: given a number, it emptied a bucket, closed a row that had said "partial" for 71 phases, and turned up two defects in code that had been passing every gate since Phase 17. **Phase 89 is the same lesson from the other side: it is the first phase this pipeline was given rather than the first it found.** A user ran the released build, clicked the menu bar, and every window came up behind the frame — a defect no gate in this repository could see, because every gate asked the port what it believed about its own windows and none had asked the WindowServer. It got a number, a harness that measures the screen instead of the app, and a row in Segment K beside the five it closed itself. What is left is maintenance — re-run the gates when the reference moves, and give every new claim an instrument in the same change.**)
 **Interlude (pre-Phase-20): ✅ light menu chrome — factory Windows scheme, mnemonics, ＋▼✕ shortcuts, drop list (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ "27 × new 1 tabs" suite-buffer hygiene fix — tab numbering now increments like Windows (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ grey toolbar backgrounds — BMP mask-colour key fix + pressed-nudge braces (see bottom of this log)**
@@ -186,6 +187,15 @@ made, not a bitmap the host owns — and it is the only phase of the five whose 
 docking code that had been passing every gate since Phase 17. The briefs below are kept as
 they were written, because the gaps they describe are the part that was real.
 
+**Phase 89 arrived after the pipeline closed, and it is the only row of this segment that no
+brief predicted.** The five above came out of `docs/HANDOVER.md`; this one came out of a person
+using the released build — they pressed the menu bar and every window came up behind the frame.
+Nothing in this repository could have seen it. Every gate that had ever looked at a window asked
+the *port* what it believed (`childWindows`, `windowLevel`, `isVisible`), and every one of those
+beliefs was correct while the screen was wrong. That is why the harness asks the WindowServer
+instead, and why a closed pipeline still wants a Segment K open: auditing the source finds
+everything the source fails to do, and nothing that the window manager does to it.
+
 | Phase | Scope | Status |
 |---|---|---|
 | 84 | Draw the docked-container caption and tab strip (ledger row 398) | ✅ |
@@ -193,6 +203,7 @@ they were written, because the gaps they describe are the part that was real.
 | 86 | Serve the plugin messages nobody answers (open issue 2, ledger row 122) | ✅ |
 | 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it cannot (open issue 2) | ✅ |
 | 88 | Let a plugin host a dockable panel (open issue 1, ledger rows 33 and 122) | ✅ |
+| 89 | A dialog the menu bar opens must not open behind the frame (user report 2026-12-12) | ✅ |
 
 ### What each of these five must deliver
 
@@ -480,8 +491,9 @@ entry, an entry loses its row, or the progress count in the header stops matchin
 | 86 | Serve the plugin messages nobody answers | ✅ | [entry](#phase-86-the-plugin-message-surface-served-by-a-plugin-2026-12-11) | [`qa/phase86`](../qa/phase86/) |
 | 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it  | ✅ | [entry](#phase-87-the-menu-handle-handed-over-2026-12-12) | [`qa/phase87`](../qa/phase87/) |
 | 88 | Let a plugin host a dockable panel | ✅ | [entry](#phase-88-a-plugins-panel-adopted-2026-12-12) | [`qa/phase88`](../qa/phase88/) |
+| 89 | A dialog the menu bar opens must not open behind the frame | ✅ | [entry](#phase-89-a-dialog-the-menu-bar-opens-in-front-2026-12-12) | [`qa/phase89`](../qa/phase89/) |
 
-**89 of 89 rows ✅.** 88 entries, 1 of them merged into another phase's work as their row says. 22 harness folders, 61 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
+**90 of 90 rows ✅.** 89 entries, 1 of them merged into another phase's work as their row says. 23 harness folders, 62 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
 <!-- END GENERATED: index -->
 
 ## Phase 0 — Source audit ✅ (2026-11-19)
@@ -6776,3 +6788,107 @@ three named groups — 6 deprecated by the reference's own comment, 6 this port 
 with a reason it writes in its own words, and 2 that take or answer an `HWND` the
 reference's own comment names — and `docs/HANDOVER.md` now has no open issue to hand to
 whoever comes next.
+
+## Phase 89 — a dialog the menu bar opens, in front ✅ (2026-12-12)
+
+**Scope.** The user's report of 2026-12-12: *"when I launch the app, press anything on the top
+bar — all of the windows spawn behind the main application window"*, with a screenshot of the
+About panel under the frame, and a demand that states what "fixed" has to mean — in front of the
+application, and locked in front of it. Two mechanisms produced that one symptom, and fixing the
+second exposed a third. Nothing in `docs/HANDOVER.md` predicted any of them, because none of
+them is visible in the source: the port's window state was correct in every way the port can
+observe, and the screen was wrong.
+
+**The command ran inside the tracking loop.** `NppMenuPopupController`'s teardown hands key
+status back to the main window with `-[NSWindow makeKeyAndOrderFront:]`, and that **raises** the
+frame. The chosen row's action used to be sent inside the tracking loop, so the sequence was:
+the command opens a dialog, the loop ends, the teardown raises the frame above it. Every dialog
+opened from the bar was ordered and buried in the same call sequence — and the toolbar and the
+key equivalents never passed through that teardown, which is exactly why only the menu bar
+showed the bug. The action is now stored instead of sent (`_pendingExecItem`,
+`NppMenuPopupController.mm:418-420`) and dispatched after the restore, so the menu path spawns a
+dialog where the other two paths already spawned it. Escape still executes nothing, because
+dismissal never sets the pending item — that is a row of the harness, not an assumption.
+
+**A port dialog was owned by nothing.** `StaticDialog::create` passes `_hParent` to
+`::CreateDialogParam` (`StaticDialog.cpp:500`), and for a top-level dialog that parent is its
+**owner**: Win32 keeps an owned window above its owner always, so clicking the frame cannot bury
+the dialog. Cocoa's counterpart is `-[NSWindow addChildWindow:ordered:]`, and without it a
+modeless dialog here is an ordinary same-level window that the first click on the main window
+puts behind the frame. `NppOwnDialogToMainWindow` (`Sources/App/NppOwnedDialog.mm:48`) is that
+rule, called from the 15 modeless dialogs' show paths and from About. "Locked in front" is what
+the child attachment buys, and the harness tests the buying, not the calling: it raises the frame
+under an open Preferences, which is the ordering a click on the frame performs, and asks the
+WindowServer who is on top.
+
+**Owning the dialogs is what made the two roads off screen matter.** On Windows an owned window
+is not hidden or minimized with its owner — which is why the reference needs
+`minimizeDialogs()` (`Notepad_plus.cpp:8688`) to name the dialogs it *does* want out of the way
+when the frame goes to the tray (`NppBigSwitch.cpp:3138` hides the frame with `ShowWindow`), and
+why the two dialogs missing from that list visibly stay behind: the p70 suite check has pinned
+that upstream omission since Phase 70. AppKit hides and miniaturizes a child window *with* its
+parent, so both roads now detach the visible dialogs on the way out
+(`NppDetachVisibleOwnedDialogs()`, called from `NppCommandDispatcher.mm:6379` and from
+`windowWillMiniaturize:`) and re-attach them on the way back. Only the visible ones: the
+reference's `restoreMinimizeDialogs` (`Notepad_plus.cpp:8706-8712`) shows exactly the dialogs it
+hid and no others, and a dialog the user closed while the frame was away stays closed.
+
+**The registry exists because the detach does.** A restore that walked `childWindows` would find
+nothing to walk — detaching is what removes the dialogs from it — so `NppOwnedDialog.mm` keeps a
+weak list of everything it ever attached and `NppReattachOwnedDialogsToFrame()` re-places the
+visible ones. Weak because the dialogs belong to their owners (the dispatcher's members,
+AppKit's About panel): a strong list would outlive them, and a dangling pointer in a list walked
+on every restore is a crash waiting for a closed dialog. This is also why the two roads differ
+from each other in the code and not in the outcome: the tray's `-orderOut:` needs the detach to
+keep the dialogs on screen, and the yellow button's tile needs it for the same reason but then
+needs the re-attach to *place* them, because AppKit brings a child back below the frame.
+
+**The one place AppKit's child-above rule does not hold.** Every attach the port makes puts the
+child above the parent, and the harness relies on that being true — except on the way out of the
+Dock's tile. `-windowDidDeminiaturize:` fires while the restore's own raise of the owner is still
+in flight: an attach made there is in the parent's child list and still reads **under** the frame
+in the WindowServer's front-to-back list (index 4 against the frame's 3), and the same attach one
+pass of the main queue later reads above it (3 against 4). The re-attach is therefore deferred
+one pass, which is also the first moment the user could have seen the difference. The
+notification is not even synchronous with the call: measured, it arrives **542 ms** after
+`-[NSWindow deminiaturize:]` has returned, so the port is reacting to the restore being over
+rather than scheduling around it. `-windowDidDeminiaturize:` is the hook
+(`AppDelegate.mm:20733`) because a Dock-tile click is AppKit's own code all the way through and
+never calls anything the port owns.
+
+**What the harness had to learn.** `qa/phase89` refuses to accept anything weaker than the user's
+flow: `-[NppMenuBarView openMenuAtIndex:]` opens the real popup, the row is chosen by a
+type-ahead character computed from the live menu the way `-_keyDown:` matches it (so a change to
+the generated mnemonic table shows up as `about-key=` moving), the real command runs, and the
+answer is read from `CGWindowListCopyWindowInfo` — the WindowServer's list, not
+`childWindows`, because the whole complaint is about what the screen shows. Three things had to
+be measured before the first honest row could be written. The seam starts from an `NSTimer`
+rather than a dispatched block, because libdispatch will not drain a block submitted from inside
+a running main-queue block and the phase's own fix *is* such a block — a seam inside one could
+never observe the fix it tests. It drains the event queue to become active at all, because a bare
+`runMode:` pump never sees AppKit's did-become-active: with a 30-line probe app the WindowServer
+and `NSRunningApplication` both reported the app frontmost while `NSApp.isActive` stayed `NO`
+through 10 s of pumping and turned `YES` on the first pass of `nextEventMatchingMask:`. And it
+settles past the notification *and* the deferred pass, for the 542 ms above.
+
+**The pre-fix run, which is what makes the rows checks.** Both fixes disabled — the action sent
+inside the loop, `NppOwnDialogToMainWindow()` returning early — the same seam on the same build
+reports `about-in-front=0`, `about-owned=0`, `pref-in-front=0`, `pref-still-in-front=0` and
+`min-back-above=0`, and `debug-in-front=1`: the direct command path was already correct, which is
+the diagnosis confirming itself. The fixed run reports all nine rows green, the three suites
+unmoved at **199 / 159 / 3457**, and the p70 check intact — the check the ownership change came
+closest to breaking, since a dialog that is now a child of the frame behaves differently when the
+frame goes away, and that is precisely what p70 measures.
+
+**What this phase does not claim.** It does not claim every window in the port is owned: the
+attachment is on the 15 modeless dialogs the reference's own `minimizeDialogs` list names, plus
+About and the two dialogs the reference's list forgot (`Notepad_plus.h:357-360` against
+`Notepad_plus.cpp:8689-8691`), which stay unowned exactly as they stay on screen — the upstream
+bug is ported, not corrected, and p70 pins it. It does not claim a modal sheet or an `NSAlert`
+is owned: those are not the reference's `CreateDialogParam` dialogs and are not touched. It does
+not claim the tile's ordering is AppKit's doing corrected by luck: the deferred attach is a
+measured response to a measured 542 ms, and if a future macOS delivers the notification after the
+raise instead of before it, the row `min-back-above` is the thing that will say so. And it does
+not claim a harness would have caught this one without the user: every gate that ran before the
+report passed, and passed correctly — what was missing was an instrument that looked at the
+screen, and `qa/phase89` is that instrument now.

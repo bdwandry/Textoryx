@@ -7,6 +7,7 @@
 
 #import "NppRunMacroDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppCommandDispatcher.h"
 
@@ -219,6 +220,7 @@ namespace
 	[self initMacroList];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 	[_window center];			// DM_REPOSITION (:47)
 }
 

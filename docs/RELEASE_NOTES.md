@@ -20,10 +20,10 @@ prose and the data disagree.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 5,960,502 bytes, sha256 `5b62135d756c7f90ecd039f25fd202e9…`, built 2026-12-11 09:50 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,642,373 bytes, sha256 `52ffa925ef5fbd8e0a5bd4553768543f…`, built 2026-12-11 09:50 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 5,967,881 bytes, sha256 `be3bce27bd8fa8de42ca8841a6334b18…`, built 2026-12-12 14:37 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,679,641 bytes, sha256 `e43e60c4f0d1f6c19a3dc1fddf8f8cfc…`, built 2026-12-12 14:37 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-12 06:47; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-12 14:42; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -158,4 +158,7 @@ sources they describe (`qa/phase80/docs.py`, `qa/phase83/release.py`).
 
 | Version | Windows counterpart | Notes |
 |---|---|---|
-| **8.9.9.1** (arm64) | `npp.8.9.9.1.Installer.x64.exe` | first macOS release. The version has one source — `NppCore::version()` (`PACKAGING.md`) — so the bundle's `CFBundleVersion`, the two artifact names, the About dialog and `NPPM_GETNPPVERSION` cannot disagree, and `zsh qa/phase83/run.sh plan` proves the fifth place it appears, the reference's own `VERSION_PRODUCT_VALUE` in `resource.h:28`, is the same number |
+| **8.9.9.1** (arm64) | `npp.8.9.9.1.Installer.x64.exe` | first macOS release. The version has one source — `NppCore::version()` (`PACKAGING.md`) — so the bundle's `CFBundleVersion`, the two artifact names, the About dialog and `NPPM_GETNPPVERSION` cannot disagree, and `zsh qa/phase83/run.sh plan` proves the fifth place it appears, the reference's own `VERSION_PRODUCT_VALUE` in `resource.h:28`, is the same number. The artifacts above were rebuilt on 2026-12-12 after Phase 89, the first
+defect reported against a shipped build: a dialog opened from the in-window menu bar appeared
+behind the frame. The version number did not move, because the version is the Windows
+counterpart's number and the Windows counterpart did not change — the two files' hashes did |

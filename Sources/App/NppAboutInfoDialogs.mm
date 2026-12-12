@@ -8,6 +8,7 @@
 
 #import "NppAboutInfoDialogs.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppEditorView.h"	// nppStr2Clipboard
 
@@ -145,6 +146,7 @@ namespace
 	[_window center];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 // refreshDebugInfo (AboutDlg.cpp:689-703) — the placeholder is replaced
@@ -533,6 +535,7 @@ namespace
 	[_window center];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)closeDialog:(id)sender

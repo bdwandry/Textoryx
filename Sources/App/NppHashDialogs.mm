@@ -8,6 +8,7 @@
 
 #import "NppHashDialogs.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppEditorView.h"	// nppStr2Clipboard
 
@@ -245,6 +246,7 @@ NSString *NppHashHex(NppHashType type, const void *data, size_t len)
 	[_window center];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)hideWindow
@@ -476,6 +478,7 @@ NSString *NppHashHex(NppHashType type, const void *data, size_t len)
 	[_window center];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)hideWindow

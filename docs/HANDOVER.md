@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 5,960,502 bytes, sha256 `5b62135d756c7f90ecd039f25fd202e9…`, built 2026-12-11 09:50 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,642,373 bytes, sha256 `52ffa925ef5fbd8e0a5bd4553768543f…`, built 2026-12-11 09:50 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 5,967,881 bytes, sha256 `be3bce27bd8fa8de42ca8841a6334b18…`, built 2026-12-12 14:37 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,679,641 bytes, sha256 `e43e60c4f0d1f6c19a3dc1fddf8f8cfc…`, built 2026-12-12 14:37 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-12 06:47; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-12 14:42; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -133,8 +133,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase86` | Phase 86 — the plugin messages nobody answered (`qa/phase86`) | itself |
 | `qa/phase87` | Phase 87 — `NPPM_GETMENUHANDLE` answers the menu (`qa/phase87`) | itself |
 | `qa/phase88` | Phase 88 — a plugin docks a panel (`qa/phase88`) | itself |
+| `qa/phase89` | Phase 89 — a dialog the menu bar opens is in front (`qa/phase89`) | itself |
 
-**22 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**23 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -238,6 +239,16 @@ it in the table above, and the 14 `NPPM_*` this port does not answer are the aud
 three named groups — 6 the reference's own comment deprecates, 6 this port rules out in
 its own words, 2 that name an `HWND` this platform has no value for. Nothing is waiting
 on a decision from whoever picks this up next.
+
+**One issue has arrived since the close, and it is closed.** A user ran the released build,
+pressed the menu bar, and every window came up behind the frame (Phase 89, 2026-12-12). It is
+worth recording as the one thing this document's completeness could not cover: every gate that
+had ever looked at a window asked the *port* what it believed — `childWindows`, `windowLevel`,
+`isVisible` — and every one of those beliefs was correct while the screen was wrong. The fix is
+two mechanisms the reference has and the port did not (the popup loop restores the frame before
+it runs the chosen command, and a dialog is now a child of the frame the way `CreateDialogParam`'s
+parent makes it on Windows), and the instrument is `qa/phase89`, which reads the WindowServer's
+front-to-back list instead of the app's opinion. There is no open issue again.
 
 The issue this document carried since Phase 17 — **a plugin could not host a dockable
 panel** (row 33, and the two messages then left in the api-gap table) — closed in
@@ -390,7 +401,7 @@ the bundle rather than trusting the script that made it.
 
 ## If you continue the work
 
-The pipeline has 89 phases and all 89 are ✅. There is no open issue and no planned
+The pipeline has 90 phases and all 90 are ✅. There is no open issue and no planned
 phase left: **there is no "next phase"**, and what follows is ordinary maintenance
 against the same rules, and the work that keeps this port honest is the work of measuring
 it again whenever the reference moves.

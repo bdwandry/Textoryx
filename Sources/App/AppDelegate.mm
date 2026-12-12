@@ -26,6 +26,7 @@
 #import "NppMenuPopupController.h" // Windows-style owner-drawn dropdowns (Phase 18)
 #import "NppContextMenuBuilder.h"    // Phase 72 — ContextMenu::create (the two popups)
 #import "NppMenuMnemonics.h"       // rc access-key underline table (generated)
+#import "NppOwnedDialog.h"         // the owned-dialog z-order (Phase 89)
 #import "NppFindDialog.h"          // Find dialog + Finder engine (Phase 25, FindReplaceDlg port)
 #import "NppSearchResultWindow.h"  // Search results panel (Phase 28, Finder port)
 #import "NppProgressPanel.h"       // Progress window (Phase 28, Find/Replace in Files)
@@ -267,7 +268,13 @@ static NSString *NppW2NS(const std::wstring &w)
 @end
 
 @interface AppDelegate () <NppViewManagerDelegate, NppTabBarViewDelegate, NppStatusBarViewDelegate, NSWindowDelegate>
-@property (nonatomic, strong) NSWindow *mainWindow;
+// NPP_QA_PHASE89 (qa/phase89) — the owned-dialog z-order, driven through the
+// menu bar. Declared here rather than left to the @implementation, because the
+// seam is started from a timer block and the call would otherwise not compile.
+- (void)_qa89Act;
+// Redeclared readwrite for the owner; the public header (AppDelegate.h) keeps
+// it readonly for the dialog-ownership readers (NppOwnedDialog.mm).
+@property (nonatomic, strong, nullable) NSWindow *mainWindow;
 @property (nonatomic, strong) NppEditorView *editor;      // Windows ref: _mainEditView
 @property (nonatomic, strong) NppEditorView *subEditor;   // Windows ref: _subEditView
 @property (nonatomic, strong) NSSplitView *splitView;     // Windows ref: _docSplitter
@@ -954,7 +961,6 @@ private:
 	[(NppMainWindow *)self.mainWindow setMiniaturizeOverride:^BOOL {
 		return [wselfTray.dispatcher traySysCommand:NppScMinimize];
 	}];
-
 	// Editor area: the real Scintilla 5.6.9 engine (Cocoa frontend) wrapped in
 	// NppEditorView — the macOS equivalent of the Windows ScintillaEditView
 	// (same engine, same SCI_ messages, Notepad++-typed API). Both edit views
@@ -2588,6 +2594,328 @@ private:
 				[self.dispatcher command:IDM_FILE_RENAME];	// untitled start doc -> tab panel
 		});
 	}
+
+	// NPP_QA_PHASE89 (qa/phase89): the dialog z-order a menu-bar click must
+	// produce — in front of the frame and locked there. Started from a timer
+	// rather than from a dispatched block, for two reasons: the launch has to be
+	// over (the window, the menus and the first paint all settle first), and the
+	// seam must not run INSIDE a main-queue block — libdispatch will not drain a
+	// block submitted from within one until that block returns, and the seam
+	// pumps the queue itself to watch the port's own deferred work. Measured
+	// 2026-12-12: a block deferred from inside the seam ran only after the seam
+	// had finished, the same block deferred from a timer context ran on the next
+	// pump. See _qa89Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE89"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa89Act];
+		}];
+	}
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE89 (qa/phase89) — the dialog z-order a menu-bar click produces,
+// measured on the WindowServer's own list.
+//
+// The user's report of 2026-12-12: every window spawned from the in-window
+// menu bar appeared BEHIND the main window. Two mechanisms, both fixed now,
+// and this seam drives both through the exact chain the user's click takes —
+// NppMenuBarView -openMenuAtIndex: → NppMenuPopupController's real tracking
+// loop → the chosen row's action → the dialog's own order-front:
+//
+//   * the chosen row's command runs after the popup's teardown restored the
+//     frame (NppMenuPopupController.mm), so the frame is never raised above
+//     a dialog the action had just spawned;
+//   * the dialog is a child of the frame (NppOwnedDialog.mm) — the Cocoa
+//     counterpart of the reference's owned dialogs (StaticDialog.cpp:500) —
+//     so raising the frame cannot bury it.
+//
+// The row is chosen with the loop's own keyboard model: a type-ahead
+// character computed from the live NSMenu exactly the way -_keyDown: matches
+// (mnemonic character, first-character fallback), posted from a background
+// thread into the queue the polling loop drains; Escape is posted the same
+// way for the dismiss check. Nothing substitutes for a handler — the popup
+// opens, executes and tears down exactly as under a pointer.
+//
+// Z-order is measured with CGWindowListCopyWindowInfo: the WindowServer's
+// front-to-back list, so the harness reads what the screen shows, not what
+// the app believes.
+// ---------------------------------------------------------------------------
+
+// Two things the seam needs before it measures anything, and one call does both.
+// The WindowServer's on-screen list lags a synchronous order-front by one turn of
+// the app's loop (measured 2026-12-12: the About panel read "not on screen"
+// immediately after its action returned, and index 3 — above the frame's 4 —
+// after this settle), and the port's own deferred work (the re-attach
+// -windowDidDeminiaturize: hands to the main queue) runs on a dispatched block.
+// -runMode:beforeDate: services the event queue AND the main queue; the plain
+// -nextEventMatchingMask: dequeue does not run dispatched blocks at all —
+// measured: a block deferred from the deminiaturize notification ran only after
+// the seam had finished. So: settle the loop the way the app's own loop does,
+// then measure.
+static void _qa89Settle(NSTimeInterval seconds)
+{
+	const NSDate *to = [NSDate dateWithTimeIntervalSinceNow:seconds];
+	while ([to timeIntervalSinceNow] > 0)
+		[[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
+		                         beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+}
+
+// The WindowServer's front-to-back index of an on-screen window — 0 is the
+// frontmost — or -1 when the window is not in the on-screen list.
+static NSInteger _qa89ServerIndex(NSWindow *w)
+{
+	if (!w)
+		return -1;
+	CFArrayRef list = CGWindowListCopyWindowInfo(
+		kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
+		kCGNullWindowID);
+	NSInteger idx = -1;
+	const CFIndex n = CFArrayGetCount(list);
+	for (CFIndex i = 0; i < n; ++i)
+	{
+		CFDictionaryRef info = (CFDictionaryRef)CFArrayGetValueAtIndex(list, i);
+		CFNumberRef pidRef = (CFNumberRef)CFDictionaryGetValue(info, kCGWindowOwnerPID);
+		CFNumberRef numRef = (CFNumberRef)CFDictionaryGetValue(info, kCGWindowNumber);
+		long long pid = 0, num = 0;
+		if (pidRef)
+			CFNumberGetValue(pidRef, kCFNumberLongLongType, &pid);
+		if (numRef)
+			CFNumberGetValue(numRef, kCFNumberLongLongType, &num);
+		if (pid == getpid() && num == (long long)w.windowNumber)
+		{
+			idx = i;
+			break;
+		}
+	}
+	CFRelease(list);
+	return idx;
+}
+
+// The set of this process's visible windows, for the "what appeared" diffs.
+static NSSet<NSNumber *> *_qa89VisibleWindows(void)
+{
+	NSMutableSet<NSNumber *> *s = [NSMutableSet set];
+	for (NSWindow *w in NSApp.windows)
+		if (w.isVisible)
+			[s addObject:@(w.windowNumber)];
+	return s;
+}
+
+// The window that became visible since `before` (nil when none did).
+static NSWindow *_qa89NewlyVisibleAfter(NSSet<NSNumber *> *before)
+{
+	for (NSWindow *w in NSApp.windows)
+		if (w.isVisible && ![before containsObject:@(w.windowNumber)])
+			return w;
+	return nil;
+}
+
+// Post a key-down `delay` seconds from now, from a detached thread: the
+// popup's polling loop — which blocks the main thread — dequeues it from the
+// app event queue, the way it dequeues the WindowServer's own.
+static void _qa89PostKeyAfterDelay(unichar c, NSTimeInterval delay)
+{
+	[NSThread detachNewThreadWithBlock:^{
+		[NSThread sleepForTimeInterval:delay];
+		NSString * const s = [NSString stringWithFormat:@"%C", c];
+		NSEvent *ev = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+		                          modifierFlags:0 timestamp:0 windowNumber:0 context:nil
+		                     characters:s charactersIgnoringModifiers:s
+		                          isARepeat:NO keyCode:0];
+		[NSApp postEvent:ev atStart:NO];
+	}];
+}
+
+// The type-ahead model of NppMenuPopupController -_keyDown:: each enabled,
+// non-separator row answers as its mnemonic character, first character as
+// fallback, and a character matching exactly one row executes it. Find the
+// character that executes the row of `cmdID` and nothing else.
+static unichar _qa89UniqueKeyIn(NSMenu *menu, NSInteger cmdID)
+{
+	[menu update];   // the same validation pass the popup run does on open
+	for (unichar c = 'A'; c <= 'Z'; ++c)
+	{
+		NSMutableArray<NSMenuItem *> *matches = [NSMutableArray array];
+		for (NSMenuItem *it in menu.itemArray)
+		{
+			if (it.isSeparatorItem || it.isHidden || !it.isEnabled)
+				continue;
+			const NSInteger mn = NppMenuItemMnemonic(it);
+			NSString * const t = it.title;
+			const unichar key = (mn >= 0 && (NSUInteger)mn < t.length)
+			                    ? [t characterAtIndex:(NSUInteger)mn]
+			                    : (t.length ? [t characterAtIndex:0] : 0);
+			if (key && toupper(key) == c)
+				[matches addObject:it];
+		}
+		if (matches.count == 1 && matches.firstObject.tag == cmdID)
+			return c;
+	}
+	return 0;
+}
+
+- (void)_qa89Act
+{
+	// The popup loop dismisses when the app is not active (a click on another
+	// app closes a Windows menu), and this harness launch is not active when
+	// the seam starts. The wait below drains the event queue the way
+	// -[NSApp run] does, and that is the whole trick: AppKit's
+	// did-become-active arrives as an EVENT in that queue, and a bare run-mode
+	// pump never sees it — measured 2026-12-12 with a 30-line probe app: the
+	// WindowServer and NSRunningApplication both reported the app frontmost
+	// while NSApp.isActive stayed NO through 10 s of runMode: pumping, and
+	// turned YES on the first pass of the queue below, after the app's own
+	// activateIgnoringOtherApps: — no external activation needed.
+	[NSApp activateIgnoringOtherApps:YES];
+	const CFAbsoluteTime qa89T0 = CFAbsoluteTimeGetCurrent();
+	const NSDate *qa89Deadline = [NSDate dateWithTimeIntervalSinceNow:12.0];
+	while (!NSApp.isActive && [qa89Deadline timeIntervalSinceNow] > 0)
+	{
+		NSEvent *ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+		                                 untilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]
+		                                    inMode:NSDefaultRunLoopMode
+		                                   dequeue:YES];
+		if (ev)
+			[NSApp sendEvent:ev];
+	}
+
+	NppMenuBarView *bar = self.menuBar;
+	const NSUInteger helpIdx = [bar.titles indexOfObject:@"?"];
+	const NSUInteger settingsIdx = [bar.titles indexOfObject:@"Settings"];
+	NSLog(@"p89: active=%d wait=%.1f frame-key=%d titles=%ld help=%ld settings=%ld",
+	      (int)NSApp.isActive, CFAbsoluteTimeGetCurrent() - qa89T0,
+	      (int)self.mainWindow.isKeyWindow,
+	      (long)bar.titles.count, (long)helpIdx, (long)settingsIdx);
+
+	unichar aboutKey = 0, prefKey = 0;
+	if (helpIdx != NSNotFound && settingsIdx != NSNotFound)
+	{
+		aboutKey = _qa89UniqueKeyIn([self.dispatcher menuBarView:bar menuForIndex:helpIdx],
+		                            IDM_ABOUT);
+		prefKey = _qa89UniqueKeyIn(
+			[self.dispatcher menuBarView:bar menuForIndex:settingsIdx],
+			IDM_SETTING_PREFERENCE);
+	}
+	NSLog(@"p89: about-key=%C pref-key=%C", aboutKey, prefKey);
+	if (!NSApp.isActive || !aboutKey || !prefKey)
+	{
+		NSLog(@"p89: reported");
+		return;
+	}
+
+	// ---- 1. the user's exact repro: ? -> About Notepad++ --------------------
+	NSSet<NSNumber *> *before = _qa89VisibleWindows();
+	_qa89PostKeyAfterDelay(aboutKey, 0.5);
+	[bar openMenuAtIndex:helpIdx];
+	_qa89Settle(0.4);
+	NSWindow *about = _qa89NewlyVisibleAfter(before);
+	NSLog(@"p89: about-spawned=%d about-in-front=%d about-owned=%d",
+	      (int)(about != nil),
+	      (int)(about && _qa89ServerIndex(about) >= 0
+	            && _qa89ServerIndex(about) < _qa89ServerIndex(self.mainWindow)),
+	      (int)(about && [self.mainWindow.childWindows containsObject:about]));
+	if (about)
+	{
+		[about performClose:nil];
+		_qa89Settle(0.3);
+		NSLog(@"p89: about-closed=%d", (int)!about.isVisible);
+	}
+
+	// ---- 2. Escape dismisses and executes nothing ---------------------------
+	before = _qa89VisibleWindows();
+	_qa89PostKeyAfterDelay(0x1b, 0.5);   // Esc — the loop's own dismissal
+	[bar openMenuAtIndex:helpIdx];
+	_qa89Settle(0.3);
+	NSLog(@"p89: esc-spawned-nothing=%d frame-key-after-close=%d",
+	      (int)(_qa89NewlyVisibleAfter(before) == nil),
+	      (int)self.mainWindow.isKeyWindow);
+
+	// ---- 3. a port dialog through the direct command (the toolbar path) -----
+	[self.dispatcher command:IDM_DEBUGINFO];
+	_qa89Settle(0.4);
+	NSWindow *dbg = nil;
+	for (NSWindow *w in NSApp.windows)
+		if (w.isVisible && [w.title isEqualToString:@"Debug Info"])
+			dbg = w;
+	NSLog(@"p89: debug-spawned=%d debug-in-front=%d debug-owned=%d",
+	      (int)(dbg != nil),
+	      (int)(dbg && _qa89ServerIndex(dbg) >= 0
+	            && _qa89ServerIndex(dbg) < _qa89ServerIndex(self.mainWindow)),
+	      (int)(dbg && [self.mainWindow.childWindows containsObject:dbg]));
+	if (dbg)
+	{
+		[dbg performClose:nil];
+		_qa89Settle(0.3);
+	}
+
+	// ---- 4. Settings -> Preferences through the same popup chain ------------
+	before = _qa89VisibleWindows();
+	_qa89PostKeyAfterDelay(prefKey, 0.5);
+	[bar openMenuAtIndex:settingsIdx];
+	_qa89Settle(0.4);
+	NSWindow *pref = _qa89NewlyVisibleAfter(before);
+	NSLog(@"p89: pref-spawned=%d pref-in-front=%d pref-owned=%d",
+	      (int)(pref != nil),
+	      (int)(pref && _qa89ServerIndex(pref) >= 0
+	            && _qa89ServerIndex(pref) < _qa89ServerIndex(self.mainWindow)),
+	      (int)(pref && [self.mainWindow.childWindows containsObject:pref]));
+
+	// ---- 5. locked in front: raise the frame under the dialog ---------------
+	// This is the ordering a click on the frame performs. The reference's
+	// owned dialog cannot be buried by it (an owned window is always above
+	// its owner); the child attachment here gives the same answer.
+	if (pref)
+	{
+		[self.mainWindow makeKeyAndOrderFront:nil];
+		_qa89Settle(0.4);
+		NSLog(@"p89: pref-still-in-front=%d pref-still-owned=%d",
+		      (int)(_qa89ServerIndex(pref) >= 0
+		            && _qa89ServerIndex(pref) < _qa89ServerIndex(self.mainWindow)),
+		      (int)[self.mainWindow.childWindows containsObject:pref]);
+		[pref performClose:nil];
+		_qa89Settle(0.3);
+	}
+
+	// ---- 6. the frame goes away, the dialog does not ------------------------
+	// The other half of the reference's owned rule: an owned window is not taken
+	// with its owner, which is why minimizeDialogs() (Notepad_plus.cpp:8688) has
+	// to name the dialogs it wants hidden and why the two it forgets stay behind.
+	// AppKit hides and miniaturizes children with the parent, so the port detaches
+	// them for the duration (NppCommandDispatcher.mm's tray road, and
+	// -windowWillMiniaturize: here). The frame is put away two ways, and both are
+	// claimed: the tray's orderOut, and the yellow button's real miniaturize.
+	[self.dispatcher command:IDM_DEBUGINFO];
+	_qa89Settle(0.4);
+	NSWindow *dbg2 = nil;
+	for (NSWindow *w in NSApp.windows)
+		if (w.isVisible && [w.title isEqualToString:@"Debug Info"])
+			dbg2 = w;
+	[self.mainWindow miniaturize:nil];
+	_qa89Settle(0.5);
+	int miniaturized = (int)self.mainWindow.isMiniaturized;
+	int dbg2_stayed = (int)(dbg2 && dbg2.isVisible && _qa89ServerIndex(dbg2) >= 0);
+	[self.mainWindow deminiaturize:nil];
+	// The notification AppKit posts for the restore is the restore's own
+	// completion — measured 2026-12-12, 542 ms after -deminiaturize: returned —
+	// and the port's re-attach rides on the next pass after that. Settle past
+	// both, then measure.
+	_qa89Settle(1.5);
+	NSLog(@"p89: min-frame-gone=%d min-dialog-stayed=%d min-back-above=%d min-reattached=%d",
+	      miniaturized, dbg2_stayed,
+	      (int)(dbg2 && _qa89ServerIndex(dbg2) >= 0
+	            && _qa89ServerIndex(dbg2) < _qa89ServerIndex(self.mainWindow)),
+	      (int)(dbg2 && [self.mainWindow.childWindows containsObject:dbg2]));
+	if (dbg2)
+	{
+		[dbg2 performClose:nil];
+		_qa89Settle(0.3);
+	}
+
+	NSLog(@"p89: reported");
 }
 
 // NppBigSwitch.cpp:2493 NPPM_INTERNAL_CHECKDOCSTATUS — see the observer
@@ -20376,6 +20704,57 @@ static NSString *nppTrayPolicyName(NSApplicationActivationPolicy policy)
 	// outranks a hide: if the window got here it is being destroyed, not put away.
 	_mainWindowHiddenToTray = NO;
 	return YES;
+}
+
+// Phase 89 — the yellow button, the Dock's Minimize and Cmd-M: the other road
+// that takes the frame off screen, and the default one (`MinimizeToTray` is off).
+// On Windows an owned dialog is not minimized with its owner — it stays on the
+// desktop, which is what the reference's own tray code argues for:
+// minimizeDialogs() (Notepad_plus.cpp:8688) exists because hiding the frame does
+// NOT hide the dialogs, and the two hash windows missing from that list visibly
+// stay behind (the p70 suite check pins exactly that). AppKit miniaturizes a
+// child window with its parent, so the visible dialogs leave the child list for
+// the duration of the tile: without the detach the dialog goes into the tile
+// with the frame, with it the dialog stays on the desktop the way the reference
+// leaves it.
+//
+// What this leaves behind is not a list the frame is holding: the detach takes
+// the dialogs out of the frame's child list, and that is exactly why the restore
+// cannot walk `childWindows` for them. NppOwnedDialog.mm's registry is what
+// still knows they belong to the frame, and -windowDidDeminiaturize: below is
+// what puts that back.
+- (void)windowWillMiniaturize:(NSNotification *)notification
+{
+	if (notification.object != self.mainWindow)
+		return;
+	NppDetachVisibleOwnedDialogs();
+}
+
+- (void)windowDidDeminiaturize:(NSNotification *)notification
+{
+	if (notification.object != self.mainWindow)
+		return;
+	// The owned dialogs go back into the frame's child list — on the next pass
+	// of the main queue, not here. This is the one place AppKit's child-above
+	// rule does not hold: the restore raises the owner, and this notification
+	// (which is the last of the three the restore posts — did-become-key,
+	// did-become-main, did-deminiaturize, measured in that order) still fires
+	// before that raise is finished. An attach made from here is in the parent's
+	// child list and reads UNDER the frame in the WindowServer's own front-to-
+	// back list (index 4 against the frame's 3); the same attach on the next
+	// pass of the main queue reads above it (3 against 4). The next pass is also
+	// the first moment the user could have seen the difference.
+	//
+	// The notification itself is asynchronous to the call: measured 2026-12-12,
+	// it arrives 542 ms after -[NSWindow deminiaturize:] has returned, so this
+	// is the port reacting to the restore being over rather than trying to
+	// schedule something around it.
+	// Nothing of the delegate's is captured: the re-attach works from the
+	// registry and the frame it finds through the delegate, so the block does not
+	// keep the delegate alive past its own turn.
+	dispatch_async(dispatch_get_main_queue(), ^{
+		NppReattachOwnedDialogsToFrame();
+	});
 }
 
 // Notepad_plus::backupDocument (Notepad_plus.cpp:8985-9005) worker thread:

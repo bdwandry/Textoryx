@@ -8,6 +8,7 @@
 
 #import "NppFindDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppEditorView.h"
 #import "NppViewManager.h"
@@ -1048,6 +1049,7 @@ static NSButton *NppMakeMultilineButton(NSRect frame, NSString *title, id target
 	if (toShow) {
 		NppInstallDialogKeyLoop(_window);
 		[_window makeKeyAndOrderFront:nil];
+		NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 		[_window makeFirstResponder:_comboFind];       // ::SetFocus(IDFINDWHAT) (:5093)
 	} else {
 		[_window orderOut:nil];                        // displayEnhanced(false)

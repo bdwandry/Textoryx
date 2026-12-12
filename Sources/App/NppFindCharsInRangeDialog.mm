@@ -7,6 +7,7 @@
 
 #import "NppFindCharsInRangeDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppEditorView.h"
 #import "NppViewManager.h"
@@ -278,6 +279,7 @@ namespace
 		[_window center];                              // goToCenter (:52)
 		NppInstallDialogKeyLoop(_window);
 		[_window makeKeyAndOrderFront:nil];
+		NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 		// WM_INITDIALOG returns TRUE (:55) — Windows then focuses the first
 		// control of the template, IDC_NONASCCI_RADIO. Without this AppKit's
 		// auto initialFirstResponder lands on the Direction radios instead.

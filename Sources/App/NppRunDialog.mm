@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #import "NppRunDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
@@ -210,6 +211,7 @@ static NSString *NppRunDlgW2NS(const std::wstring &w)
 	// every show; ::SetFocus(IDC_COMBO_RUN_PATH) → makeFirstResponder:.
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 	[_window center];
 	[_window makeFirstResponder:_combo];
 }

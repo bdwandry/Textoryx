@@ -7,6 +7,7 @@
 
 #import "NppStyleConfigDialog.h"
 #import "NppChromeAccessibility.h"
+#import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
 #import "NppColourPicker.h"
 #import "NppCommandDispatcher.h"
@@ -188,6 +189,7 @@ namespace
 	[self _centerInScreen];
 	NppInstallDialogKeyLoop(_window);
 	[_window makeKeyAndOrderFront:nil];
+	NppOwnDialogToMainWindow(_window);   // owned: above the frame, always (StaticDialog.cpp:500)
 }
 
 - (void)hideWindow

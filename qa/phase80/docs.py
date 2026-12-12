@@ -95,13 +95,19 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 89				# Phase 0 .. Phase 88. 84 was the count when the pipeline
+PHASE_COUNT = 90				# Phase 0 .. Phase 89. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
                             # that the plugin surface's residue - a plugin-hosted
                             # dockable panel - was one message pair with no mechanism,
-                            # not one more item on a wiring list.
+                            # not one more item on a wiring list. Phase 89 was added on
+                            # 2026-12-12, after the release: the first phase this
+                            # pipeline was handed rather than found - a user ran the
+                            # shipped build and every dialog the menu bar opened came up
+                            # behind the frame, which no gate in this repository asked
+                            # about because every gate asked the port what it believed
+                            # about its own windows.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:

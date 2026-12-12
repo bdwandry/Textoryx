@@ -1,0 +1,51 @@
+# qa/phase89/expected.txt — the p89: table the seam must print.
+#
+# One row per claim, `key=value` pairs exactly as logged. `wait` is the only
+# field the comparison skips: it is the seconds the launch spent becoming the
+# active app, a timing, not a claim. Every other field is a claim:
+#
+#   active / frame-key    the app became active and its frame key — the state
+#                         the popup loop insists on before it tracks at all
+#   titles / help / settings
+#                         the menu bar is the 13-title bar and the two menus
+#                         this phase exercises are where the bar says they are
+#   about-key / pref-key  the type-ahead characters the seam computed from the
+#                         live menus (mnemonic, first-char fallback) — stable
+#                         because the menus come from the generated mnemonic
+#                         table, so a change there shows up here
+#   about-spawned         the popup chain EXECUTED the About row: the command
+#                         ran and a window appeared
+#   about-in-front        the WindowServer's own list puts that window above
+#                         the frame — the user's complaint, measured
+#   about-owned           and it is a child of the frame, so raising the frame
+#                         cannot bury it (StaticDialog.cpp:500's owned rule)
+#   about-closed          the harness's own teardown: the panel really closed
+#   esc-spawned-nothing   Escape dismisses the popup and executes nothing —
+#                         the deferred dispatch must not fire on dismissal
+#   frame-key-after-close the teardown restored the frame as key window
+#   debug-*               a port dialog through the direct command (the
+#                         toolbar path), same three claims
+#   pref-*                the second menu the user tried, same claims, plus
+#                         pref-still-* after the frame was raised under the
+#                         open dialog: the "locked in front" claim itself
+#   min-frame-gone        the yellow button's road really miniaturized the frame
+#                         (MinimizeToTray is off, so it is not the tray's road)
+#   min-dialog-stayed     and the dialog was not taken into the tile with it —
+#                         an owned window outlives its owner's going away on
+#                         screen, which is what minimizeDialogs()
+#                         (Notepad_plus.cpp:8688) exists to work around
+#   min-back-above        after the restore the dialog is above the frame again,
+#                         measured on the WindowServer's list rather than on
+#                         AppKit's idea of the child list
+#   min-reattached        and it is a child of the frame again, so every later
+#                         raise of the frame keeps it there
+
+active=1 frame-key=1 titles=13 help=12 settings=6
+about-key=A pref-key=P
+about-spawned=1 about-in-front=1 about-owned=1
+about-closed=1
+esc-spawned-nothing=1 frame-key-after-close=1
+debug-spawned=1 debug-in-front=1 debug-owned=1
+pref-spawned=1 pref-in-front=1 pref-owned=1
+pref-still-in-front=1 pref-still-owned=1
+min-frame-gone=1 min-dialog-stayed=1 min-back-above=1 min-reattached=1
