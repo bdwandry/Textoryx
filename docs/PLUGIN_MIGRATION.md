@@ -37,7 +37,7 @@ file assumes you have, and only talks about what moves.
 | `SCI_*` with a `TCHAR` buffer | UTF-8 `char*` — Scintilla's API is byte-based on **both** platforms, and the template's own comment says so | §5.7 |
 | `MessageBox`, `SetTimer`, `GetTempPath`, `ShellExecute`, … | no shim: the compiler stops at the name, and §5.8 maps it | §5.8 |
 | `WM_COMMAND`, `WM_COPYDATA`, `WM_TIMER`, `WM_DROPFILES` in `messageProc` | exactly three things arrive; the rest have no counterpart and their names are left undefined so a `case` for one is a compile error | §6 |
-| `HMENU`, docking, DocList, dark-mode subclassing, modeless-dialog registration | the host's own surfaces; the `NPPM_*` are relayed and answer `0` | §7 |
+| dark-mode subclassing, modeless-dialog registration, an external lexer, a Windows version number | the host's own surfaces, or nothing to answer; the `NPPM_*` are relayed and answer `0`. The menu (`HMENU`) and docking are served since Phases 87 and 88 | §7 |
 | `swprintf(buf, n, L"…%s…", wideArg)` | `%ls`, ASCII-only literals, and the return value checked — Darwin's `swprintf` fails on both counts | §8 |
 | `ShortcutKey{true,true,false,'S'}` | the same struct, the same fields, rendered ⌘⌥S — and ⌘⌥S is already Save As | §9 |
 | `NPPN_*` | unchanged, and 31 of the 32 fire here | §10 |
@@ -373,7 +373,7 @@ a plugin that used it for something else will see only the dynamic-range ids, an
 The fixture counts all three kinds and reports them through its settings file, and
 the suite drives one of each: a targeted `NPPM_MSGTOPLUGIN` (and one to a module
 name nothing is loaded under, which must answer `FALSE` and must not call the
-callee), an un-answered `NPPM_*` (`NPPM_DMMREGASDCKDLG` — relayed, §7), and a fresh
+callee), an un-answered `NPPM_*` (`NPPM_GETWINDOWSVERSION` — relayed, §7), and a fresh
 `NPPM_ALLOCATECMDID` id run through the host's command dispatch.
 
 `messageProc` returning a value matters only for `NPPM_MSGTOPLUGIN`, where the
@@ -390,14 +390,14 @@ for a message nobody handles, and the id still reaches every plugin's `messagePr
 `docs/PLUGIN_API.md` §7.8 has the per-message list with the reason beside each; what
 belongs here is what replaces each family, because that is the question a migrating
 author asks. Two of the six families this section used to list are served since
-Phase 86 — the Document List, and the two `SCI_*` codecs — and the dark-mode family is
+Phase 86 — the Document List, and the two `SCI_*` codecs — the menu itself is served
+since Phase 87, docking is served since Phase 88, and the dark-mode family is
 served on its read side (`NPPM_ISDARKMODEENABLED`, `NPPM_GETDARKMODECOLORS`) and not on
 its subclass-and-theme side:
 
 | family | what assumed a window | what replaced it here |
 |---|---|---|
-| docking by handle (`NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`) | an `HWND` the plugin created and the host agreed to name | there is no window here for a plugin to have made, so there is no handle to show, hide, redraw or look up; a plugin that wants a window owns an `NSPanel` |
-| docking by request (`NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB`) | a `DockedWidgetData` struct and a name — the two messages that ask the host to host the panel, neither of which passes a handle | **the gap.** The container, the caption, the tab strip and the persistence chapter are ported and measured (`NppDockingManager`, `qa/phase84`, `qa/phase85`); what is missing is the seam from a plugin's struct to a view it draws into. Phase 88 |
+| docking (`NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB`, `NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`) | a window the plugin created with `DialogBox`, which the container re-parented into itself, and the `HWND` of it as the handle the four show/hide/redraw/lookup messages name the panel by | **answered since Phase 88**, with the plugin's own `NSView *` in the role the `HWND` had. Fill a `DockedWidgetData` (`NppPluginDocking.h`, or `NppCore/include/wincompat/Docking.h` for source that writes the Windows header name), pass it as `NPPM_DMMREGASDCKDLG`'s `lParam` with `hClient` set to your view, and keep that pointer: it is what the other five messages name the panel by and what `NPPM_DMMGETPLUGINHWNDBYNAME` answers. `hIconTab` is an `NSImage *`, `pszModuleName` is required and is your bundle's file name — the key `config.xml`'s `<PluginDlg>` row is written under, which is how your panel comes back in the container the user left it in. The `DMN_*` notifications arrive on the view: answer whichever of the optional `NppPluginDockNotifications` methods you want, and return `NO` from `-panelShouldClose` to veto the close. `qa/phase88/probe/NppDockProbePlugin.mm` is 430 lines that do all of it |
 | the menu itself (`NPPM_GETMENUHANDLE`) | an `HMENU` a plugin could walk and extend | **answered since Phase 87**, with the `NSMenu` that *is* the menu: the Plugins popup for `NPPPLUGINMENU`, a bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else. Walk it with `numberOfItems`/`title`/`submenu`, and read a row's command id off `-tag` — that is `GetMenuItemID`. Two halves do not carry over: rows a plugin inserts do not survive the popup's rebuild before the next open, and a check belongs to `NPPM_SETMENUITEMCHECK`, not to the item's own `state` |
 | toolbar icons (`NPPM_ADDTOOLBARICON_FORDARKMODE`, and the deprecated `NPPM_ADDTOOLBARICON_DEPRECATED`) | two `HICON`s for a button the host owner-draws | a plugin's rows come from `getFuncsArray` and its accelerator from `_pShKey`; the icon-set **number** is answered, so `NPPM_GETTOOLBARICONSETCHOICE` works |
 | dark-mode theming (`NPPM_DARKMODESUBCLASSANDTHEME`) | subclassing the plugin's window procedure and applying UxTheme to it | `NppDarkMode` styles AppKit controls, and a plugin's window is AppKit's own and follows the appearance automatically |
@@ -652,13 +652,19 @@ Two things to know before you point a QA run at a real install:
 ## 14. What has no answer here
 
 Saying this plainly is part of the guide. A Windows plugin that needs any of the
-following cannot be migrated by editing; it needs a feature of its own, and the
-first two are the reason §7's families are relayed rather than served:
+following cannot be migrated by editing; it needs a feature of its own. Two of the
+four used to be here as gaps and are served now — a dockable panel since Phase 88,
+the menu since Phase 87 — and what is left is what the last two bullets name:
 
-* **a window of its own that the host docks, themes or tracks** — the host has no
-  `HWND` to hand out, and its docking containers hold `NSView`s;
-* **an `HMENU` to extend, or a toolbar button to own-draw** — both surfaces are the
-  host's, built from the command table and the accelerator table;
+* **a Win32 window the host themes, focus-tracks or re-parents** — there is no
+  `HWND` to hand out and no window procedure to hook. The dockable case is answered
+  without one: the plugin hands the host an `NSView *` and the container docks it
+  (§7), and the plugin's view follows the system appearance on its own;
+* **an `HMENU` to extend, or a toolbar button to own-draw** — the menu is readable
+  since Phase 87 (`NPPM_GETMENUHANDLE` answers the `NSMenu` that *is* the menu), but
+  its rows are built from the command table and the accelerator table, so a row a
+  plugin inserts into the menu object does not survive the next rebuild, and a
+  toolbar button is the host's to draw;
 * **an external-lexer plugin** (`NPPN_EXTERNALLEXERBUFFER`, `NPPM_CREATELEXER`) —
   the port links its lexers into `LexillaLib` and never loads an external lexer;
 * **a Windows version, a drive letter, a UNC path, or the settings-on-cloud path**

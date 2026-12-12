@@ -20425,6 +20425,91 @@ static bool nppRenameUntitledTab(NppViewManager *vm, BufferID id,
 			return reinterpret_cast<LRESULT>(pSi->sessionFilePathName);
 		}
 
+		// ---- the plugin-facing docking surface (NppBigSwitch.cpp:3221-3282) ----
+		// Phase 88. The reference's six docking cases all name the panel either by
+		// the handle the plugin made or by its name; here the handle is the NSView*
+		// a plugin hands over as DockedWidgetData.hClient, and the container adopts
+		// that view the way DockingCont.cpp:126-136 re-parents the window. The seam
+		// and the alternative it was chosen over are recorded in
+		// docs/PLATFORM_MAPPING.md row 33.
+		case NPPM_DMMSHOW:
+		case NPPM_DMMHIDE:
+		{
+			// :3221-3231 — showDockableDlg(hDlg, SW_SHOW | SW_HIDE). The reference
+			// answers TRUE whether or not any container holds that handle: the
+			// lookup loop (:715-726) simply finds nothing. Same here — the answer
+			// reports that the message was handled, not that a panel moved.
+			[_docking showDockableWidgetForHandle:reinterpret_cast<void *>(lParam)
+			                              visible:(message == NPPM_DMMSHOW)];
+			return TRUE;
+		}
+
+		case NPPM_DMMUPDATEDISPINFO:
+		{
+			// :3233-3238 — IsWindowVisible(hDlg) first, then updateContainerInfo.
+			// The visibility test lives inside -updateContainerInfoForHandle:,
+			// because deciding it needs the widget the handle names.
+			[_docking updateContainerInfoForHandle:reinterpret_cast<void *>(lParam)];
+			return TRUE;
+		}
+
+		case NPPM_DMMREGASDCKDLG:
+		{
+			// :3240-3249 — getIntegralDockingData(*pData, iCont, isVisible) then
+			// createDockableDlg(*pData, iCont, isVisible), which is exactly what
+			// -registerDockablePanel: does for this program's own panels
+			// (NppDockingManager.mm:319-346). The record arrives as the plugin's
+			// own DockedWidgetData; the manager's adapter turns it into the panel the
+			// framework docks and keeps the plugin's strings as the pointers it was
+			// given — the reference's `*pTbData = data` (DockingCont.cpp:121-123)
+			// does the same, which is why a later edit of pszAddInfo plus
+			// NPPM_DMMUPDATEDISPINFO repaints on both programs.
+			DockedWidgetData *pData = reinterpret_cast<DockedWidgetData *>(lParam);
+			if (pData == nullptr)
+				return TRUE;   // :3242 dereferences it; a port may not follow NULL
+
+			// hClient NULL is not a crash on Windows — SetParent(NULL, …) and
+			// GetWindowRect(NULL, …) just fail, and the container ends up with a
+			// record that has no client to position. There is nothing to adopt
+			// here, so the panel is not created; the answer stays TRUE, because the
+			// reference's answer never depended on the panel appearing.
+			if (pData->hClient == nullptr)
+				return TRUE;
+
+			[_docking registerPluginDockedWidgetData:*pData];
+			return TRUE;
+		}
+
+		case NPPM_DMMVIEWOTHERTAB:
+		{
+			// :3251-3255 — showDockableDlg(pszName, SW_SHOW): the same
+			// showDockedWidget the handle form reaches, found by name
+			// (case-sensitive lstrcmp, last row wins — DockingCont.cpp:178-190).
+			const wchar_t *name = reinterpret_cast<const wchar_t *>(lParam);
+			if (name != nullptr && *name != L'\0')
+				[_docking showDockablePanelNamed:NppNSStringFromW(std::wstring(name))
+				                         visible:YES];
+			return TRUE;
+		}
+
+		case NPPM_DMMGETPLUGINHWNDBYNAME:
+		{
+			// :3257-3282 — lParam is the module name and required (the reference's
+			// first test answers NULL without it), wParam an optional panel name.
+			// The answer is the handle: the NSView* that plugin registered, which is
+			// the value the plugin can send back to NPPM_DMMSHOW & friends.
+			const wchar_t *moduleName = reinterpret_cast<const wchar_t *>(lParam);
+			if (moduleName == nullptr)
+				return static_cast<LRESULT>(NULL);
+
+			const wchar_t *windowName = reinterpret_cast<const wchar_t *>(wParam);
+			void *h = [_docking clientHandleForPanelName:
+				            (windowName != nullptr && *windowName != L'\0')
+				            ? NppNSStringFromW(std::wstring(windowName)) : nil
+				                            moduleName:NppNSStringFromW(std::wstring(moduleName))];
+			return reinterpret_cast<LRESULT>(h);
+		}
+
 		default:
 			break;
 	}

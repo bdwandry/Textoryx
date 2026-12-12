@@ -15,7 +15,7 @@ A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a f
 | [`AGENTS.md`](AGENTS.md) | Project rules: read-only host constraint, documentation-during-development rule, phase workflow |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | **Start here to use it.** The window, the menus, the files, what differs from Windows, and what is not implemented yet |
 | [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md) | **Generated.** Every default key: the Mac chord, the Windows chord it comes from, and the nine keys macOS would not let the port take |
-| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 89-phase pipeline (Phase 0 → Phase 88), **88 ✅ and 1 not started**, with a log of every completed phase |
+| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 89-phase pipeline (Phase 0 → Phase 88), **all 89 ✅**, with a log of every completed phase |
 | [`docs/PORTING_MAP.md`](docs/PORTING_MAP.md) | Full audit of the Windows source: module inventory, dependencies, and which phase ports each module |
 | [`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md) | Windows mechanism → macOS equivalent map (message loop, registry, plugins, printing, …) |
 | [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 716 rows, 568 parity, 4 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |
@@ -27,7 +27,7 @@ A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a f
 | [`docs/PACKAGING.md`](docs/PACKAGING.md) | Phase 81: the signed `.app`, the DMG and the portable zip — the install map, the seal, the entitlements, and what a sealed bundle costs the reference's behaviour |
 | [`docs/REGRESSION.md`](docs/REGRESSION.md) | Phase 82: the final regression — every earlier harness re-run with its totals, the 21 screenshot pairs against the Windows original re-measured, every caption joined to the resource that owns it, and the one visual delta that was left |
 | [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | Phase 83: the release itself — version, artifacts, checksums, signing truth, install and verification, and the known limitations, every number generated from the artifacts |
-| [`docs/HANDOVER.md`](docs/HANDOVER.md) | Phase 83: the handover — what the port is, how to build and test it, the ladder of every runnable harness, the 1:1 audit with its gaps counted, the four open issues, and what will hurt a new maintainer |
+| [`docs/HANDOVER.md`](docs/HANDOVER.md) | Phase 83: the handover — what the port is, how to build and test it, the ladder of every runnable harness, the 1:1 audit with its gaps counted, why there is no open issue left, and what will hurt a new maintainer |
 
 ## QA harness
 
@@ -47,7 +47,7 @@ Every phase stores its evidence (`build.log`, `console.log`, `screenshot.png`) u
 | Win32 dialogs (`.rc` files, 70 dialogs) | AppKit windows/controllers with 1:1 layout, same controls, same behavior |
 | Win32 menus (569 `IDM_` commands) | In-window Windows-style menu bar, same `IDM_` command IDs |
 | Registry / `.ini` | Same XML config formats (`config.xml`, `session.xml`, `shortcuts.xml`, …) |
-| DLL plugins (`PluginInterface.h`, 118 `NPPM_` + 33 `NPPN_` messages) | `.bundle` plugins with a ported plugin API — the whole block is done: design ✅62, loader ✅63, menu + messages ✅64, index + Plugins Admin ✅65, the worked example + install harness ✅66, the Windows→Mac migration guide ✅67 (see `docs/PLUGIN_API.md`, `docs/PLUGIN_MIGRATION.md`) |
+| DLL plugins (`PluginInterface.h`, 118 `NPPM_` + 33 `NPPN_` messages) | `.bundle` plugins with a ported plugin API — the whole block is done: design ✅62, loader ✅63, menu + messages ✅64, index + Plugins Admin ✅65, the worked example + install harness ✅66, the Windows→Mac migration guide ✅67, the message surface served by a real plugin ✅86 (104 of 118), `NPPM_GETMENUHANDLE` answering the live menu ✅87, and a plugin's own dockable panel ✅88 (see `docs/PLUGIN_API.md`, `docs/PLUGIN_MIGRATION.md`) |
 | `FindFirstFileChangeNotification` | FSEvents |
 | `WM_COPYDATA` single instance | Mach ports / `NSApplicationDelegate` reopen |
 | GDI printing | `NSPrintOperation` / Core Graphics |

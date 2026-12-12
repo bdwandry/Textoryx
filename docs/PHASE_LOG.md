@@ -1,4 +1,5 @@
-**Current phase: Phase 87 — ✅ COMPLETE (`NPPM_GETMENUHANDLE` answers the menu — the last `case` whose whole body was the reference's failure value now hands out the object that *is* the menu: the live Plugins popup for `NPPPLUGINMENU`, one bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else (`NppBigSwitch.cpp:1899-1907`). The proof is a plugin that **walks** what it was handed: `qa/phase87/probe/NppMenuProbePlugin.mm` reports **30 rows** against `expected.txt`, every value read out of the reference. The phase found two defects on the way — an `-[NSMenu itemAtIndex:]` that raises instead of answering `nil`, and a plugin's own `ShortcutKey` never reaching the row the host built for it. Surface **98 of 118**, the `recognised` bucket **0**, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase87/README.md**)**
+**Current phase: Phase 88 — ✅ COMPLETE (A plugin docks a panel — the seam this port has owed since Phase 17 is an `NSView *` a plugin hands over as `DockedWidgetData.hClient`, which the container adopts the way `DockingCont.cpp:136` re-parents the plugin's window, and all six `NPPM_DMM*` messages now name the panel by that pointer or by its name (`NppBigSwitch.cpp:3221-3282`). The proof is a plugin that registers two panels, reads both back through every one of the six, and then lets the host float the container, dock it again and press close twice — once on the panel that allows it, once on the one that vetoes `DMN_CLOSE`: `qa/phase88/probe/NppDockProbePlugin.mm`, **101 rows** against `expected.txt`, plus **54** on the next launch, where the `<PluginDlg>` chapter decides where the panels come back even though the plugin asked for a different container. It found two defects in code that had been in the tree since Phase 17 — a float or a re-dock silently un-parented every panel it moved, and `-updateCaption` wrote the composed caption into the panel's *name*, which is what `NPPM_DMMVIEWOTHERTAB` looks up — and moved one Phase-67 suite check off a message Phase 88 now answers. Surface **104 of 118**, the `to-implement` bucket **0** for the first time in the audit's history, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase88/README.md**)**
+**Previous phase: Phase 87 — ✅ COMPLETE (`NPPM_GETMENUHANDLE` answers the menu — the last `case` whose whole body was the reference's failure value now hands out the object that *is* the menu: the live Plugins popup for `NPPPLUGINMENU`, one bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else (`NppBigSwitch.cpp:1899-1907`). The proof is a plugin that **walks** what it was handed: `qa/phase87/probe/NppMenuProbePlugin.mm` reports **30 rows** against `expected.txt`, every value read out of the reference. The phase found two defects on the way — an `-[NSMenu itemAtIndex:]` that raises instead of answering `nil`, and a plugin's own `ShortcutKey` never reaching the row the host built for it. Surface **98 of 118**, the `recognised` bucket **0**, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase87/README.md**)**
 **Previous phase: Phase 86 — ✅ COMPLETE (Serve the plugin messages nobody answered — the surface went from 49 to **97 of the reference's 118** `NPPM_*` by adding 48 cases whose bodies are the ones `Notepad_plus::process` has, and the proof is a **real plugin**: `qa/phase86` builds `probe/NppProbePlugin.cpp` with `xcrun clang++`, installs it into the sandbox's `plugins/` through the real loader, and compares the **199 rows** it writes from inside `beNotified` — because a host log cannot tell "answered the reference's failure value for the wrong reason" from "answered it correctly". Driving it from `NPPN_READY` is what exposed the phase's first defect: **the port fired `NPPN_READY` before the command-line files were opened**, so a plugin obeying the documented "you may query the host now" gate saw the session's tabs and not the files the user had just named on the command line; the notification now sits at `AppDelegate.mm:2112`, after the command-line files are opened, where the reference's `NPPN_READY` goes out (`Notepad_plus_Window.cpp:325-356`). A second defect was in code that shipped in Phase 24 and had been **pinned wrong by the suite ever since**: `fileSaveSessionToPath:` captured with `includeUntitledDoc` YES, while the reference's `fileSaveSession` uses `getCurrentOpenedFiles`' **default argument** and so drops every tab with no file on disk (`NppIO.cpp:2921-2935`, `Notepad_plus.cpp:6616-6618`) — a session this port would have written, the Windows program would not. And two probe rows that had been blessed off the port's own behaviour were wrong **in the port's favour**: a null `NPPM_GETDARKMODECOLORS` struct answers `FALSE` (`NppBigSwitch.cpp:3776-3801`), not the editor's background colour, and a 7-bit file's buffer is `uniUTF8_NoBOM`, not `uni7Bit`, because `resolveLoadedEncoding` rewrites the detector's answer (`Buffer.cpp:1165-1174`) — both caught only by reading the reference for the value instead of reading the port, which is the whole argument for a harness that asks questions from outside. Four disagreements the port keeps because the Windows program has them are pinned rather than fixed: the four `HIDE*` signs disagree with each other, `NPPM_SETLINENUMBERWIDTHMODE` flips the line-number margin because the internal message it sends *toggles* it, `NPPM_GETTABCOLORID` falls back to the active view, and `NPPM_RELOADFILE` is the one published message the reference both answers **and** relays — a row only a plugin can see. `NPPM_TRIGGERTABBARCONTEXTMENU`'s modality is proved with `sample` showing the main thread inside `-[NppMenuPopupController _runLoop]`, not by the absence of a log line. The residue is named and numbered: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a plugin-hosted panel, and that is **Phase 88**. Suite **199 / 159 / 3457** unmoved, `qa/phase86` **3/3**, the audit's partition green, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase86/README.md**)**
 # PHASE_LOG.md — 89-phase pipeline (Phase 0 → Phase 88)
 
@@ -14,7 +15,7 @@
 **Previous phase: Phase 76 — ✅ COMPLETE (Behaviour parity golden tests for search, encodings, UDL and sessions — the phase that STOPS RE-PINNING: 75 phases asserted values a human typed next to the code under test, which is self-confirming, and this one found a Phase-13 assertion that had pinned a **defect** for 60 phases (`IDM_FORMAT_WIN_1252` greyed, "charsets wait for Phase 19/20") while `NppCommandDispatcher.mm` handled `IDM_FORMAT_ENCODE…KOI8R_CYRILLIC` nowhere and all 46 Encoding ▸ Character sets items were unreachable. Expectations now live in `qa/phase76/golden/` — 20 files whose headers name their authority: an **independent oracle** (Python `codecs` for 33 code pages both ways, Python `xml.etree` for `session.xml`/`.udl.xml`, `SCFIND_*`/`SCE_USER_*` **parsed** from the vendored headers — Scintilla 5 moved `SCFIND_REGEXP` to `0x00200000`, so typing constants yields a corpus that is confidently wrong); **derived-and-cited** (`encodings[]` + `menuCmdID.h` + `.rc`, the session reader/writer, the UDL reader, `convertExtendedToString`, `buildSearchFlags`), so a reference move fails `check` mode; and **plain pins** where vendored Scintilla/pugixml are the authority. `_runPhase76SelfTests:` (`AppDelegate.mm:36893`) merely *reads* that corpus, in six sections A–F, +45 checks, gated wholly on `NPP_QA_P76_GOLDEN`: `run.sh` launches twice and pins **199/159/3471** with it and **199/159/3426** without, so every earlier harness keeps its number. Two real defects — the greyed charset block (implemented verbatim from `NppCommands.cpp:3107-3207`, status-bar part read back out of the **menu's own label** like `GetMenuString`) and `iconvNameForCodepage` pointing 932/874 at `SHIFT-JIS`/`TIS-620`, which are JIS X 0201 and the strict TIS where `0x5C` is YEN SIGN and `0x7E` OVERLINE, while Windows 932/874 are the **Microsoft** tables: a Japanese file with a backslash came out `?`, invisible to any test whose two sides share one wrong table. Three lessons about goldens: pugixml emits `<X />` **with the space**; a golden must describe the model **after the reader** (all 35 attributes, the reader's defaults, `untitleTabRenamed` only when on); and `backupFilePath` is confined to `<userPath>/backup/<basename>`, hence a `{userPath}` placeholder resolved by the app and again by Python from the app's own report. One about harnesses: `NppSelfTest.cpp:1009` opens `english.xml` through a **cwd-relative** path and skips 4 checks when the open fails, so a launch from outside the root printed a green "ALL 195" — `run.sh` now `cd`s and pins all three totals, and `qa/phase73`/`74`/`75` got the same `cd`. 13 DOS pages stay unconvertible (no OEM pages in macOS `iconv`), pinned as `nullptr` and named in the README so the gap is a fact the suite holds. `run.sh` 5/5, `qa/phase73` 8/8, `74`/`75` green, Dock **23**, the user's tree and `session.xml` byte-identical — see the entry)**
 **Previous phase: Phase 75 — ✅ COMPLETE (Screenshot-diff harness vs reference app; fix visual deltas — the engine lives in `tools/` because Phases 76-83 compare screens too: `cgwinlist` (window id · pid · owner · bounds), `nppocr` (Vision text recognition, boxes in device px), `nppshot.py` (stdlib PNG geometry, and capture by CGWindow id, which is what lets the harness photograph the user's CrossOver reference without activating, raising or clicking it — and keeps the port from ever needing an activation, i.e. a Dock tile). `qa/phase75/mainwindow.py` compares structure, edge-to-edge distances, named colours and OCR text, and every difference carries the source-level fact that decides whose delta it is: **0 unexplained, 6 adjudicated** (`COLOR_BTNFACE` as Wine renders it ×2, the 96/72 point convention ×2, the Win32 status control's font-derived height, CrossOver's own title bar). The defect, found on the first run: every launch opened the Phase-3 demo C++ where the reference opens `newEmptyDocument()`'s empty "new 1" (`Buffer.cpp:1882`, `Parameters.h:501`) — the demo is a declared QA fixture now (`NppQaDemoDocumentRequested()` / `NPP_QA_DEMO_DOC=1`), and `run.sh` asserts BOTH halves because only the fixture half protects the suite's 3426 checks)**
 **Previous phase: Phase 74 — ✅ COMPLETE (Extract & wire all original icons 1:1 — `tools/extract_icons.py` owns the whole 327-file `PowerEditor/src/icons` tree and its `--verify` gate refuses any file that is neither shipped nor explained (328 assets pixel-identical, 316 shipped, 11 named dispositions). The defect it fixed: the port carried **only the light Fluent set**, so a dark toolbar drew the light art's `#212121` glyphs on the dark band — the reference does not tint one bitmap per appearance, it loads a different file (`ToolBar.cpp:502-528` + `Notepad_plus.rc:177-229`), and 0 of 47 regular icons match their twin. Also wired: `IDI_FIND_RESULT_ICON` (replacing the port's only invented glyph, an SF Symbol), `IDI_GET_INFO_FROM_TOOLTIP` on the Find strip, `IDI_ICONABSENT` as ImageList's last resort, and `icons/incrementalBg.bmp`'s `RGB(240,240,240)` band fill. Suite **199 / 159 / 3426**, `qa/phase74` **4/4**, the Phase-73 sweep **8/8**, see the Phase 74 entry at the end of this log)**
-**Overall progress: 88 of 89 phases complete (Phases 0-88 inclusive, ≈ 98.9% — the count is the number of ✅ rows in the tables below. **The pipeline is open: the next phase is 88.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix. Work on them follows the same rules the other 86 followed, and `docs/HANDOVER.md` is still where it starts**)
+**Overall progress: 89 of 89 phases complete (Phases 0-88 inclusive — the count is the number of ✅ rows in the tables below. **The pipeline is closed. Phase 88 landed on 2026-12-12 and closed the last open issue `docs/HANDOVER.md` carried: no ledger row says partial, no open issue is unowned, and the audit's `to-implement` bucket is empty for the first time in its history — every `NPPM_*` this port does not answer is unanswered by a decision it writes down beside the message id.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix, and Phase 88 is the counter-example: given a number, it emptied a bucket, closed a row that had said "partial" for 71 phases, and turned up two defects in code that had been passing every gate since Phase 17. What is left is maintenance — re-run the gates when the reference moves, and give every new claim an instrument in the same change.**)
 **Interlude (pre-Phase-20): ✅ light menu chrome — factory Windows scheme, mnemonics, ＋▼✕ shortcuts, drop list (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ "27 × new 1 tabs" suite-buffer hygiene fix — tab numbering now increments like Windows (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ grey toolbar backgrounds — BMP mask-colour key fix + pressed-nudge braces (see bottom of this log)**
@@ -178,8 +179,12 @@ same day as the largest of the four and the smallest of the surprises**: the vol
 really was wiring against a generated list, but the wiring moved one notification in the
 boot, corrected two messages that had been counted as served for twenty-two phases, and
 left behind a residue small enough to name in one sentence. **Phase 88 is that residue,
-given a number so it cannot become a footnote.** The briefs below are kept as they were
-written, because the gaps they describe are the part that was real.
+given a number so it cannot become a footnote.** **Phase 88 closed on 2026-12-12 on the
+decision the brief asked for first** — the plugin's side of the seam is an `NSView *` it
+made, not a bitmap the host owns — and it is the only phase of the five whose premise was
+*right*: the mechanism really was missing, and building it found two defects in the
+docking code that had been passing every gate since Phase 17. The briefs below are kept as
+they were written, because the gaps they describe are the part that was real.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -187,7 +192,7 @@ written, because the gaps they describe are the part that was real.
 | 85 | Persist docking geometry to `config.xml` (open issue 1, ledger row 32) | ✅ |
 | 86 | Serve the plugin messages nobody answers (open issue 2, ledger row 122) | ✅ |
 | 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it cannot (open issue 2) | ✅ |
-| 88 | Let a plugin host a dockable panel (open issue 1, ledger rows 33 and 122) | ⬜ |
+| 88 | Let a plugin host a dockable panel (open issue 1, ledger rows 33 and 122) | ✅ |
 
 ### What each of these five must deliver
 
@@ -352,6 +357,23 @@ precedent) or a bitmap the host owns that the plugin draws through a callback �
 answer different questions about who owns the pixels, and `docs/PLATFORM_MAPPING.md` has
 to record which was chosen.
 
+✅ **Closed 2026-12-12, on the decision, and on a third option the brief did not name.** The
+plugin's side of the seam is an `NSView *` **the plugin made**, handed over as
+`DockedWidgetData.hClient` — not one the host hands out, which is neither of the brief's two
+candidates and is the closer reading of the reference: the plugin's `HWND` is its own window
+and the host only re-parents it, so the pointer that names the panel is the plugin's object
+and the host's job is adoption, not provision. The rejected alternative is the host-owned
+bitmap, kept out of the design because it would end the plugin's own child controls, and
+`docs/PLATFORM_MAPPING.md` row 33 records both halves. What shipped is wider than the two
+messages the brief counted: the four that name a panel by its handle are answered too,
+because the handle now holds a value, so the audit moved from 6 unanswered-by-no-counterpart
+to 2 and the `to-implement` bucket is empty. `qa/phase88` is the brief's instrument — a
+plugin in `qa/phase88/probe/` registering through `NPPM_DMMREGASDCKDLG`, chrome and all,
+float, re-dock, `NPPM_DMMVIEWOTHERTAB` by name, and the geometry round trip through the
+`DockingManager` chapter — and its first run found two real defects in the Phase-17
+docking code, which is what a harness that reads the plugin's side rather than the host's
+log is for.
+
 Two rules bind all five, because they are how the other 85 were kept honest: a phase ends
 with a harness under `qa/` that a stranger can run, and with the ledger in
 `docs/PLATFORM_MAPPING.md` re-audited so the row stops saying partial. A fix that is only
@@ -457,9 +479,9 @@ entry, an entry loses its row, or the progress count in the header stops matchin
 | 85 | Persist docking geometry to `config.xml` | ✅ | [entry](#phase-85-the-dockingmanager-chapter-2026-12-11) | [`qa/phase85`](../qa/phase85/) |
 | 86 | Serve the plugin messages nobody answers | ✅ | [entry](#phase-86-the-plugin-message-surface-served-by-a-plugin-2026-12-11) | [`qa/phase86`](../qa/phase86/) |
 | 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it  | ✅ | [entry](#phase-87-the-menu-handle-handed-over-2026-12-12) | [`qa/phase87`](../qa/phase87/) |
-| 88 | Let a plugin host a dockable panel | ⬜ | — | — |
+| 88 | Let a plugin host a dockable panel | ✅ | [entry](#phase-88-a-plugins-panel-adopted-2026-12-12) | [`qa/phase88`](../qa/phase88/) |
 
-**88 of 89 rows ✅.** 87 entries, 1 of them merged into another phase's work as their row says. 21 harness folders, 60 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
+**89 of 89 rows ✅.** 88 entries, 1 of them merged into another phase's work as their row says. 22 harness folders, 61 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
 <!-- END GENERATED: index -->
 
 ## Phase 0 — Source audit ✅ (2026-11-19)
@@ -6604,3 +6626,153 @@ harness that opens one cannot be trusted to finish, so the drawing of the bar st
 `qa/phase11`/`phase12`/`phase13` and `qa/phase78`/`phase79`. And it does not close the message
 surface: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` are still the two that remain, and
 they are Phase 88.
+
+---
+
+## Phase 88 — a plugin's panel, adopted ✅ (2026-12-12)
+
+**Scope.** The six `NPPM_DMM*` cases of `Notepad_plus::process` (`NppBigSwitch.cpp:3221-3282`):
+`NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMREGASDCKDLG`,
+`NPPM_DMMVIEWOTHERTAB` and `NPPM_DMMGETPLUGINHWNDBYNAME`. Five of them name the panel by a
+handle **the plugin created**, and the reference's answer for that handle is the `HWND` of a
+window the plugin made and the container re-parents (`DockingCont.cpp:126-136`). The port has
+had the container since Phase 17 — caption, tab strip, splitters, float, the `config.xml`
+chapter since Phase 85, all of it measured by `qa/phase84` and `qa/phase85` — and no way for
+anything outside this executable to put a panel in it. That is ledger row 33's `⏳`, the reason
+`docs/HANDOVER.md` has carried an open issue since Phase 17, and the last two rows of the
+audit's `to-implement` bucket.
+
+**The decision, taken before the code.** The brief offered two shapes for the plugin's side of
+the seam: an `NSView *` the host hands out, or a bitmap the host owns that the plugin paints
+through a callback. Neither is what landed, and the reason is the reference itself — the
+plugin's `HWND` is not something Notepad++ gives it. The plugin creates the window, hands over
+the handle, and the host's only act is **adoption**. So the port's counterpart is an `NSView *`
+the *plugin* made, passed as `DockedWidgetData.hClient`, and the container adopts it with
+`addSubview:` into the same client zone `SetParent` targets. The bitmap design was rejected
+because it answers a different question: it would make the host responsible for the plugin's
+pixels, and every plugin panel that draws with a control — which is most of them, because the
+reference's own `DockingDlgInterface` panels are dialog templates — would lose its child
+controls, its hit-testing and its appearance. `hIconTab` follows the same rule as an
+`NSImage *`; `HICON` is `void *`, so the field needed no new shape. The `DMN_*` notifications
+the reference `SendNotify`s at the plugin's window (`DockingManager.cpp:741-748`) go to the
+object that *is* the window here: the plugin's view, answering whichever of the optional
+`NppPluginDockNotifications` methods it wants. `docs/PLATFORM_MAPPING.md` row 33 carries the
+chosen shape and the rejected one beside it.
+
+**What landed.** `NppCore/include/NppPluginDocking.h` (138 lines) — the plugin-facing record,
+the `CONT_*` ids, the `DWS_*` bits, `HICON`, and the notification protocol, which is **declared
+once** and inherited by `NppDockablePanel` (`NppDockingContainerView.h:50`) so the six
+selectors a plugin answers cannot drift from the six the framework sends;
+`NppCore/include/wincompat/Docking.h` (24) as the opt-in alias for source that writes the
+Windows header name; `Sources/App/NppPluginDockPanel.{h,mm}` (56 + 217) as the adapter from a C
+record to the panel protocol the framework docks, with `NppDockingManager (PluginDockRegistration)`
+beside it so everything that knows a plugin's record shape is in one file;
+`NppDockingManager (PluginHandles)` (`NppDockingManager.h:155-186`, `.mm:1588-1703`) — the four
+handle-named lookups, each one the reference's loop over the containers, answering the
+reference's nothing when no container holds the pointer; the six `case`s at
+`NppCommandDispatcher.mm:20428-20511`; and `NppDockingManager (PluginPanelQA)` (`.mm:1730-1928`)
+for the harness. `registerPluginDockedWidgetData:` is not a second registration path — it is
+`-registerDockablePanel:` (`.mm:319-346`), which is already the reference's
+`getIntegralDockingData` + `createDockableDlg` pair, so a plugin's panel reads the same
+`<PluginDlg>` row and gets the same notification as one of the port's own.
+
+**A float threw the panel's pixels away — and every other panel's with it.** The first run of
+the harness reported `float-a-view-window none`: after the caption's double-click, the plugin's
+view belonged to no window at all. `-removeDockedWidget:` was calling `removeFromSuperview` on
+the content view, and that is wrong for the same reason the reference's
+`removeDockedWidget` (`DockingCont.cpp:148-165`) is not — it deletes the *record*, and the
+client window was already re-parented into the **target** container by that container's
+`createDockedWidget` (`:136`), because `toggleVisWidget` adds to the target **before** it
+removes from the source (`DockingManager.cpp:836-853`). Detaching on the move path pulled the
+view out of the container it had just arrived in. It now detaches only while this container
+still holds the view — the close, where a panel is going away rather than moving
+(`NppDockingContainerView.mm:288-300`). Nothing in the tree could have caught this: `qa/phase84`
+drives the same float and asserts the tab counts and the floating flag, and a panel whose view
+was silently un-parented keeps both.
+
+**The caption was being written into the panel's name.** `-updateCaption` kept the record
+consistent with the panel by storing the *composed* caption into `_data.name`. The reference's
+`updateCaption` reads `dwData->pszName` and only *derives* `"name - addInfo"` from it
+(`DockingCont.cpp:1681-1688`); it never writes the caption back. Two things read `pszName`
+legitimately — `findDockedWidgetByName` (`:178`), which is `NPPM_DMMVIEWOTHERTAB`'s lookup, and
+the name check the `<PluginDlg>` collector makes (`NppDockingManager.mm:1246`) — so any panel
+with `DWS_ADDINFO` would have stopped being raisable by name after one caption pass and would
+have had its caption persisted as its name. The fix is one line
+(`NppDockingContainerView.mm:527-537`), and it is invisible to every check that existed, because
+the panel it broke was raisable until the first time the user resized the window.
+
+**One suite check had to move, because it was pinned to the un-answered.** The Phase-67 check
+that proves the broadcast tail relays an un-answered `NPPM_*` to every plugin's `messageProc`
+was firing `NPPM_DMMREGASDCKDLG` as its un-answered message. Phase 88 answers it. It fires
+`NPPM_GETWINDOWSVERSION` now (`AppDelegate.mm:32663-32671`), which is one of the 14 messages the
+audit keeps in its named buckets and will never be answered. The check's assertion and the
+total are unchanged — 3457 still, which is the point: a phase that answers a message must not
+grow the suite while it is at it.
+
+**The instrument.** `qa/phase88` is a plugin, because "the `case` returned TRUE" is equally true
+when nothing was docked, when the view was adopted but never laid out, when the caption still
+shows the text the plugin replaced, and when a float moved the container's records and left the
+plugin's pixels behind — all four of which happened during the phase. `probe/NppDockProbePlugin.mm`
+(430 lines, built by `run.sh` with `xcrun clang++ -fobjc-arc` into the sandbox's plugin root,
+including nothing but the published headers) registers two panels at `NPPN_READY` and reads
+them back through all six messages from its own point of view; the host's `PluginPanelQA` seam
+appends what the *container* sees around those rows and then drives the caption's double-click,
+the float's double-click and the close button through the Phase-84 synthetic-click seam, so the
+real handlers run. **101 rows** against `expected.txt`, every one justified from the reference,
+and the two writers' rows interleave in the order the events happened — which is why the
+float's notifications arrive B-then-A: hiding A removed its tab (`hideDockedWidget`,
+`DockingCont.cpp:1454-1462`) and showing it appended it again (`viewDockedWidget`,
+`:1513-1529`), and the move goes tab by tab in the strip's own order
+(`DockingManager.cpp:836-853` reads `getDataOfVisTb`). `DMN_FLOATDROPPED` is counted rather
+than streamed, because
+`DockingCont.cpp:1346-1366` sends it to every tab from inside `onSize` — docked or not — so
+streaming it measures how the window happened to settle.
+
+**The round trip.** The launch ends, and `config.xml` is left with
+
+```xml
+<PluginDlg pluginName="NppDockProbePlugin.bundle" id="48002" curr="0" prev="4" isVisible="yes" />
+<PluginDlg pluginName="NppDockProbePlugin.bundle" id="48001" curr="0" prev="4" isVisible="no" />
+```
+
+and the second launch asks for `CONT_RIGHT` and gets container 0 anyway, because
+`getIntegralDockingData` (`Notepad_plus.cpp:6562-6587`) consults the chapter first and the
+`DWS_DF_*` bits only when it has nothing to say. A is restored hidden — the close took its tab,
+and a closed panel keeps its row with `isVisible="no"` rather than losing it — and the boot's
+own `<activeTabs>` restore (`:936-940`) then makes B the visible one, which is the last piece of
+the layout applied and the reason the 54-row restore table reads the opposite way round from
+the drive table. `prev="4"` is the float container they were last in. Phase 85 proved this
+chapter with the port's own panels; this is the same file read with a plugin's name in it, and
+the row the plugin's panel is written under is keyed by its `.bundle` file name, which is what
+`Docking.h:60-67` requires and what the port's own `NPP_INTERNAL_FUNCTION_STR` rows are not.
+
+**Verification.** `qa/phase88/run.sh`, two steps: `panel` (101 + 54 rows, both matching, the two
+`<PluginDlg>` rows grepped out of `config.xml`, and the bundle confirmed absent from the user's
+plugin root) and `suite` (199 / 159 / 3457 pinned, no `FAIL:` line). `qa/phase83`'s `audit` step
+now reports **104 served of 118**, `to-implement` **0**, `no-counterpart` **2** (was 6),
+surfaced **102**, and its goldens are re-blessed against that. `qa/phase84` (4/4) and
+`qa/phase85` (6/6) are green, which is the check that matters for the two docking fixes: both
+drive the same float and the same captions, and neither moved. `qa/phase86` (3/3),
+`qa/phase87` (2/2) and the six `qa/phase80/docs.py` gates pass, `audit.py all` exits 0, and the
+build is clean. The user's settings tree, `session.xml` and Dock did not move, and no instance
+of the build tree is left running.
+
+**What this phase does not claim.** It does not claim the handle is an `HWND`: it is an
+`NSView *`, and a Windows plugin that calls `IsWindow` or `SetParent` on it still cannot be
+migrated by answering a message — what this serves is a **port-native** plugin's panel, the same
+decision `NppData::_nppHandle` made in Phase 63, documented as such in `docs/PLUGIN_API.md`
+§7.5 and `docs/PLUGIN_MIGRATION.md` §7. It does not claim the plugin's view is themed by the
+host: the reference pushes dark mode into the plugin's window with
+`NppDarkMode::autoSubclassAndThemePluginDockWindow` (`DockingManager.cpp:578-581`). Here there
+is no window procedure to subclass, so the plugin's own view follows the system appearance and
+`DWS_USEOWNDARKMODE` is read but has nothing to switch off. It does not claim
+`NPPM_MODELESSDIALOG`-equivalent keyboard
+behaviour: a plugin's view gets first responder through the container's own focus chain, not
+through a modeless-dialog registration list, and no check pretends otherwise. It does not claim
+a plugin can add a panel to a container the user cannot see — a container with no visible tab is
+not shown, which is the reference's rule and the reason `qa/phase84` pins the collapse. And it
+does not leave a message surface with a gap in it: the 14 that are unanswered are the audit's
+three named groups — 6 deprecated by the reference's own comment, 6 this port rules out
+with a reason it writes in its own words, and 2 that take or answer an `HWND` the
+reference's own comment names — and `docs/HANDOVER.md` now has no open issue to hand to
+whoever comes next.

@@ -26,13 +26,28 @@
 @class NppDockingContainerView;
 @class NppDockingManager;
 
+// The plugin-facing docking record + the NppPluginDockNotifications protocol,
+// which NppDockablePanel inherits below. This header is a C++ header as far as
+// its own extension goes, so the ObjC half is guarded the way the header guards
+// it: a C++-only translation unit that reaches this file sees the record and no
+// protocol.
+#ifdef __OBJC__
+#include "NppPluginDocking.h"
+#endif
+
 NS_ASSUME_NONNULL_BEGIN
 
 // The panel a container docks (the macOS identity of DockedWidgetData.hClient
 // + the DockingDlgInterface side). Panels arrive in their own phases
 // (Function List 41, DocList 46, FAW 47, DocMap 48, ClipHistory 49 …); the
 // Phase-17 test vehicle is NppDemoDockPanel.
-@protocol NppDockablePanel <NSObject>
+//
+// The six DMN_* notification selectors are not repeated here: they belong to the
+// plugin-facing protocol NppPluginDockNotifications (NppPluginDocking.h), because
+// the side that receives them for a *plugin* panel is the plugin's own view, and
+// a second declaration of the same six would be one more thing that can drift
+// from the code that sends them.
+@protocol NppDockablePanel <NppPluginDockNotifications>
 // The panel's content view — the client window the container positions
 // (IDC_CLIENT_TAB child).
 - (NSView *)panelContentView;
@@ -55,16 +70,18 @@ NS_ASSUME_NONNULL_BEGIN
 // panel window). Default when unimplemented: 400x300.
 - (NSRect)panelDefaultFloatRect;
 // ---- DMN_* notifications (dockingResource.h:52-58) ------------------------
-// DMN_CLOSE — YES = allow the close (the SendNotify DWLP_MSGRESULT).
-- (BOOL)panelShouldClose;
-// DMN_DOCK / DMN_FLOAT (HIWORD(code) = the target container index).
-- (void)panelDockedToContainer:(NSInteger)iCont;
-- (void)panelFloatingInContainer:(NSInteger)iCont;
-// DMN_SWITCHIN / DMN_SWITCHOFF (tab switch inside the container).
-- (void)panelSwitchedIn;
-- (void)panelSwitchedOff;
-// DMN_FLOATDROPPED — layout pass finished (the reference sends it per onSize).
-- (void)panelFloatDropped;
+// The six notification selectors are inherited from NppPluginDockNotifications
+// (NppPluginDocking.h), which is the declaration a plugin sees too.
+// The handle a *plugin* holds for this panel — the void* NPPM_DMMSHOW,
+// NPPM_DMMHIDE, NPPM_DMMUPDATEDISPINFO name it by and
+// NPPM_DMMGETPLUGINHWNDBYNAME answers (NppBigSwitch.cpp:3221-3282, where
+// DockingManager::findDockedWidgetByWnd compares it against hClient). This
+// program's own panels do not implement it: their identity in the record is the
+// panel object itself (NppDockedWidgetData.client, -registerDockablePanel:), and
+// no plugin can hold that pointer. A plugin panel's handle is the NSView it
+// handed over as DockedWidgetData.hClient, which is not the wrapper the record
+// names — so -dockWidgetForClientHandle: asks this method for it.
+- (nullable void *)panelClientHandle;
 @end
 
 // One docked widget: the DockedWidgetData block + the panel side.

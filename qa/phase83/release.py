@@ -359,20 +359,35 @@ def gen_api_gap():
 	       "one parser of that switch."
 	       % (total, audit.internal_count()[0], n("served")),
 	       "",
-	       "### The %d messages still to serve" % n("to-implement"),
-	       "",
-	       "This is the whole gap, and it is small enough to name. Every message here is "
-	       "one the port could answer with machinery it already has and does not: the "
-	       "`case` is absent, so the call falls through to the relay tail and the plugin "
-	       "gets a silent `FALSE`. `docs/PLATFORM_MAPPING.md`'s mechanism ledger carries "
-	       "the row this work belongs to, marked open, and that row names the phase that "
-	       "closes it, so this list and the ledger cannot drift into describing different "
-	       "work. Each description is the reference's own comment, quoted from its header.",
-	       "",
-	       "| message | what the reference's own comment says it is for |",
-	       "|---|---|"]
-	for r in groups.get("to-implement", []):
-		out.append("| `%s` | %s |" % (r["name"], r["doc"][:150]))
+	       "### The %d messages still to serve" % n("to-implement"), ""]
+	if groups.get("to-implement"):
+		out += ["This is the whole gap, and it is small enough to name. Every message "
+		        "here is one the port could answer with machinery it already has and "
+		        "does not: the `case` is absent, so the call falls through to the relay "
+		        "tail and the plugin gets a silent `FALSE`. "
+		        "`docs/PLATFORM_MAPPING.md`'s mechanism ledger carries the row this work "
+		        "belongs to, marked open, and that row names the phase that closes it, "
+		        "so this list and the ledger cannot drift into describing different "
+		        "work. Each description is the reference's own comment, quoted from its "
+		        "header.",
+		        "",
+		        "| message | what the reference's own comment says it is for |",
+		        "|---|---|"]
+		for r in groups["to-implement"]:
+			out.append("| `%s` | %s |" % (r["name"], r["doc"][:150]))
+	else:
+		# Phase 88 emptied this bucket, and the paragraph above describes a list that
+		# no longer exists — so the empty case gets its own words rather than a
+		# heading over a bare table. No phase number is named here on purpose: this
+		# generator has already been caught hardcoding a sentence about the project's
+		# own state, and "which phase closed it" is history, not data.
+		out += ["The gap is empty. Every message the port leaves unanswered is "
+		        "unanswered by a decision, and the two groups below name each one with "
+		        "the reason beside it. The list is generated from the dispatcher's "
+		        "`switch`, so a message that starts being served leaves it on its own; "
+		        "one that stops being served without a decision recorded next to it "
+		        "fails `python3 qa/phase83/audit.py messages`, which is the check that "
+		        "keeps an empty gap from quietly refilling.", ""]
 	if groups.get("port-impossible"):
 		# The reasons are this repository's sentences, from `PORT_IMPOSSIBLE` in
 		# audit.py, and they are the point of that table: the reference's comment

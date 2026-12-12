@@ -284,7 +284,19 @@ NSString *DockCaptionFor(NppDockWidget *w)
 		{
 			[self removeTab:widget];   // hideDockedWidget(hideClient = FALSE)
 			[_widgets removeObjectAtIndex:iTb];
-			[widget.contentView removeFromSuperview];
+			// The record goes and the tab goes; the CLIENT WINDOW is left alone,
+			// because the reference's removeDockedWidget deletes only its own copy
+			// of the record — the window was already re-parented into the target
+			// container by that container's createDockedWidget
+			// (DockingCont.cpp:136), and toggleVisWidget moves a widget by running
+			// the target's add BEFORE this removal (:836-853). Un-parenting here
+			// therefore pulled the view out of the container it had just arrived
+			// in, which is what a float or a dock does to every panel: the moved
+			// panel's pixels simply disappeared. Dropping the view is right only
+			// while this container still holds it — the close, where the panel is
+			// going away rather than moving.
+			if (widget.contentView.superview == _clientHost)
+				[widget.contentView removeFromSuperview];
 			return;
 		}
 	}
@@ -512,7 +524,16 @@ NSString *DockCaptionFor(NppDockWidget *w)
 	if (!w)
 		return NO;
 
-	w->_data.name = string2wstring(std::string([DockCaptionFor(w) UTF8String]));   // keep the record
+	// Keep the record's *name* in sync with the panel, which is what the
+	// reference's record holds: DockingCont.cpp:1681 reads dwData->pszName and
+	// only *derives* the "name - addInfo" caption from it, it never writes the
+	// caption back into the record. Writing the caption there instead (an earlier
+	// reading of "keep the record") made the record read as "Doc List - …" to the
+	// two places that legitimately read pszName — findDockedWidgetByName (:178,
+	// which is NPPM_DMMVIEWOTHERTAB's lookup) and the name check the <PluginDlg>
+	// collector makes (NppDockingManager.mm:1246) — so a panel with DWS_ADDINFO
+	// could not be raised by name and got the caption persisted as its name.
+	w->_data.name = string2wstring(std::string([w.panel.panelName UTF8String]));
 	[self setNeedsDisplay:YES];
 	return YES;
 }

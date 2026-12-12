@@ -184,7 +184,10 @@ The panels are the reference's, docked by the port's copy of `DockingManager`:
 (**Edit ▸ Character Panel** is the reference's ANSI-character panel). Each docks left,
 right, top or bottom, floats by its caption, and remembers its size in `config.xml`.
 The Find in Files results panel opens from **Search ▸ Find in Files…** and
-**Search ▸ Search Results Window** (`F7`).
+**Search ▸ Search Results Window** (`F7`). A plugin's own panel joins them in the same
+dock: it gets the same caption, the same tab strip when panels share a side, the same
+float and the same remembered position, and its close button asks the plugin first
+([docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md#docking-a-panel)).
 
 ## Files and formats
 

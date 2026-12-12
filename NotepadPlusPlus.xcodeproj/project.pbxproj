@@ -754,6 +754,7 @@
 		D5B107FB440BB676E6CA046E /* reg-indentGuide_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 5C5777B9B1B7FEE9B6EA78C0 /* reg-indentGuide_off-dark.png */; };
 		D5CB9A62D5037F94BED11719 /* fil-docMap_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = B1A7F5067FA1F072D8A8508C /* fil-docMap_off@2x.png */; };
 		D605F8C697D2EEDC543B2311 /* NppDemoDockPanel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 466D914DEB41EAC2CF98FCD5 /* NppDemoDockPanel.mm */; };
+		88AA00000000000000000001 /* NppPluginDockPanel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 88AA00000000000000000003 /* NppPluginDockPanel.mm */; };
 		D625243539651BD5F288184B /* tab-close-push-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = F306B1B17244129138E7113D /* tab-close-push-dark.png */; };
 		D6BAA8EB42BCD03CBDE2869C /* std-playRecord_m@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D292DDF9C938281DBC0CB215 /* std-playRecord_m@2x.png */; };
 		D6CDEA5D0051399F1FA8FD71 /* LexSTTXT.cxx in Sources */ = {isa = PBXBuildFile; fileRef = C272EA21C8A204B5127D2F60 /* LexSTTXT.cxx */; };
@@ -1114,6 +1115,8 @@
 		23F1A6B20C17E482E5DC0689 /* NppStatusItemController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppStatusItemController.mm; sourceTree = "<group>"; };
 		2438AF090FE3EC22F7042FDD /* fil-save_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-save_off-dark.png"; sourceTree = "<group>"; };
 		24501F1FABDBF98DE65B2619 /* NppDemoDockPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDemoDockPanel.h; sourceTree = "<group>"; };
+		88AA00000000000000000002 /* NppPluginDockPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDockPanel.h; sourceTree = "<group>"; };
+		88AA00000000000000000003 /* NppPluginDockPanel.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppPluginDockPanel.mm; sourceTree = "<group>"; };
 		259C841E77FE3D9960304D05 /* NppPluginList.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppPluginList.cpp; sourceTree = "<group>"; };
 		25BEEBB9FB315E46CF1AA9A1 /* fil-playrecord_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-playrecord_off-dark.png"; sourceTree = "<group>"; };
 		260AC3657164756761E84EDB /* fil-find_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-find_off-dark@2x.png"; sourceTree = "<group>"; };
@@ -1996,6 +1999,8 @@
 		EA772EF855CFBD95061D4A48 /* ScintillaStructures.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScintillaStructures.h; sourceTree = "<group>"; };
 		EAC4F41D2772829EF92049EC /* NppShortcutMapper.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppShortcutMapper.cpp; sourceTree = "<group>"; };
 		EB0CFC801678119F155DFAA3 /* NppPluginInterface.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginInterface.h; sourceTree = "<group>"; };
+		88AA00000000000000000004 /* NppPluginDocking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDocking.h; sourceTree = "<group>"; };
+		88AA00000000000000000005 /* Docking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Docking.h; sourceTree = "<group>"; };
 		EB690DFB469B6046766B1598 /* reg-syncH_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncH_off@2x.png"; sourceTree = "<group>"; };
 		EBCE4370573814D76A6CE4DB /* nsGB2312Prober.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = nsGB2312Prober.cpp; sourceTree = "<group>"; };
 		EBDC15BDDDED1C5CAEAF479C /* std-closeFile.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-closeFile.png"; sourceTree = "<group>"; };
@@ -2150,6 +2155,7 @@
 				09E96D7D45447B63B1D305AE /* NppMiniJson.h */,
 				261B2E8E5C11874E356B3FA2 /* NppNotepadPlusHost.h */,
 				B281C7DC31E4375E8A8BF69C /* NppNotepadPlusMsgs.h */,
+				88AA00000000000000000004 /* NppPluginDocking.h */,
 				EB0CFC801678119F155DFAA3 /* NppPluginInterface.h */,
 				BF64BD8B9CB8D84CA8ACE56F /* NppPluginList.h */,
 				F37371CB1A5E2E99B4B7822A /* NppPluginsManager.h */,
@@ -2762,6 +2768,8 @@
 				10272287B5889EEA827E72E3 /* NppMenuMnemonics.h */,
 				8B7DD06B38E52A3F206FD708 /* NppMenuPopupController.h */,
 				94D1041CABBB3C656BF16768 /* NppMenuPopupController.mm */,
+				88AA00000000000000000002 /* NppPluginDockPanel.h */,
+				88AA00000000000000000003 /* NppPluginDockPanel.mm */,
 				CCAFCED965471C59D834F444 /* NppPluginMessages.h */,
 				DD4119FE7BF89BA4B584420E /* NppPluginMessages.mm */,
 				5A711F5DAD4208A447328C87 /* NppPluginsAdminDialog.h */,
@@ -3491,6 +3499,7 @@
 		F6512C20DD9158AC42320FE8 /* wincompat */ = {
 			isa = PBXGroup;
 			children = (
+				88AA00000000000000000005 /* Docking.h */,
 				BEFA143A743330A85DC32876 /* Notepad_plus_msgs.h */,
 				1CDA724F6DFC3E5826E44429 /* PluginInterface.h */,
 				535386C3E5BF595A0F550D80 /* windows.h */,
@@ -4546,6 +4555,7 @@
 				D557257E6A650DCA139C3902 /* NppCrashRecovery.mm in Sources */,
 				579F3A852D079CF907C8AFE3 /* NppDarkModeSupport.mm in Sources */,
 				D605F8C697D2EEDC543B2311 /* NppDemoDockPanel.mm in Sources */,
+				88AA00000000000000000001 /* NppPluginDockPanel.mm in Sources */,
 				B6623ACE0BF4A7A8B1A9AC59 /* NppDocListPanel.mm in Sources */,
 				868AF1E42E3A6ECD1A237D5A /* NppDockGripper.mm in Sources */,
 				86E25E88CC99541303F21650 /* NppDockingContainerView.mm in Sources */,

@@ -1,7 +1,7 @@
 // NppDockingManager.h — the macOS counterpart of DockingManager
 // (WinControls/DockingWnd/DockingManager.* : 1,122 lines) + the
 // Notepad_plus-side glue for the NPPM_DMM* plugin messages
-// (NppBigSwitch.cpp:3221-3260) and the WM_SIZE → reSizeTo chain
+// (NppBigSwitch.cpp:3221-3282) and the WM_SIZE → reSizeTo chain
 // (NppBigSwitch.cpp:830).
 //
 // Layout model (identical to Windows): the manager's root view fills the
@@ -20,6 +20,7 @@
 
 #import "NppDockingContainerView.h"
 #include "NppDocking.h"
+#include "NppPluginDocking.h"   // Phase 88 — DockedWidgetData, the plugin-facing record
 
 @class NppDockGripper;
 
@@ -140,5 +141,66 @@ NS_ASSUME_NONNULL_BEGIN
 // (Notepad_plus.cpp:929-932). The port's split is the same and lives in
 // AppDelegate.mm, where both the dispatcher and the plugin loader are in hand.
 void nppDockRunPanelCommand(const std::wstring &pluginName, int internalID);
+
+// ---------------------------------------------------------------------------
+// Phase 88 — the plugin-facing docking surface
+// ---------------------------------------------------------------------------
+// NPPM_DMMREGASDCKDLG (NppBigSwitch.cpp:3240-3249) — the plugin's record becomes
+// the panel the framework docks. It is its own category because its implementation
+// lives beside the adapter, in NppPluginDockPanel.mm: the plugin-facing side of the
+// seam is one file, this header names no plugin-facing class, and an
+// @implementation of a category the header declares elsewhere is a warning. The
+// method is the reference's pair of calls — getIntegralDockingData then
+// createDockableDlg — and -registerDockablePanel: already runs that pair for this
+// program's own panels (:319-346).
+@interface NppDockingManager (PluginDockRegistration)
+
+- (void)registerPluginDockedWidgetData:(const DockedWidgetData &)data;
+
+@end
+
+// NppBigSwitch.cpp:3221-3282's four cases that name a panel by its handle
+// (NPPM_DMMSHOW, NPPM_DMMHIDE, NPPM_DMMUPDATEDISPINFO,
+// NPPM_DMMGETPLUGINHWNDBYNAME). On Windows the handle is the HWND the plugin
+// made; here it is the NSView* a plugin handed over as DockedWidgetData.hClient
+// (docs/PLATFORM_MAPPING.md row 33), so these resolve that pointer rather than a
+// window number. A handle nothing owns answers nothing: the reference's loops
+// simply find no container, and its DMMGETPLUGINHWNDBYNAME answers NULL.
+@interface NppDockingManager (PluginHandles)
+
+// DockingManager::findDockedWidgetByWnd over every container (:715-726's loop) —
+// the lookup the three messages below share.
+- (nullable NppDockWidget *)dockWidgetForClientHandle:(nullable void *)handle;
+
+// DockingManager::showDockableDlg(HWND, view) (:715-726) — the first container
+// holding the widget shows or hides it, and the search stops there. YES when a
+// container had it, which is what the caller's TRUE answer rests on.
+- (BOOL)showDockableWidgetForHandle:(nullable void *)handle visible:(BOOL)visible;
+
+// DockingManager::updateContainerInfo(HWND) (:191-200), behind the caller's
+// IsWindowVisible(hDlg) gate (:3235-3236) — a hidden panel is not repainted.
+- (BOOL)updateContainerInfoForHandle:(nullable void *)handle;
+
+// NPPM_DMMGETPLUGINHWNDBYNAME (:3257-3282) — both compares are the reference's
+// _wcsicmp, so module and panel names match case-insensitively; a nil panel name
+// means "the first row of this module". Answers the plugin's own handle, or nil
+// where the reference answers NULL.
+- (nullable void *)clientHandleForPanelName:(nullable NSString *)name
+                                 moduleName:(NSString *)moduleName;
+
+@end
+
+// ---------------------------------------------------------------------------
+// Phase 88 — the QA seam for a plugin-hosted panel
+// ---------------------------------------------------------------------------
+// Declared, not documented here: see the implementation's header comment for
+// what each mode drives. The Phase-84 seam's qa84LogChecks is in a header for the
+// same reason — a harness drives this from the other side of the class, and a
+// category defined after the boot's call site is not visible to it.
+@interface NppDockingManager (PluginPanelQA)
+
+- (void)_qa88Act;
+
+@end
 
 NS_ASSUME_NONNULL_END

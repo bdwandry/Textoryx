@@ -151,6 +151,11 @@ static const NSInteger kContMapMax = 50;
 		// paints, once the window has settled. See _qa84Act.
 		if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE84"] != nil)
 			[self _qa84Act];
+
+		// NPP_QA_PHASE88 (qa/phase88): report the panel a *plugin* docked and
+		// drive its float, re-dock and close. See _qa88Act.
+		if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE88"] != nil)
+			[self _qa88Act];
 	}
 	return self;
 }
@@ -1573,6 +1578,353 @@ bool nppRectVisibleOnAnyScreen(const NppDockRect &rc)
 	NSLog(@"%@reported %lu panels %lu floats %lu tabs", head,
 	      (unsigned long)dmd._pluginDockInfo.size(), (unsigned long)dmd._floatingWindowInfo.size(),
 	      (unsigned long)dmd._containerTabInfo.size());
+}
+
+@end
+
+// ---------------------------------------------------------------------------
+// Phase 88 — the plugin-facing handle surface
+// ---------------------------------------------------------------------------
+@implementation NppDockingManager (PluginHandles)
+
+// The Docking.h records hold std::wstring; the reference compares them with
+// _wcsicmp, so they convert to NSString at this seam and compare there. (The
+// container view file has the same one-liner for its own drawing code.)
+static NSString *PluginHandleW2NS(const std::wstring &w)
+{
+	return [NSString stringWithUTF8String:wstring2string(w).c_str()];
+}
+
+// The handle one widget answers to. A plugin panel's is the NSView* it handed
+// over (the wrapper's -panelClientHandle); an internal panel's is the panel
+// object the record names, which is what the reference's hClient holds for the
+// panels Notepad++ itself docks.
+static void *NppWidgetClientHandle(NppDockWidget *w)
+{
+	if ([w.panel respondsToSelector:@selector(panelClientHandle)])
+		return [w.panel panelClientHandle];
+	return w->_data.client;
+}
+
+- (NppDockWidget *)dockWidgetForClientHandle:(void *)handle
+{
+	if (handle == nullptr)
+		return nil;   // DockingManager.cpp:719 — a NULL hDlg matches no record
+
+	for (NppDockingContainerView *cont in _containers)
+	{
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			if (NppWidgetClientHandle(w) == handle)
+				return w;
+		}
+	}
+	return nil;
+}
+
+- (BOOL)showDockableWidgetForHandle:(void *)handle visible:(BOOL)visible
+{
+	// showDockableDlg (:715-726) walks the containers and stops at the first one
+	// holding the widget — the same widget cannot be in two containers, so the
+	// stop is not a choice, it is the loop's shape.
+	for (NppDockingContainerView *cont in _containers)
+	{
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			if (NppWidgetClientHandle(w) != handle || handle == nullptr)
+				continue;
+			[cont showDockedWidget:w visible:visible];
+			return YES;
+		}
+	}
+	return NO;
+}
+
+- (BOOL)updateContainerInfoForHandle:(void *)handle
+{
+	for (NppDockingContainerView *cont in _containers)
+	{
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			if (NppWidgetClientHandle(w) != handle || handle == nullptr)
+				continue;
+
+			// The caller's IsWindowVisible(hDlg) gate (NppBigSwitch.cpp:3235):
+			// a hidden panel is not repainted. A widget's client view is shown
+			// only while its tab is the container's selected one
+			// (NppDockingContainerView.mm:463), so "on screen and not hidden" is
+			// the AppKit reading of a visible client window.
+			const NSView *client = w.contentView;
+			if (client == nil || client.window == nil || client.hidden)
+				return NO;
+
+			// The reference's updateCaption reads dwData->pszName and
+			// pszAddInfo out of the record (DockingCont.cpp:1682-1690), and for a
+			// plugin that record holds the plugin's own pointers, so an edit the
+			// plugin made since it registered is already visible there. This
+			// port's record holds std::wstring copies
+			// (NppDockedWidgetData, NppDocking.h:125-141), so the live strings
+			// have to be re-read from the panel — which for a plugin panel
+			// follows those same pointers again (NppPluginDockPanel.mm) — before
+			// the caption is drawn. Without this a plugin that renames its panel
+			// and sends the message would repaint with the old text here but not
+			// on Windows.
+			if ([w.panel respondsToSelector:@selector(panelAddInfo)])
+				w->_data.addInfo = DockNS2W([w.panel panelAddInfo]);
+			return [cont updateInfoForPanel:w.panel];
+		}
+	}
+	return NO;
+}
+
+- (void *)clientHandleForPanelName:(NSString *)name moduleName:(NSString *)moduleName
+{
+	if (moduleName == nil)
+		return nullptr;   // :3259-3260 — no module name, the reference's NULL
+
+	for (NppDockingContainerView *cont in _containers)
+	{
+		for (NppDockWidget *w in [cont dataOfAllTabs])
+		{
+			NSString *mod = PluginHandleW2NS(w->_data.moduleName);
+			if ([mod caseInsensitiveCompare:moduleName] != NSOrderedSame)
+				continue;   // :3272 _wcsicmp on pszModuleName
+
+			// :3274-3278 — a NULL windowName asks for the module's first row.
+			if (name == nil)
+				return NppWidgetClientHandle(w);
+			if ([PluginHandleW2NS(w->_data.name) caseInsensitiveCompare:name] == NSOrderedSame)
+				return NppWidgetClientHandle(w);
+		}
+	}
+	return nullptr;   // :3282 — no row matched, the reference's NULL
+}
+
+@end
+
+// ---------------------------------------------------------------------------
+// QA seam (NPP_QA_PHASE88, qa/phase88) — the panel a *plugin* docked
+// ---------------------------------------------------------------------------
+// Phase 88's claim is that a plugin's own NSView lives inside this framework's
+// chrome: the container draws its caption and tab strip over a view the host
+// never created and cannot see inside. Nothing in the suite can assert that from
+// the host's side alone, and the plugin's side of it is qa/phase88/probe's own
+// report. What only the host can say is here: which container the panel landed
+// in, what the caption the container composes says (which is how the harness sees
+// a plugin's live pszAddInfo, because the record is re-read, not cached), whether
+// the tab strip carries the panel, whether the plugin's view followed the
+// container into a float window and back, and whether a DMN_CLOSE the plugin
+// vetoed actually kept the panel open.
+//
+// NPP_QA_PHASE88=drive    report the panels, float the container by its caption
+//                         double-click, report, dock it back, report, then press
+//                         the close button twice — once on the panel that allows
+//                         the close, once on the one that vetoes DMN_CLOSE
+// NPP_QA_PHASE88=<other>  report only: what the persisted <PluginDlg> chapter put
+//                         where, which is the second half of the round trip
+//
+// Rows go to $NPP_QA_PHASE88_REPORT, the file the plugin creates and appends its
+// own rows to. Both writers append one row at a time, so the file reads as the
+// drive's timeline: the plugin's DMN_* rows land between the host's before-and-
+// after measurements, which is the point of asking the plugin to receive them.
+@implementation NppDockingManager (PluginPanelQA)
+
+// The probe's bundle name — what its DockedWidgetData.pszModuleName carries and
+// therefore what the widget record holds. The seam picks the probe's panels out
+// of the containers with nothing else about the probe, so the host keeps no
+// knowledge of a QA plugin anywhere but here.
+static NSString *const kNppQa88Module = @"NppDockProbePlugin.bundle";
+
+// The probe registers exactly two panels; the row keys name them the way the
+// harness's expected table does.
+static const int kNppQa88DlgB = 48002;
+
+- (void)_qa88Row:(NSString *)key value:(NSString *)value
+{
+	// NSFileHandle rather than stdio: the file has two writers in one process and
+	// this keeps the seam free of a handle to close.
+	const char *path = getenv("NPP_QA_PHASE88_REPORT");
+	if (path != NULL && path[0] != '\0')
+	{
+		NSString *file = [NSString stringWithUTF8String:path];
+		NSData *line = [[NSString stringWithFormat:@"%@ %@\n", key, value]
+			dataUsingEncoding:NSUTF8StringEncoding];
+		NSFileHandle *h = [NSFileHandle fileHandleForWritingAtPath:file];
+		if (h != nil)
+		{
+			[h seekToEndOfFile];
+			[h writeData:line];
+			[h closeFile];
+		}
+	}
+	NSLog(@"p88: %@ %@", key, value);
+}
+
+// The container a widget lives in RIGHT NOW. Float and dock move widgets between
+// container objects (toggleVisWidget empties the source), so every step below
+// re-asks instead of holding on to the container it clicked.
+- (NppDockingContainerView *)_qa88OwnerOf:(NppDockWidget *)w
+{
+	for (NppDockingContainerView *c in _containers)
+		if ([[c dataOfAllTabs] containsObject:w])
+			return c;
+	return nil;
+}
+
+- (NSArray<NppDockWidget *> *)_qa88ProbePanels
+{
+	NSMutableArray<NppDockWidget *> *out = [NSMutableArray array];
+	for (NppDockingContainerView *c in _containers)
+	{
+		for (NppDockWidget *w in [c dataOfAllTabs])
+		{
+			if ([PluginHandleW2NS(w->_data.moduleName) isEqualToString:kNppQa88Module])
+				[out addObject:w];
+		}
+	}
+	return out;
+}
+
+// One measurement row: the caption the container composes, the container index,
+// whether the plugin's view is on screen and in which window. The caption is
+// rebuilt from the widget record with DockingCont.cpp:1682-1690's rule, which is
+// what -updateCaption does for the drawing; asking the panel instead of the
+// record would hide the one thing the harness is checking — that the record was
+// refreshed from the plugin's live pszAddInfo.
+- (void)_qa88Report:(NSString *)tag
+{
+	NSString *(^tok)(NSString *) = ^NSString *(NSString *s) {
+		return [[s ?: @"" copy] stringByReplacingOccurrencesOfString:@" " withString:@"_"];
+	};
+
+	for (NppDockWidget *w in [self _qa88ProbePanels])
+	{
+		NppDockingContainerView *c = [self _qa88OwnerOf:w];
+		NSString *k = w->_data.dlgID == kNppQa88DlgB ? @"b" : @"a";
+
+		NSString *caption = w.panel.panelName;
+		if ((w->_data.uMask & DWS_ADDINFO) != 0 && !w->_data.addInfo.empty())
+			caption = [caption stringByAppendingFormat:@" - %@",
+			           PluginHandleW2NS(w->_data.addInfo)];
+
+		NSWindow *vw = w.contentView.window;
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-container", tag, k]
+		         value:[NSString stringWithFormat:@"%ld",
+		                 c != nil ? (long)[self containerIndex:c] : -1L]];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-tabs", tag, k]
+		         value:[NSString stringWithFormat:@"%ld", c != nil ? (long)c.tabItemCount : 0L]];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-tab-visible", tag, k]
+		         value:[NSString stringWithFormat:@"%d", c != nil && [c isTabVisible:w]]];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-caption", tag, k]
+		         value:tok(caption)];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-icon", tag, k]
+		         value:[NSString stringWithFormat:@"%d", w->_data.hasIconTab]];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-view-window", tag, k]
+		         value:vw == nil ? @"none" : (vw == c.floatWindow ? @"float" : @"main")];
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-view-hidden", tag, k]
+		         value:[NSString stringWithFormat:@"%d", w.contentView.hidden]];
+		// The size the container's layout pass gave the plugin's own view. A
+		// plugin never sizes itself here — onSize positions the client zone and
+		// the client window inside it (DockingCont.cpp:1345-1357) — so this is the
+		// host's promise that the panel was laid out, at every step of the drive.
+		[self _qa88Row:[NSString stringWithFormat:@"%@-%@-view-sized", tag, k]
+		         value:[NSString stringWithFormat:@"%d",
+		                w.contentView.frame.size.width > 1 && w.contentView.frame.size.height > 1]];
+	}
+}
+
+- (void)_qa88Drive
+{
+	NSArray<NppDockWidget *> *ws = [self _qa88ProbePanels];
+	if (ws.count < 2)
+	{
+		[self _qa88Row:@"drive-panels"
+		         value:[NSString stringWithFormat:@"%lu", (unsigned long)ws.count]];
+		return;
+	}
+	NppDockWidget *a = ws[0];
+	NppDockWidget *b = ws[1];
+
+	[self _qa88Report:@"at"];
+
+	// 1. the caption's double-click floats everything the container holds
+	// (DockingCont.cpp:349 DMM_FLOATALL). The plugin's view goes with it: the
+	// container owns the chrome and the client zone, so the plugin's own view
+	// moves into the float window without the plugin being asked to do anything,
+	// which is what the reference's SetParent'd child window does too.
+	NppDockingContainerView *c = [self _qa88OwnerOf:a];
+	NSRect r = c.captionRect;
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	[self _qa88Report:@"float"];
+
+	// 2. the same click on the float docks it all back (:1174 DMM_DOCKALL), and
+	// the panel comes home to a docked container with its tab still there.
+	c = [self _qa88OwnerOf:a];
+	r = c.captionRect;
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:2];
+	[self _qa88Report:@"redock"];
+
+	// 3. DMN_CLOSE, the branch that allows it. The close button closes the ACTIVE
+	// widget (:337 doClose → DockingManager::dmmClose → SendNotify), so the seam
+	// selects A first rather than assuming which tab the float left current.
+	//
+	// What "closed" means here is the reference's, and it is not removal:
+	// DockingCont::doClose (:1369-1390) sends DMM_CLOSE — which the manager's
+	// wndProc answers by SendNotify(DMN_CLOSE) at the active tab's client
+	// (DockingManager.cpp:375-380) — and when that answers 0 it calls
+	// hideDockedWidget: the tab goes, the widget's record stays in the container's
+	// list. That is why the record count below does not fall: nothing in the
+	// container ever destroys the client window, because the plugin owns it, and
+	// destroying it is the plugin's own teardown. So the rows are the tab strip and
+	// the view's visibility, which is what the container actually changed.
+	c = [self _qa88OwnerOf:a];
+	[c setActiveTab:a];
+	r = c.captionCloseRect;
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:1];
+	[self _qa88Row:@"close-records"
+	         value:[NSString stringWithFormat:@"%lu", (unsigned long)[self _qa88ProbePanels].count]];
+	[self _qa88Row:@"close-tabs"
+	         value:[NSString stringWithFormat:@"%ld", (long)[self _qa88OwnerOf:b].tabItemCount]];
+	[self _qa88Row:@"close-a-hidden"
+	         value:[NSString stringWithFormat:@"%d", a.contentView.hidden]];
+	[self _qa88Row:@"close-a-intab"
+	         value:[NSString stringWithFormat:@"%d", [[self _qa88OwnerOf:a] isTabVisible:a]]];
+	[self _qa88Row:@"close-b-kept"
+	         value:[NSString stringWithFormat:@"%d", [[self _qa88OwnerOf:b] isTabVisible:b]]];
+
+	// 4. DMN_CLOSE, the branch that vetoes it. B's view returns NO — the reference's
+	// non-zero DWLP_MSGRESULT — and doClose's `if (NotifyParent(DMM_CLOSE) == 0)`
+	// does not run, so the tab is still in the strip and B is still the panel on
+	// screen.
+	c = [self _qa88OwnerOf:b];
+	[c setActiveTab:b];
+	r = c.captionCloseRect;
+	[self _qa84Click:c at:NSMakePoint(NSMidX(r), NSMidY(r)) clicks:1];
+	[self _qa88Row:@"veto-records"
+	         value:[NSString stringWithFormat:@"%lu", (unsigned long)[self _qa88ProbePanels].count]];
+	[self _qa88Row:@"veto-tabs"
+	         value:[NSString stringWithFormat:@"%ld", (long)[self _qa88OwnerOf:b].tabItemCount]];
+	[self _qa88Row:@"veto-b-intab"
+	         value:[NSString stringWithFormat:@"%d", [[self _qa88OwnerOf:b] isTabVisible:b]]];
+	[self _qa88Row:@"veto-b-visible"
+	         value:[NSString stringWithFormat:@"%d", !b.contentView.hidden]];
+}
+
+- (void)_qa88Act
+{
+	const BOOL drive = [NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE88"]
+	                    isEqualToString:@"drive"];
+	// The same settled-queue delay the Phase-84 seam uses: the plugin registers at
+	// NPPN_READY, which the boot fires before the queue settles, so the panels are
+	// here by the time this runs — and the report file exists, because the plugin
+	// creates it before it registers anything.
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)),
+	               dispatch_get_main_queue(), ^{
+		if (drive)
+			[self _qa88Drive];
+		else
+			[self _qa88Report:@"at"];
+	});
 }
 
 @end

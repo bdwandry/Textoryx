@@ -32666,7 +32666,9 @@ enum {
 	// messageProc (NppBigSwitch.cpp:4599), and an id from NPPM_ALLOCATECMDID
 	// comes back as WM_COMMAND (NppCommands.cpp:4411-4413). Both counters reach
 	// the suite through the settings file, because the app never links the plugin.
-	NppPluginSendMessage(NppPluginNppHandle(), NPPM_DMMREGASDCKDLG, 0, 0);
+	// Phase 88 moved this off NPPM_DMMREGASDCKDLG, which is answered now; what is
+	// left un-answered is the 14 messages the audit keeps in its named buckets.
+	NppPluginSendMessage(NppPluginNppHandle(), NPPM_GETWINDOWSVERSION, 0, 0);
 	int dynFirst = -1;
 	check(mgr.allocateCmdID(2, &dynFirst) && dynFirst > 0,
 		@"p67: NPPM_ALLOCATECMDID hands out the dynamic range the plugin's messageProc expects (§6)");

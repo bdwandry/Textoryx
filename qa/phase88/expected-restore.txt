@@ -1,0 +1,100 @@
+# qa/phase88/expected-restore.txt — the same two panels on the next launch,
+# where config.xml decides where they go.
+#
+# The second launch of the same sandbox, with the settings dir the first launch
+# wrote its DockingManager chapter into and NPP_QA_PHASE88=restore (report only,
+# no drive). The plugin asks for a DIFFERENT default this time —
+# NPP_QA_PHASE88_DOCK=right — so any panel that comes back somewhere else came
+# back there because of the persisted <PluginDlg> row, not because of what the
+# record asked for. That is Notepad_plus::getIntegralDockingData (6562-6587): the
+# chapter is consulted first, and the DWS_DF_* bits are only read when the chapter
+# has nothing to say (DockingManager.cpp:595-621).
+#
+# What the first launch left behind is exactly two rows:
+#
+#   <PluginDlg pluginName="NppDockProbePlugin.bundle" id="48002" curr="0"
+#              prev="4" isVisible="yes" />
+#   <PluginDlg pluginName="NppDockProbePlugin.bundle" id="48001" curr="0"
+#              prev="4" isVisible="no" />
+#
+# B is visible in container 0. A is in container 0 too and not visible, because the
+# close took its tab away and the reference persists a closed panel's row with
+# isVisible="no" rather than dropping it — the record is still in the container
+# (DockingCont::doClose only hides). prev="4" is the float container the panels
+# were last in, which is what _prevContainer holds (Parameters.cpp's writer).
+#
+# The plugin's own rows are the same as the first launch's — the same two panels,
+# registered the same way — and they are listed here in full because the table is
+# compared line by line against one report file. Only the host's measurements at
+# the end differ, and that is the whole point of the step.
+
+probe-dock right
+
+# Both panels report DMN_DOCK with container 0 — the persisted row's container,
+# not the RIGHT the record asked for on this launch.
+dmn-a-dock 0
+reg-a-answers 1
+reg-a-adopted 1
+reg-a-window 1
+# A is the visible tab at the moment it is created (viewDockedWidget shows what it
+# is handed), which is why the plugin's own hide/show/raise sequence below still
+# behaves exactly as it did on the first launch.
+reg-a-hidden 0
+reg-a-sized 1
+reg-a-switchin 1
+reg-a-floatdropped 1
+dmn-b-dock 0
+reg-b-answers 1
+reg-b-adopted 1
+reg-b-window 1
+reg-b-hidden 0
+reg-b-sized 1
+reg-b-switchin 1
+reg-b-floatdropped 1
+reg-a-switchoff 1
+byname-a 1
+byname-b 1
+byname-module-first 1
+byname-case 1
+byname-unknown-panel 1
+byname-unknown-module 1
+byname-no-module 1
+hide-answers 1
+hide-hides 1
+hide-switches-in-b 1
+show-answers 1
+show-shows 1
+show-switches-in-a 1
+bogus-handle-answers 1
+bogus-handle-untouched 1
+update-answers 1
+othertab-answers 1
+othertab-raises-a 1
+othertab-switches-in-a 1
+othertab-unknown-changes-nothing 1
+
+# --- the host's view, after the boot's own restore ---------------------------
+# Both panels in container 0 (CONT_LEFT), two tabs, both sized, both in the main
+# window. The default this launch asked for was CONT_RIGHT, and neither panel is
+# there.
+at-a-container 0
+at-a-tabs 2
+at-a-tab-visible 1
+at-a-caption Phase_88_Probe_-_second
+at-a-icon 1
+# A is hidden and B is visible — the opposite of where the plugin's own raise left
+# them. The boot restores the container's active tab from the chapter's
+# <activeTabs> row after the panels have registered (Notepad_plus.cpp:936-940), and
+# the tab the first launch left current was B's. That is the reference's rule, and
+# it is the last piece of the layout to be applied.
+at-a-view-window main
+at-a-view-hidden 1
+at-a-view-sized 1
+at-b-container 0
+at-b-tabs 2
+at-b-tab-visible 1
+at-b-caption Phase_88_Probe_B
+at-b-icon 0
+at-b-view-window main
+at-b-view-hidden 0
+at-b-view-sized 1

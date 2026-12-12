@@ -1,0 +1,219 @@
+# qa/phase88/expected.txt — what a plugin sees when it docks a panel, read out
+# of the reference and out of a plugin that docks two.
+#
+# The rows are a timeline, not a set. The plugin writes its own rows at
+# NPPN_READY; the host seam (NPP_QA_PHASE88=drive, NppDockingManager's
+# PluginPanelQA category) appends its measurements and, around them, the
+# notifications the plugin's own view appends as they arrive. So the file reads
+# in the order things happened, and a row that moved position is a real change
+# rather than noise.
+#
+# The sandbox: a fresh -settingsDir with the probe bundle as its only plugin, one
+# document, NPP_QA_NO_DOCK=1 so no internal panel is in the way, and
+# NPP_QA_PHASE88_DOCK=left — the DWS_DF_CONT_* the panels ask for on a first run.
+# The container ids are CONT_LEFT 0, CONT_RIGHT 1, CONT_TOP 2, CONT_BOTTOM 3
+# (Docking.h:25-29), and the four base containers are those four in that order;
+# a float container is appended after them, which is why the float below is 4.
+#
+# Panel A is "Phase 88 Probe" (dlgID 48001, DWS_ICONTAB | DWS_ADDINFO, its
+# pszAddInfo pointing at the plugin's own buffer). Panel B is "Phase 88 Probe B"
+# (48002, DWS_ADDINFO with empty addInfo, and it vetoes DMN_CLOSE).
+
+# --- the launch's own first row ----------------------------------------------
+probe-dock left
+
+# --- registering A -----------------------------------------------------------
+# NPPM_DMMREGASDCKDLG (NppBigSwitch.cpp:3240-3249) is getIntegralDockingData +
+# createDockableDlg, and createDockableDlg ends by notifying the client zone
+# unconditionally: DMN_DOCK with the container index in HIWORD when the panel
+# landed in a base container, DMN_FLOAT otherwise (DockingManager.cpp:670-683).
+# 0 = CONT_LEFT, the default the record asked for.
+dmn-a-dock 0
+# The message is answered TRUE whether or not anything was docked; the reference
+# never reports the panel's fate through this message (NppBigSwitch.cpp:3249).
+reg-a-answers 1
+# The container adopted the view: DockingCont.cpp:136's SetParent into
+# IDC_CLIENT_TAB is addSubview into the container's client host here.
+reg-a-adopted 1
+reg-a-window 1
+# A is the visible tab — viewDockedWidget shows the widget it was handed
+# (DockingCont.cpp:1499-1529) — and the layout pass sized it (onSize positions the
+# client zone and the client window inside it, :1302-1357).
+reg-a-hidden 0
+reg-a-sized 1
+# DMN_SWITCHIN for the tab that became current, and DMN_FLOATDROPPED from the
+# layout pass. The latter is not a float-only notification: DockingCont.cpp:
+# 1346-1366 sends it to every tab's client window from inside onSize, docked or
+# floating, so the row says "it arrived", and the probe counts rather than streams
+# them because how many layout passes a launch runs is not a fixed number.
+reg-a-switchin 1
+reg-a-floatdropped 1
+
+# --- registering B -----------------------------------------------------------
+dmn-b-dock 0
+reg-b-answers 1
+reg-b-adopted 1
+reg-b-window 1
+# B arrives visible and A stops being so: viewDockedWidget hides whichever tab was
+# current before it selects the new one, so the newest panel is the shown one and
+# the older one gets DMN_SWITCHOFF (:1499-1529).
+reg-b-hidden 0
+reg-b-sized 1
+reg-b-switchin 1
+reg-b-floatdropped 1
+reg-a-switchoff 1
+
+# --- NPPM_DMMGETPLUGINHWNDBYNAME --------------------------------------------
+# NppBigSwitch.cpp:3257-3282. The answer is the handle the plugin registered —
+# the NSView * it handed over as hClient, which is the value it can send back to
+# the four messages that name a panel by its handle.
+byname-a 1
+byname-b 1
+# A NULL windowName is the reference's "the first row of this module"
+# (:3273-3277); A is the module's first row because it registered first.
+byname-module-first 1
+# Both compares are _wcsicmp (:3271, :3276), so the panel name and the module name
+# are matched without regard to case.
+byname-case 1
+# The three NULLs: a panel name nobody registered, a module name nobody registered,
+# and no module name at all — :3259-3260 answers that one before looking at
+# anything else.
+byname-unknown-panel 1
+byname-unknown-module 1
+byname-no-module 1
+
+# --- NPPM_DMMHIDE / NPPM_DMMSHOW --------------------------------------------
+# Both are showDockableDlg(hDlg, SW_HIDE | SW_SHOW) (:3221-3231), and the plugin
+# reads its own view back: hidden, and still in a window (the container is on
+# screen, only the panel is not).
+hide-answers 1
+hide-hides 1
+# Hiding the visible tab makes the container select another one —
+# hideDockedWidget's :1454-1462 — so a message that named only A switched B in.
+hide-switches-in-b 1
+show-answers 1
+show-shows 1
+show-switches-in-a 1
+# A handle nothing registered: the lookup loop (DockingManager.cpp:715-726) finds
+# no container, nothing moves, and the message is still answered.
+bogus-handle-answers 1
+bogus-handle-untouched 1
+
+# --- NPPM_DMMUPDATEDISPINFO --------------------------------------------------
+# IsWindowVisible(hDlg), then updateContainerInfo → updateCaption, which reads
+# dwData->pszName and pszAddInfo out of the record (:1681-1688) — and for a plugin
+# that record holds the plugin's own pointers. The plugin edited its pszAddInfo to
+# "second" immediately before this; the caption that proves it is at-a-caption.
+update-answers 1
+
+# --- NPPM_DMMVIEWOTHERTAB ----------------------------------------------------
+# showDockableDlg(pszName, SW_SHOW) (:3251-3255), found by the case-sensitive
+# lstrcmp over the container's records (DockingCont.cpp:178-190).
+othertab-answers 1
+othertab-raises-a 1
+othertab-switches-in-a 1
+# A name nobody registered matches no record, so the loop has nothing to show and
+# the panels are as they were.
+othertab-unknown-changes-nothing 1
+
+# --- the host's view of the same two panels ---------------------------------
+# Both are in container 0 (CONT_LEFT) with two tabs each counted, A is the visible
+# tab, and the caption the container composes carries the plugin's edited
+# pszAddInfo: "Phase 88 Probe - second" for A, and for B no " - " at all, because
+# DockingCont.cpp:1684-1687 appends the suffix only when lstrlen(pszAddInfo) != 0.
+at-a-container 0
+at-a-tabs 2
+at-a-tab-visible 1
+at-a-caption Phase_88_Probe_-_second
+at-a-icon 1
+at-a-view-window main
+at-a-view-hidden 0
+at-a-view-sized 1
+at-b-container 0
+at-b-tabs 2
+at-b-tab-visible 1
+at-b-caption Phase_88_Probe_B
+at-b-icon 0
+at-b-view-window main
+at-b-view-hidden 1
+at-b-view-sized 1
+
+# --- the caption's double-click floats the container -------------------------
+# DMM_FLOATALL (DockingCont.cpp:349) moves every tab the container holds into one
+# new container, which is appended after the four base ones — hence index 4, and
+# DMN_FLOAT with that index. The order is B then A because the tab strip is B-then-
+# A at this point: hiding A removed its tab and showing it appended it again
+# (:1454-1462, :1513-1529), and toggleVisWidget moves the tabs in strip order
+# (DockingManager.cpp:836-853).
+dmn-b-float 4
+dmn-a-float 4
+# The plugin's own view is in the float window now, and sized by it. The plugin
+# did nothing to make that happen: the container owns the client zone, and the
+# view goes where the client zone goes — which is what the reference's re-parented
+# child window does for the same reason.
+float-b-container 4
+float-b-tabs 2
+float-b-tab-visible 1
+float-b-caption Phase_88_Probe_B
+float-b-icon 0
+float-b-view-window float
+float-b-view-hidden 1
+float-b-view-sized 1
+float-a-container 4
+float-a-tabs 2
+float-a-tab-visible 1
+float-a-caption Phase_88_Probe_-_second
+float-a-icon 1
+float-a-view-window float
+float-a-view-hidden 0
+float-a-view-sized 1
+
+# --- the same click on the float docks it back ------------------------------
+# DMM_DOCKALL (:1174). The panels come home to container 0, in the main window,
+# with their tabs and their sizes intact, and A is still the visible one.
+dmn-b-dock 0
+dmn-a-dock 0
+redock-b-container 0
+redock-b-tabs 2
+redock-b-tab-visible 1
+redock-b-caption Phase_88_Probe_B
+redock-b-icon 0
+redock-b-view-window main
+redock-b-view-hidden 1
+redock-b-view-sized 1
+redock-a-container 0
+redock-a-tabs 2
+redock-a-tab-visible 1
+redock-a-caption Phase_88_Probe_-_second
+redock-a-icon 1
+redock-a-view-window main
+redock-a-view-hidden 0
+redock-a-view-sized 1
+
+# --- DMN_CLOSE, the branch that allows it -----------------------------------
+# The close button on the caption closes the active tab: DockingCont.cpp:337 →
+# doClose → NotifyParent(DMM_CLOSE) → the manager's wndProc sends DMN_CLOSE to the
+# active tab's client and answers with its DWLP_MSGRESULT (DockingManager.cpp:
+# 375-380, :741-748). A answers YES, so doClose's `if (... == 0)` runs and
+# hideDockedWidget takes the tab (:1381-1384).
+dmn-a-close 1
+# "Closed" is not "removed": doClose only hides, and the widget's record stays in
+# the container's list — nothing in the container ever destroys the client window,
+# because the plugin owns it, and tearing it down is the plugin's own business. So
+# the record count stays at two while the tab strip drops to one and A's view goes
+# hidden.
+close-records 2
+close-tabs 1
+close-a-hidden 1
+close-a-intab 0
+close-b-kept 1
+
+# --- DMN_CLOSE, the branch that vetoes it -----------------------------------
+# B's view returns NO — the reference's non-zero DWLP_MSGRESULT — and doClose's
+# `if (NotifyParent(DMM_CLOSE) == 0)` does not run: the tab is still in the strip
+# and B is still what the user sees.
+dmn-b-close 0
+veto-records 2
+veto-tabs 1
+veto-b-intab 1
+veto-b-visible 1
