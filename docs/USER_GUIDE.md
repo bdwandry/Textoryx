@@ -353,7 +353,7 @@ full mechanism-by-mechanism map; this is the user-visible half.
 | Settings in `%APPDATA%\Notepad++` | `~/Library/Application Support/Notepad++`, same XML | the macOS location for the same files; `-settingsDir=` moves the tree |
 | "Edit with Notepad++" in the Explorer context menu | **Open With**, a Services verb, and `open -a` | the reference's `NppShell` shell extension was deleted upstream (`2bcc32cb9`), so there is nothing to port |
 | Plugins are `.dll` folders | plugins are `.bundle` packages | a Mach-O image is not a PE image; [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) |
-| `NPPM_GETMENUHANDLE` hands out an `HMENU` | answered `0`, as when the reference's menu is not built | the port's menu is AppKit objects, not a handle a plugin can address |
+| `NPPM_GETMENUHANDLE` hands out an `HMENU` | answers the `NSMenu` that *is* the menu | a plugin walks it with AppKit instead of `GetSubMenu`, and a row it inserts lasts until that menu next rebuilds |
 | Full screen is a style change | `toggleFullScreen:` — the window gets its own Space | the native equivalent of the reference's `fullScreenToggle()` |
 | The tray icon | the Dock tile and the menu bar | macOS has no system tray; **? ▸ Preferences ▸ Miscellaneous** still round-trips `TrayIcon` |
 | Tab order comes from `WS_TABSTOP` bits, walked by the dialog manager | the same templates, walked by the port's own key loop, as a superset | AppKit makes every enabled control a stop, so push buttons are reachable too |

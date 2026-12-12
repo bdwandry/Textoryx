@@ -344,12 +344,15 @@ def bucket(r):
 	"""One label per message, so the published surface partitions exactly.
 
 	The audit stores two labels — what the dispatcher does with a message, and why
-	not — and they overlap: `NPPM_GETMENUHANDLE` has a `case` that answers nothing
-	*and* a parameter that is an `HMENU`. Priority settles it: what the code does
-	first, why second. A table whose rows overlap is how a surface of 118 messages
-	ends up reporting 119, and this is the only place the priority is written: the
-	handover's table and this file's summary both go through here, so the two can
-	never disagree about which column a message is in.
+	not — and they can overlap: a message may have a `case` that answers nothing
+	*and* a parameter this platform has no value for. `NPPM_GETMENUHANDLE` was such
+	a row until Phase 87 served it, and its answer is still an `NSMenu *` where the
+	reference's is an `HMENU`, so the two labels still describe it differently.
+	Priority settles it: what the code does first, why second. A table whose rows
+	overlap is how a surface of 118 messages ends up reporting 119, and this is the
+	only place the priority is written: the handover's table and this file's summary
+	both go through here, so the two can never disagree about which column a
+	message is in.
 	"""
 	if r["state"] == "served":
 		return "served"
@@ -622,11 +625,13 @@ def main(argv):
 			if v in gap:
 				print("      %-16s %d" % (v, gap[v]))
 		# The lists below are the same rows the counts above just counted, so they
-		# filter on `bucket`, not on `verdict`. The two differ for
-		# `NPPM_GETMENUHANDLE`: its parameter is an `HMENU`, which makes its verdict
-		# `no-counterpart`, but the dispatcher has a `case` for it, which makes its
-		# bucket `recognised`. Listing it under "no counterpart" beside a count that
-		# does not include it is how a reader starts adding up 119 messages.
+		# filter on `bucket`, not on `verdict`. The two are not the same field: a
+		# message whose parameter this platform has no value for but which the
+		# dispatcher answers anyway has a `no-counterpart` verdict and a `served`
+		# bucket, which is what `NPPM_GETMENUHANDLE` looks like since Phase 87 — it
+		# answers the `NSMenu *` that is the menu. Listing such a row under "no
+		# counterpart" beside a count that does not include it is how a reader
+		# starts adding up 119 messages.
 		for title, v in (("\n   the gap — the port has the mechanism and has not "
 		                  "used it:", "to-implement"),
 		                 ("\n   the decisions this port made itself, not read out "

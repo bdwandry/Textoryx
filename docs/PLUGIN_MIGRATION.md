@@ -87,7 +87,7 @@ The numbers are the same numbers. The reference derives everything from `WM_USER
 1010 on both. `ID_PLUGINS_CMD` is 22000 on both, and the host hands out the plugin
 rows from it in the reference's order.
 
-**Of the reference's 118 `NPPM_*` ids the port answers 97 and relays the other 21**
+**Of the reference's 118 `NPPM_*` ids the port answers 98 and relays the other 20**
 (§7, and `docs/PLUGIN_API.md` §7.8 for the group-by-group reasons). A relayed
 message still reaches every plugin's `messageProc` and the sender gets `0`, which
 is what a plugin sees today on Windows for a message nobody handles. **Of the 32
@@ -398,7 +398,7 @@ its subclass-and-theme side:
 |---|---|---|
 | docking by handle (`NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`) | an `HWND` the plugin created and the host agreed to name | there is no window here for a plugin to have made, so there is no handle to show, hide, redraw or look up; a plugin that wants a window owns an `NSPanel` |
 | docking by request (`NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB`) | a `DockedWidgetData` struct and a name — the two messages that ask the host to host the panel, neither of which passes a handle | **the gap.** The container, the caption, the tab strip and the persistence chapter are ported and measured (`NppDockingManager`, `qa/phase84`, `qa/phase85`); what is missing is the seam from a plugin's struct to a view it draws into. Phase 88 |
-| the menu itself (`NPPM_GETMENUHANDLE`) | an `HMENU` a plugin could walk and extend | the menu is drawn rather than held, so the `case` answers the reference's `-1`; Phase 87 decides whether that stays |
+| the menu itself (`NPPM_GETMENUHANDLE`) | an `HMENU` a plugin could walk and extend | **answered since Phase 87**, with the `NSMenu` that *is* the menu: the Plugins popup for `NPPPLUGINMENU`, a bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else. Walk it with `numberOfItems`/`title`/`submenu`, and read a row's command id off `-tag` — that is `GetMenuItemID`. Two halves do not carry over: rows a plugin inserts do not survive the popup's rebuild before the next open, and a check belongs to `NPPM_SETMENUITEMCHECK`, not to the item's own `state` |
 | toolbar icons (`NPPM_ADDTOOLBARICON_FORDARKMODE`, and the deprecated `NPPM_ADDTOOLBARICON_DEPRECATED`) | two `HICON`s for a button the host owner-draws | a plugin's rows come from `getFuncsArray` and its accelerator from `_pShKey`; the icon-set **number** is answered, so `NPPM_GETTOOLBARICONSETCHOICE` works |
 | dark-mode theming (`NPPM_DARKMODESUBCLASSANDTHEME`) | subclassing the plugin's window procedure and applying UxTheme to it | `NppDarkMode` styles AppKit controls, and a plugin's window is AppKit's own and follows the appearance automatically |
 | modeless dialogs (`NPPM_MODELESSDIALOG`) | a per-dialog accelerator table in the message loop | AppKit owns key handling for a plugin's own window (Tier-4) |

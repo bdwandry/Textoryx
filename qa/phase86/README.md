@@ -134,7 +134,9 @@ Windows program would not write.
   `HWND` the plugin created; there is no such window here, so there is nothing to
   pass in. `qa/phase83`'s audit lists them with the reference's own wording.
 * **`NPPM_GETMENUHANDLE`.** It has a `case` and answers the reference's `-1`, which
-  is why the audit counts it as recognised rather than served. Phase 87 owns it.
+  is why the audit counts it as recognised rather than served. Phase 87 owns it —
+  and served it on 2026-12-12 with the `NSMenu` that *is* the menu, so the
+  `recognised` bucket is empty now; see `qa/phase87/README.md`.
 * **dark-mode colours as numbers.** `DARKMODE_COLORS_*` compares the twelve fields
   with each other and with the answer a null struct gets, so the rows hold in either
   appearance; the actual RGB values belong to the theme and are measured by

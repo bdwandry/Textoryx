@@ -312,12 +312,33 @@ a plugin's `messageProc` can see.
   mnemonics are consumed the way `InsertMenu` consumes them, and the reference's
   `"\tCtrl+Shift+J"` suffix is dropped because the row carries a real
   `keyEquivalent` AppKit draws in its own column.
-- **Check state:** there is no `HMENU` to hand out, so `NPPM_GETMENUHANDLE`
-  answers `0` and the manager keeps the checks (`_pluginMenuChecks`, written by
-  `_init2Check` and `NPPM_SETMENUITEMCHECK`, read by `validateMenuItem:`). The
-  reference's other path — `CheckMenuItem` on the handle from
-  `NPPM_GETMENUHANDLE` — has no analogue; a plugin that uses only
-  `SETMENUITEMCHECK` behaves identically. *planned:* nothing more.
+- **The menu handles (`NPPM_GETMENUHANDLE`, Phase 87).** The reference answers an
+  `HMENU` (`NppBigSwitch.cpp:1899-1907`); this platform has no `HMENU`, and no
+  `GetMenuItemCount` to call on one if it had, so the message answers the object
+  that *is* the menu — the same decision `NppData::_nppHandle` already makes (§7.3).
+  `NPPPLUGINMENU` answers the live Plugins `NSMenu`: the object the menu bar tracks
+  when the user opens Plugins, and the counterpart of the `GetSubMenu` call whose
+  answer *is* `_hPluginsMenu` (`PluginsManager.cpp:623`). `NPPMAINMENU` answers the bar: one `NSMenu` whose
+  thirteen items carry the thirteen live popups as their submenus, so the walk
+  `GetSubMenu(hMenu, MENUINDEX_*)` does there works here, and the eleventh submenu
+  is the same object as the `NPPPLUGINMENU` answer. Anything else answers the
+  reference's `NULL`. A port-native plugin walks the answer with AppKit
+  (`numberOfItems`, `title`, `submenu`), and `-tag` is the `IDM_`/`ID_PLUGINS_CMD`
+  command id `GetMenuItemID` answers there — which is how a plugin finds the row the
+  host assigned it. Two halves of the reference's contract this port does **not**
+  match: the reference builds its plugin rows once per process, so an `AppendMenu`
+  a plugin makes on the handle survives, while this port rebuilds the popup from the
+  model before every open (`-rebuildPluginsMenuRegion:`), so rows a plugin inserts
+  last until the next open; and the reference's `NSMenu` counterpart is drawn, while
+  the bar object exists to be walked — the bar the user sees is `NppMenuBarView`.
+- **Check state:** the manager keeps the checks (`_pluginMenuChecks`, written by
+  `_init2Check` and `NPPM_SETMENUITEMCHECK`, read by `validateMenuItem:`), because
+  the reference's store for them is the `HMENU` itself (`CheckMenuItem`,
+  `PluginsManager.cpp:610`, `NppBigSwitch.cpp:3301-3306`) and this port has no
+  persistent menu to write them into. So `NPPM_SETMENUITEMCHECK` is the channel for
+  ticking a row even though `NPPM_GETMENUHANDLE` now hands the row out: setting
+  `state` on the `NSMenuItem` a plugin walked to is undone by the next validation
+  pass. A plugin that uses only `SETMENUITEMCHECK` behaves identically on both.
 - **Toolbar / docking:** `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` are the
   port's one remaining plugin gap: `NppDockingManager` has the container, the
   caption and the panel protocol, and no seam from a plugin's `DockedWidgetData` to
@@ -355,7 +376,7 @@ a plugin's `messageProc` can see.
 | HMENU menu insertion | **2** | `NSMenu` rebuilt from the model on every open |
 | `CheckMenuItem` / the menu's own check state | **2** | the manager's check set + `validateMenuItem:` |
 | `GetDlgCtrlID(hwndFrom)` in the synthetic `SCN_PAINTED` | **4** | `idFrom = 0` — no control-id concept |
-| `HMENU`/`HICON`-handing APIs (`NPPM_GETMENUHANDLE`, `NPPM_ADDTOOLBARICON_FORDARKMODE`, the `DMM*` panel family) | **4** | no addressable `HMENU` and no icon handle to accept: the menu query answers the reference's failure value, the panel messages are relayed, and the icon one is a decision this port states — all three in §7.8. (This row used to name `DOCLIST*` too; those two are served since Phase 86) |
+| `HMENU`/`HICON`-handing APIs (`NPPM_ADDTOOLBARICON_FORDARKMODE`, the `DMM*` panel family) | **4** | no icon handle to accept and no docked window to name: the panel messages are relayed and the icon one is a decision this port states — both in §7.8. `NPPM_GETMENUHANDLE` left this row in Phase 87: it answers the `NSMenu` that is the menu, because an object is what a handle means on this platform (§7.5) |
 | `darkMessageBoxW` crash/exception boxes | **1** | `NSAlert` via the host seam |
 | `FindFirstFile` scan + `Config`/`disabled` skip | **2** | directory walk, same skips |
 | `<nppPath>\plugins` as the scan root | **3** | `<userPath>/plugins` — the bundle is code-sealed (see §7.1) |
@@ -420,8 +441,10 @@ where the reference does (`Notepad_plus.cpp:536-540`, `-bootstrapPlugins`):
   the current view/line/column/word/index queries, the language name/desc pair,
   `MENUCOMMAND`/`MSGTOPLUGIN`/`DOOPEN`/`ACTIVATEDOC`/`SWITCHTOFILE`,
   `GETNBOPENFILES`/`GETBOOKMARKID`/`MAKECURRENTBUFFERDIRTY`/`SETSTATUSBAR`/
-  `SAVECURRENTFILE`/`SAVEALLFILES`, the shortcut pair, `GETMENUHANDLE`,
+  `SAVECURRENTFILE`/`SAVEALLFILES`, the shortcut pair,
   `SETMENUITEMCHECK` and the three allocators (+ `ALLOCATESUPPORTED_DEPRECATED`).
+  `GETMENUHANDLE` is *not* in that 49: Phase 64 gave it a `case` that answered the
+  reference's failure value for every input, and it has been served since Phase 87 (§7.5).
   `wParam = id` on the dynamic-range `WM_COMMAND`, the `wParam == 0` "buffer is
   large enough" rule, and the relay tail: an unhandled id answers `0` to its
   sender and still reaches every plugin's `messageProc` (`NppBigSwitch.cpp:4599`).
@@ -496,21 +519,20 @@ where the reference does (`Notepad_plus.cpp:536-540`, `-bootstrapPlugins`):
 
 ### 7.8 The `NPPM_*` the port does not serve
 
-The reference's `process` answers 118 ids; the port serves 97 and **relays the
-other 21** — each one still reaches every plugin's `messageProc`, and the sender
+The reference's `process` answers 118 ids; the port serves 98 and **relays the
+other 20** — each one still reaches every plugin's `messageProc`, and the sender
 gets `0`, exactly what a plugin sees today for a message no one handles. The
 per-message list, with a reason beside each, is generated rather than typed:
 `qa/phase83/audit.py` parses the same switch this document describes, and
 `python3 qa/phase83/release.py docs` writes its verdicts into the api-gap block of
 `docs/HANDOVER.md`. So a message that starts or stops being served has to move the
 handover's table in the same change, or the gate fails. What belongs here is the
-shape of the 21, because "not served" comes in four kinds and they are nowhere near
+shape of the 20, because "not served" comes in four kinds and they are nowhere near
 equally worth waiting for:
 
 | group | ids | what it means for an author |
 |---|---|---|
 | the gap — the mechanism exists here and is not wired to the message | `NPPM_DMMREGASDCKDLG`, `NPPM_DMMVIEWOTHERTAB` | **worth waiting for.** These two are how a plugin asks for a dockable panel and how it raises one by name. The container, the caption, the tab strip and the panel protocol all exist (`NppDockingManager`, Phase 17, measured by `qa/phase84`); what is missing is the seam from a plugin's `DockedWidgetData` to a view it draws into. Phase 88 owns it, and `docs/PLATFORM_MAPPING.md`'s docking row says ⏳ until then |
-| answered, but with the reference's own failure value | `NPPM_GETMENUHANDLE` | the `case` is there, so nothing is relayed and nothing is answered — the reference's `-1`. A `case` reads like support from the outside, which is why the audit names it instead of counting it as served. Phase 87 owns it |
 | no value to pass in, and none to hand back | `NPPM_DMMSHOW`, `NPPM_DMMHIDE`, `NPPM_DMMUPDATEDISPINFO`, `NPPM_DMMGETPLUGINHWNDBYNAME`, `NPPM_MODELESSDIALOG`, `NPPM_CREATESCINTILLAHANDLE` | the parameter, or the answer, is an `HWND` the plugin made and the host agreed to name. They are not waiting on a code change but on the row above: a plugin that has no window here also has no handle to show, hide, redraw or look up, and a stub that pretended otherwise would answer `TRUE` about a window that does not exist |
 | this port decided it cannot serve it | `NPPM_ADDTOOLBARICON_FORDARKMODE`, `NPPM_DARKMODESUBCLASSANDTHEME`, `NPPM_CREATELEXER`, `NPPM_GETEXTERNALLEXERAUTOINDENTMODE`, `NPPM_SETEXTERNALLEXERAUTOINDENTMODE`, `NPPM_GETWINDOWSVERSION` | **do not wait.** Each is a decision this port made and states in its own words, in `PORT_IMPOSSIBLE` in `qa/phase83/audit.py`; that table is what generates the reason column of the handover's table. `NPPM_GETWINDOWSVERSION` is the one to read first, because it is the one a well-meaning implementer would "fix" by answering `0x0603` — and a version number is a plugin's licence to take a Windows code path this platform cannot walk |
 | the reference deprecated it | `NPPM_ADDTOOLBARICON_DEPRECATED`, `NPPM_DESTROYSCINTILLAHANDLE_DEPRECATED`, `NPPM_GETENABLETHEMETEXTUREFUNC_DEPRECATED`, `NPPM_GETOPENFILENAMES_DEPRECATED`, `NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED`, `NPPM_GETOPENFILENAMESSECOND_DEPRECATED` | the reference's own comment says so, and its comment is the authority here rather than this port's judgement. The ids stay defined so Windows plugin source still compiles unchanged |
@@ -521,7 +543,11 @@ settings-path and native-language queries, `NPPM_ENCODESCI` and `NPPM_DECODESCI`
 Phase 86 served them, which is the whole difference between this section's two
 former halves — "portable, and the port has the state already" was a promise about
 work, and Phase 86 turned out to be that work rather than a mechanism that had to be
-invented first. What the phase did not touch is what is left above.
+invented first. Phase 87 served `NPPM_GETMENUHANDLE`, which had been the table's
+fifth kind: a `case` that answered the reference's failure value for every input, so
+a plugin could not tell "this host has no menu" from "this host has no menus at
+all". What is left above is the four kinds, and none of them is a `case` that reads
+as support from the outside. What the two phases did not touch is what is left.
 
 **One notification** has no site here: `NPPN_EXTERNALLEXERBUFFER` needs external
 lexers loaded as plugins, which the port does not do (Tier-4 — the external-lexer
@@ -725,7 +751,8 @@ overprinted the neighbouring parts (`docs/PLATFORM_MAPPING.md`, `StatusBar.cpp:1
 
 The remaining unserved `NPPM_*` ids (§7.8) are two, and they are one mechanism:
 `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a dockable panel that a **plugin**
-owns, which is Phase 88. `NPPM_GETMENUHANDLE` has a `case` and answers the reference's
-failure value; Phase 87 decides whether it gets a menu to answer with or a documented
-no. Everything else §7.8 lists is answered, deprecated by the reference itself, or a
-window handle this platform has no value for.
+owns, which is Phase 88. `NPPM_GETMENUHANDLE` was answered by Phase 87 with the menu
+itself — the `NSMenu` the bar tracks, where the reference hands out the `HMENU`
+(`NppBigSwitch.cpp:1899-1907`), so a plugin can walk the Plugins popup and the thirteen
+top-level menus through the answer. Everything else §7.8 lists is deprecated by the
+reference itself, or a window handle this platform has no value for.

@@ -1805,4 +1805,36 @@ BOOL NppToggleReadOnlyFlagFromFileAttributes(const wchar_t *fileFullPath, BOOL *
 
 @end
 
+
+// ---------------------------------------------------------------------------
+// Phase 87 — the menu handles NPPM_GETMENUHANDLE hands out
+// ---------------------------------------------------------------------------
+//
+// The reference answers this message with an HMENU, and a plugin then calls
+// GetMenuItemCount/GetMenuString/GetMenuItemID/CheckMenuItem on it. This platform
+// has no such functions — the port ships no Win32 menu API at all — so what the
+// message can honestly answer is the object that *is* the menu, which is already
+// how NppData's three handles work (NppPluginMessages.h:42-51: the dispatcher is
+// the Notepad++ handle, opaque to the plugin).
+@interface NppCommandDispatcher (MenuSurface)
+
+// The port's counterpart of Notepad_plus::_mainMenuHandle (Notepad_plus.cpp:278,
+// `::GetMenu(hwnd)`): the one menu object that holds the whole bar, so a walker
+// can descend it the way GetSubMenu(hMenu, MENUINDEX_*) does there. Its thirteen
+// items are the thirteen top-level menus and its submenus are the live popups
+// themselves — the same NSMenu objects -menuForIndex: caches and
+// NppMenuPopupController tracks when the user opens the bar — so a row a walker
+// reads is the row the user sees, and a check the host draws is a check the
+// walker reads.
+//
+// Two things it is not: it is not drawn (the bar the user sees is NppMenuBarView,
+// a view, and this object exists to be walked), and it is not a snapshot — the
+// submenus are re-pointed at the live popups on every call, because a language
+// switch drops the Language popup from -menuForIndex:'s cache and builds a new
+// one, exactly as the reference's Language popup is emptied and refilled in place
+// (Notepad_plus.cpp:583).
+- (nullable NSMenu *)nppMainMenuHandle;
+
+@end
+
 NS_ASSUME_NONNULL_END

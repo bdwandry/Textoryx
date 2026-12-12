@@ -30566,8 +30566,20 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 	check(answer() == 1 && std::wstring(homeDir) == nppAppDefaults()._pluginRootDir,
 		@"p64: NPPM_GETPLUGINHOMEPATH answers the plugin root, the other dir (:3343)");
 
-	check(NppPluginSendMessage(NppPluginNppHandle(), NPPM_GETMENUHANDLE, NPPPLUGINMENU, 0) == 0,
-		@"p64: NPPM_GETMENUHANDLE answers 0 — the port's menu is not an addressable HMENU (Tier-4)");
+	// Phase 87 served this message, so the check asserts the served answer and not
+	// the old 0 — which was the reference's answer for a menuChoice that is
+	// neither of the two, not for either of them (NppBigSwitch.cpp:1899-1907). The
+	// answer is the object that *is* the menu, and the check says so by identity:
+	// the same Plugins popup -menuForIndex: hands the menu bar, and the bar object
+	// whose thirteen submenus are the thirteen popups. One compound check on
+	// purpose — the suite's total is pinned across the harnesses — and the
+	// row-by-row proof of what those answers walk into is qa/phase87's plugin.
+	check(NppPluginSendMessage(NppPluginNppHandle(), NPPM_GETMENUHANDLE, NPPPLUGINMENU, 0)
+			== reinterpret_cast<LRESULT>([self.dispatcher menuForIndex:NppMenuIndexPlugins])
+		&& NppPluginSendMessage(NppPluginNppHandle(), NPPM_GETMENUHANDLE, NPPMAINMENU, 0)
+			== reinterpret_cast<LRESULT>([self.dispatcher nppMainMenuHandle])
+		&& NppPluginSendMessage(NppPluginNppHandle(), NPPM_GETMENUHANDLE, 2, 0) == 0,
+		@"p64: NPPM_GETMENUHANDLE answers the live Plugins popup, the thirteen-submenu bar, and the reference's NULL for a third choice (NppBigSwitch.cpp:1899-1907)");
 
 	// An id the port does not serve: the sender gets 0, and its own messageProc
 	// still sees the id (the reference's relay tail). The id is NPPM_GETWINDOWSVERSION
@@ -30683,8 +30695,10 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 		&& uGet("testLastWParam") == static_cast<uintptr_t>(dynStart),
 		@"p64: an allocated id comes back to every plugin as WM_COMMAND (:739-755, NppCommands.cpp:4411-4413)");
 
-	// NPPM_SETMENUITEMCHECK — the portable way to check a row (the one the port
-	// supports, since NPPM_GETMENUHANDLE has no handle to hand out).
+	// NPPM_SETMENUITEMCHECK — the portable way to check a row. It stays the
+	// channel even though NPPM_GETMENUHANDLE now hands the row out (Phase 87): the
+	// store below is what -validateMenuItem: answers from, so the next validation
+	// pass re-draws the check from here rather than from the NSMenuItem.
 	send("testSendToHost", NPPM_SETMENUITEMCHECK, ID_PLUGINS_CMD + 1, 1);
 	check([self.dispatcher isPluginCommandChecked:ID_PLUGINS_CMD + 1],
 		@"p64: NPPM_SETMENUITEMCHECK checks a plugin row (:3301-3306)");

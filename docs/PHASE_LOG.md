@@ -1,4 +1,5 @@
-**Current phase: Phase 86 — ✅ COMPLETE (Serve the plugin messages nobody answered — the surface went from 49 to **97 of the reference's 118** `NPPM_*` by adding 48 cases whose bodies are the ones `Notepad_plus::process` has, and the proof is a **real plugin**: `qa/phase86` builds `probe/NppProbePlugin.cpp` with `xcrun clang++`, installs it into the sandbox's `plugins/` through the real loader, and compares the **199 rows** it writes from inside `beNotified` — because a host log cannot tell "answered the reference's failure value for the wrong reason" from "answered it correctly". Driving it from `NPPN_READY` is what exposed the phase's first defect: **the port fired `NPPN_READY` before the command-line files were opened**, so a plugin obeying the documented "you may query the host now" gate saw the session's tabs and not the files the user had just named on the command line; the notification now sits at `AppDelegate.mm:2112`, after the command-line files are opened, where the reference's `NPPN_READY` goes out (`Notepad_plus_Window.cpp:325-356`). A second defect was in code that shipped in Phase 24 and had been **pinned wrong by the suite ever since**: `fileSaveSessionToPath:` captured with `includeUntitledDoc` YES, while the reference's `fileSaveSession` uses `getCurrentOpenedFiles`' **default argument** and so drops every tab with no file on disk (`NppIO.cpp:2921-2935`, `Notepad_plus.cpp:6616-6618`) — a session this port would have written, the Windows program would not. And two probe rows that had been blessed off the port's own behaviour were wrong **in the port's favour**: a null `NPPM_GETDARKMODECOLORS` struct answers `FALSE` (`NppBigSwitch.cpp:3776-3801`), not the editor's background colour, and a 7-bit file's buffer is `uniUTF8_NoBOM`, not `uni7Bit`, because `resolveLoadedEncoding` rewrites the detector's answer (`Buffer.cpp:1165-1174`) — both caught only by reading the reference for the value instead of reading the port, which is the whole argument for a harness that asks questions from outside. Four disagreements the port keeps because the Windows program has them are pinned rather than fixed: the four `HIDE*` signs disagree with each other, `NPPM_SETLINENUMBERWIDTHMODE` flips the line-number margin because the internal message it sends *toggles* it, `NPPM_GETTABCOLORID` falls back to the active view, and `NPPM_RELOADFILE` is the one published message the reference both answers **and** relays — a row only a plugin can see. `NPPM_TRIGGERTABBARCONTEXTMENU`'s modality is proved with `sample` showing the main thread inside `-[NppMenuPopupController _runLoop]`, not by the absence of a log line. The residue is named and numbered: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a plugin-hosted panel, and that is **Phase 88**. Suite **199 / 159 / 3457** unmoved, `qa/phase86` **3/3**, the audit's partition green, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase86/README.md**)**
+**Current phase: Phase 87 — ✅ COMPLETE (`NPPM_GETMENUHANDLE` answers the menu — the last `case` whose whole body was the reference's failure value now hands out the object that *is* the menu: the live Plugins popup for `NPPPLUGINMENU`, one bar whose thirteen submenus are the thirteen live popups for `NPPMAINMENU`, the reference's `NULL` for anything else (`NppBigSwitch.cpp:1899-1907`). The proof is a plugin that **walks** what it was handed: `qa/phase87/probe/NppMenuProbePlugin.mm` reports **30 rows** against `expected.txt`, every value read out of the reference. The phase found two defects on the way — an `-[NSMenu itemAtIndex:]` that raises instead of answering `nil`, and a plugin's own `ShortcutKey` never reaching the row the host built for it. Surface **98 of 118**, the `recognised` bucket **0**, suite **199 / 159 / 3457** unmoved, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase87/README.md**)**
+**Previous phase: Phase 86 — ✅ COMPLETE (Serve the plugin messages nobody answered — the surface went from 49 to **97 of the reference's 118** `NPPM_*` by adding 48 cases whose bodies are the ones `Notepad_plus::process` has, and the proof is a **real plugin**: `qa/phase86` builds `probe/NppProbePlugin.cpp` with `xcrun clang++`, installs it into the sandbox's `plugins/` through the real loader, and compares the **199 rows** it writes from inside `beNotified` — because a host log cannot tell "answered the reference's failure value for the wrong reason" from "answered it correctly". Driving it from `NPPN_READY` is what exposed the phase's first defect: **the port fired `NPPN_READY` before the command-line files were opened**, so a plugin obeying the documented "you may query the host now" gate saw the session's tabs and not the files the user had just named on the command line; the notification now sits at `AppDelegate.mm:2112`, after the command-line files are opened, where the reference's `NPPN_READY` goes out (`Notepad_plus_Window.cpp:325-356`). A second defect was in code that shipped in Phase 24 and had been **pinned wrong by the suite ever since**: `fileSaveSessionToPath:` captured with `includeUntitledDoc` YES, while the reference's `fileSaveSession` uses `getCurrentOpenedFiles`' **default argument** and so drops every tab with no file on disk (`NppIO.cpp:2921-2935`, `Notepad_plus.cpp:6616-6618`) — a session this port would have written, the Windows program would not. And two probe rows that had been blessed off the port's own behaviour were wrong **in the port's favour**: a null `NPPM_GETDARKMODECOLORS` struct answers `FALSE` (`NppBigSwitch.cpp:3776-3801`), not the editor's background colour, and a 7-bit file's buffer is `uniUTF8_NoBOM`, not `uni7Bit`, because `resolveLoadedEncoding` rewrites the detector's answer (`Buffer.cpp:1165-1174`) — both caught only by reading the reference for the value instead of reading the port, which is the whole argument for a harness that asks questions from outside. Four disagreements the port keeps because the Windows program has them are pinned rather than fixed: the four `HIDE*` signs disagree with each other, `NPPM_SETLINENUMBERWIDTHMODE` flips the line-number margin because the internal message it sends *toggles* it, `NPPM_GETTABCOLORID` falls back to the active view, and `NPPM_RELOADFILE` is the one published message the reference both answers **and** relays — a row only a plugin can see. `NPPM_TRIGGERTABBARCONTEXTMENU`'s modality is proved with `sample` showing the main thread inside `-[NppMenuPopupController _runLoop]`, not by the absence of a log line. The residue is named and numbered: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` need a plugin-hosted panel, and that is **Phase 88**. Suite **199 / 159 / 3457** unmoved, `qa/phase86` **3/3**, the audit's partition green, Dock **23**, the user's tree and `session.xml` byte-identical — see `qa/phase86/README.md**)**
 # PHASE_LOG.md — 89-phase pipeline (Phase 0 → Phase 88)
 
 **Previous phase: Phase 85 — ✅ COMPLETE (Docking geometry persisted to `config.xml` — the chapter whose proof is a file and a relaunch rather than a picture, and which turned up a panel identity the port had been spelling wrong since Phase 41: `pszModuleName` is `Notepad++::InternalFunction`, not `notepad++`, and the name only became a defect once it became half of each row's identity on disk — see `qa/phase85/README.md**)
@@ -13,7 +14,7 @@
 **Previous phase: Phase 76 — ✅ COMPLETE (Behaviour parity golden tests for search, encodings, UDL and sessions — the phase that STOPS RE-PINNING: 75 phases asserted values a human typed next to the code under test, which is self-confirming, and this one found a Phase-13 assertion that had pinned a **defect** for 60 phases (`IDM_FORMAT_WIN_1252` greyed, "charsets wait for Phase 19/20") while `NppCommandDispatcher.mm` handled `IDM_FORMAT_ENCODE…KOI8R_CYRILLIC` nowhere and all 46 Encoding ▸ Character sets items were unreachable. Expectations now live in `qa/phase76/golden/` — 20 files whose headers name their authority: an **independent oracle** (Python `codecs` for 33 code pages both ways, Python `xml.etree` for `session.xml`/`.udl.xml`, `SCFIND_*`/`SCE_USER_*` **parsed** from the vendored headers — Scintilla 5 moved `SCFIND_REGEXP` to `0x00200000`, so typing constants yields a corpus that is confidently wrong); **derived-and-cited** (`encodings[]` + `menuCmdID.h` + `.rc`, the session reader/writer, the UDL reader, `convertExtendedToString`, `buildSearchFlags`), so a reference move fails `check` mode; and **plain pins** where vendored Scintilla/pugixml are the authority. `_runPhase76SelfTests:` (`AppDelegate.mm:36893`) merely *reads* that corpus, in six sections A–F, +45 checks, gated wholly on `NPP_QA_P76_GOLDEN`: `run.sh` launches twice and pins **199/159/3471** with it and **199/159/3426** without, so every earlier harness keeps its number. Two real defects — the greyed charset block (implemented verbatim from `NppCommands.cpp:3107-3207`, status-bar part read back out of the **menu's own label** like `GetMenuString`) and `iconvNameForCodepage` pointing 932/874 at `SHIFT-JIS`/`TIS-620`, which are JIS X 0201 and the strict TIS where `0x5C` is YEN SIGN and `0x7E` OVERLINE, while Windows 932/874 are the **Microsoft** tables: a Japanese file with a backslash came out `?`, invisible to any test whose two sides share one wrong table. Three lessons about goldens: pugixml emits `<X />` **with the space**; a golden must describe the model **after the reader** (all 35 attributes, the reader's defaults, `untitleTabRenamed` only when on); and `backupFilePath` is confined to `<userPath>/backup/<basename>`, hence a `{userPath}` placeholder resolved by the app and again by Python from the app's own report. One about harnesses: `NppSelfTest.cpp:1009` opens `english.xml` through a **cwd-relative** path and skips 4 checks when the open fails, so a launch from outside the root printed a green "ALL 195" — `run.sh` now `cd`s and pins all three totals, and `qa/phase73`/`74`/`75` got the same `cd`. 13 DOS pages stay unconvertible (no OEM pages in macOS `iconv`), pinned as `nullptr` and named in the README so the gap is a fact the suite holds. `run.sh` 5/5, `qa/phase73` 8/8, `74`/`75` green, Dock **23**, the user's tree and `session.xml` byte-identical — see the entry)**
 **Previous phase: Phase 75 — ✅ COMPLETE (Screenshot-diff harness vs reference app; fix visual deltas — the engine lives in `tools/` because Phases 76-83 compare screens too: `cgwinlist` (window id · pid · owner · bounds), `nppocr` (Vision text recognition, boxes in device px), `nppshot.py` (stdlib PNG geometry, and capture by CGWindow id, which is what lets the harness photograph the user's CrossOver reference without activating, raising or clicking it — and keeps the port from ever needing an activation, i.e. a Dock tile). `qa/phase75/mainwindow.py` compares structure, edge-to-edge distances, named colours and OCR text, and every difference carries the source-level fact that decides whose delta it is: **0 unexplained, 6 adjudicated** (`COLOR_BTNFACE` as Wine renders it ×2, the 96/72 point convention ×2, the Win32 status control's font-derived height, CrossOver's own title bar). The defect, found on the first run: every launch opened the Phase-3 demo C++ where the reference opens `newEmptyDocument()`'s empty "new 1" (`Buffer.cpp:1882`, `Parameters.h:501`) — the demo is a declared QA fixture now (`NppQaDemoDocumentRequested()` / `NPP_QA_DEMO_DOC=1`), and `run.sh` asserts BOTH halves because only the fixture half protects the suite's 3426 checks)**
 **Previous phase: Phase 74 — ✅ COMPLETE (Extract & wire all original icons 1:1 — `tools/extract_icons.py` owns the whole 327-file `PowerEditor/src/icons` tree and its `--verify` gate refuses any file that is neither shipped nor explained (328 assets pixel-identical, 316 shipped, 11 named dispositions). The defect it fixed: the port carried **only the light Fluent set**, so a dark toolbar drew the light art's `#212121` glyphs on the dark band — the reference does not tint one bitmap per appearance, it loads a different file (`ToolBar.cpp:502-528` + `Notepad_plus.rc:177-229`), and 0 of 47 regular icons match their twin. Also wired: `IDI_FIND_RESULT_ICON` (replacing the port's only invented glyph, an SF Symbol), `IDI_GET_INFO_FROM_TOOLTIP` on the Find strip, `IDI_ICONABSENT` as ImageList's last resort, and `icons/incrementalBg.bmp`'s `RGB(240,240,240)` band fill. Suite **199 / 159 / 3426**, `qa/phase74` **4/4**, the Phase-73 sweep **8/8**, see the Phase 74 entry at the end of this log)**
-**Overall progress: 87 of 89 phases complete (Phases 0-88 inclusive, ≈ 97.8% — the count is the number of ✅ rows in the tables below. **The pipeline is open again: the next phase is 87.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix. Work on them follows the same rules the other 86 followed, and `docs/HANDOVER.md` is still where it starts**)
+**Overall progress: 88 of 89 phases complete (Phases 0-88 inclusive, ≈ 98.9% — the count is the number of ✅ rows in the tables below. **The pipeline is open: the next phase is 88.** Phases 84-87 were added on 2026-12-11 because `docs/HANDOVER.md` carried four open issues that no phase owned, and **Phase 88 was added the same day by Phase 86**, which found that the two plugin-docking messages still unserved are not one more item on a wiring list but a mechanism of their own — a plugin that cannot hand this program a window cannot be docked by answering a message. An issue with no phase number attached to it is an issue nobody is scheduled to fix. Work on them follows the same rules the other 86 followed, and `docs/HANDOVER.md` is still where it starts**)
 **Interlude (pre-Phase-20): ✅ light menu chrome — factory Windows scheme, mnemonics, ＋▼✕ shortcuts, drop list (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ "27 × new 1 tabs" suite-buffer hygiene fix — tab numbering now increments like Windows (see bottom of this log)**
 **Interlude (post-Phase-34): ✅ grey toolbar backgrounds — BMP mask-colour key fix + pressed-nudge braces (see bottom of this log)**
@@ -185,7 +186,7 @@ written, because the gaps they describe are the part that was real.
 | 84 | Draw the docked-container caption and tab strip (ledger row 398) | ✅ |
 | 85 | Persist docking geometry to `config.xml` (open issue 1, ledger row 32) | ✅ |
 | 86 | Serve the plugin messages nobody answers (open issue 2, ledger row 122) | ✅ |
-| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it cannot (open issue 2) | ⬜ |
+| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it cannot (open issue 2) | ✅ |
 | 88 | Let a plugin host a dockable panel (open issue 1, ledger rows 33 and 122) | ⬜ |
 
 ### What each of these five must deliver
@@ -273,7 +274,8 @@ rather than merely dispatched — is met: the partition is 97 served, 1 recognis
 deprecated by the reference, 6 with no value to pass in, 6 this port has ruled out with a
 stated reason, and 2 left, which are Phase 88.
 
-**Phase 87 — `NPPM_GETMENUHANDLE` answers nothing.**
+**Phase 87 — `NPPM_GETMENUHANDLE` answers nothing.** ✅ **Closed 2026-12-12: it is
+served.**
 The one case in the dispatcher whose entire body is the reference's failure answer. It is
 listed by the audit rather than hidden, because a case statement reads as support: a
 plugin author who greps for the message name finds a case and concludes it works. **Done
@@ -281,6 +283,45 @@ means:** either the message is served — which means the port has a menu struct
 can genuinely walk — or the case is removed and the message is documented as unsupported
 with the reason, so that the code and the documentation make the same claim. Leaving it
 exactly as it is, is not an outcome this phase permits.
+
+The first branch is the one that turned out to be true: the port has had a walkable menu
+structure all along, and the case now hands it out. The brief had assumed the second branch
+was the likely one — the message names an `HMENU`, and this platform has no such value —
+which is why the phrase "the port has a menu structure a plugin can genuinely walk" is the
+part worth reading twice. The question was never whether an `HMENU` exists here; it is
+whether the thing that *is* the menu can be handed over, and that is the same yes
+`NppData::_nppHandle` had already answered for the Notepad++ window.
+
+Three things turned up that the brief did not name. **Serving the bar meant re-parenting the
+popups, and nobody knew whether AppKit would allow it.** `NPPMAINMENU` has to answer one menu
+whose submenus are the thirteen popups, and the popups live in `-menuForIndex:`'s cache,
+which the in-window menu bar tracks. Moving them into a new bar would either break the bar
+the user clicks or leave the answer a copy that never changes — and the reference's own
+invariant makes the two the same object, because `initMenu` takes `_hPluginsMenu` *out of*
+the bar with `GetSubMenu` (`PluginsManager.cpp:623`). The port's in-window bar is a delegate
+rather than an `NSMenu` holder, so it never re-parents, and nothing in this tree had ever put
+one popup under two owners. Before writing any of it the phase built a standalone AppKit
+program that does exactly that — adopt a live popup, `update`, walk it — and it works, so the
+answer is the live cache, and the re-point happens on every call because a language switch
+drops the Language popup from the cache and a bar that was wired once would answer a menu the
+user no longer sees. **The measurement instrument was the risky part, not the message.** A
+plugin that fails this host's loader check boxes its failure in the reference's modal alert
+and stops the boot waiting for a click no harness gives; a plugin whose report throws is
+worse, because the throw unwinds into `NppPluginsManager`'s `catch (...)` guard around
+`beNotified` (`:636-657`, the reference's own) and the host carries on while the report stays
+empty. So `run.sh` asks `nm -gU` for the six exports before it launches, and a 0-byte report
+is now a harness message rather than a mystery. **And the probe found a defect that had
+nothing to do with menus.** Its own row came back with no key equivalent, while Windows draws
+`itemName` and draws it as the row's text (`PluginsManager.cpp:600-601`): `rebuildAccelTable`
+puts the plugin block into the accelerator table but had left it out of `shortcutRowCmds()`,
+the set that says which commands *have* a shortcut row, so `refreshMenuAcceleratorsIn` never
+asked about them and they kept the empty key `insertRow` had given them. That is a Phase 45
+gap that became visible only once something read a plugin's row from the outside, and it is
+the strongest argument this harness ever made for being a plugin: nine phases of checks had
+looked at the plugin menu from the host's side, and none of them had asked what the row a
+plugin sees looks like. The brief's measure — code and documentation making the same claim —
+is met: the case serves, the audit's `recognised` bucket is empty, and the surface is 98 of
+118.
 
 **Phase 88 — a plugin cannot host a dockable panel.** Added by Phase 86 on 2026-12-11,
 from the residue of the message surface rather than from a new complaint. Two messages are
@@ -415,10 +456,10 @@ entry, an entry loses its row, or the progress count in the header stops matchin
 | 84 | Draw the docked-container caption and tab strip | ✅ | [entry](#phase-84-the-docked-container-caption-and-tab-strip-on-screen-2026-12-11) | [`qa/phase84`](../qa/phase84/) |
 | 85 | Persist docking geometry to `config.xml` | ✅ | [entry](#phase-85-the-dockingmanager-chapter-2026-12-11) | [`qa/phase85`](../qa/phase85/) |
 | 86 | Serve the plugin messages nobody answers | ✅ | [entry](#phase-86-the-plugin-message-surface-served-by-a-plugin-2026-12-11) | [`qa/phase86`](../qa/phase86/) |
-| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it  | ⬜ | — | — |
+| 87 | Make `NPPM_GETMENUHANDLE` answer something, or say why it  | ✅ | [entry](#phase-87-the-menu-handle-handed-over-2026-12-12) | [`qa/phase87`](../qa/phase87/) |
 | 88 | Let a plugin host a dockable panel | ⬜ | — | — |
 
-**87 of 89 rows ✅.** 86 entries, 1 of them merged into another phase's work as their row says. 20 harness folders, 59 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
+**88 of 89 rows ✅.** 87 entries, 1 of them merged into another phase's work as their row says. 21 harness folders, 60 evidence folders. The tables above are the authority this index is generated from, and `qa/phase80/docs.py log` fails if a row loses its entry, an entry loses its row, or the header's progress count stops matching the table. A harness link is a folder whose `run.sh` re-runs that phase's gate; the early phases left screenshots and logs instead, and those are not linked because they do not run.
 <!-- END GENERATED: index -->
 
 ## Phase 0 — Source audit ✅ (2026-11-19)
@@ -6433,3 +6474,133 @@ themselves are `qa/phase82`'s. And the probe's 199 rows are a sample of each mes
 behaviour, not its whole domain — the reference's `MAX_PATH` truncation, its long-path
 `GetLongPathName` branch and its per-locale path forms are Windows-shaped and are not
 ported, so the path-taking messages here are proven on ordinary absolute paths only.
+
+## Phase 87 — the menu handle, handed over ✅ (2026-12-12)
+
+**Scope.** One message: `NPPM_GETMENUHANDLE` (`NppBigSwitch.cpp:1899-1907`), the last
+`case` in `-[NppCommandDispatcher pluginMessage:handle:wParam:lParam:]` whose whole body was
+the reference's failure answer. The reference answers it three ways — `NPPMAINMENU` gets
+`_mainMenuHandle`, taken from `::GetMenu(hwnd)` at `Notepad_plus.cpp:278`; `NPPPLUGINMENU`
+gets `PluginsManager::getMenuHandle()`, which is `_hPluginsMenu`, and `_hPluginsMenu` *is*
+`GetSubMenu(hMenu, MENUINDEX_PLUGINS)` (`PluginsManager.cpp:617-640`); anything else gets
+`NULL` — and the port answered `0` to all three, which is the answer the reference gives for
+a `menuChoice` it does not recognise. For twenty-two phases, since Phase 65 first recorded
+it, this host therefore told every plugin that asked that it had no Plugins menu and no menu
+bar. Ledger row 122's residue, `docs/HANDOVER.md` open issue 2's second half, and the
+audit's only `recognised` row.
+
+**What landed.** The `case` (`Sources/App/NppCommandDispatcher.mm:19479-19515`) answers
+branch for branch: `NPPPLUGINMENU` → `-menuForIndex:NppMenuIndexPlugins`, the `NSMenu`
+`NppMenuPopupController` tracks when the user opens Plugins; `NPPMAINMENU` →
+`-nppMainMenuHandle`, a new `(MenuSurface)` category at the end of the same file
+(`:20459-20510`, declared at the end of `NppCommandDispatcher.h:1809-1840`), one durable
+`NSMenu` held as an associated object whose thirteen items carry the thirteen live popups as
+their submenus; anything else → the reference's `NULL`. A row's `-tag` is the
+`IDM_`/`ID_PLUGINS_CMD` command id that `GetMenuItemID` answers on Windows, because the port
+ships no Win32 menu function for a plugin to call on a handle. The `p64` suite check that had
+been pinning the `0` is rewritten as one compound check naming all three branches
+(`Sources/App/AppDelegate.mm:30577-30582`), the `p64` comment beside
+`NPPM_SETMENUITEMCHECK` (`:30698-30701`) says why that message is still the way to tick a
+row, and `qa/phase87` is new. The audit's partition moves with it: **98 served of 118, the
+`recognised` bucket empty, 20 relayed.**
+
+**The question the phase had to settle first: is the object it hands out the object the
+user opens?** "Non-zero" is free — a fresh `NSMenu`, a copy made on the spot, and a bar wired
+to a popup the user no longer sees all answer non-zero. The reference's own invariant is the
+test: `initMenu` takes `_hPluginsMenu` *out of* the bar with `GetSubMenu`
+(`PluginsManager.cpp:623`), so the two answers are one object there and must be one object
+here. `NPPPLUGINMENU` is easy, because `-menuForIndex:`'s cache *is* what the in-window bar
+tracks. `NPPMAINMENU` is not, because this port's bar is a view (`NppMenuBarView`), not an
+`NSMenu`, and building a bar out of the thirteen popups means re-parenting them — under two
+owners at once. Nothing in this tree had ever done that, and a wrong answer is worse than
+`0`: a plugin would edit a menu nobody opens. So the phase wrote a throwaway AppKit program
+first, outside the tree, that does exactly the three things in question — adopt a live popup
+that another menu already holds, send `update`, walk the result — and they work, with the
+popup still tracking its own target and validation. That is the whole evidence the design
+rests on, and it was worth writing before the design rather than after. One consequence of
+the same reading: the submenus are re-pointed at the live popups on *every* call, not once
+at creation, because `-menuForIndex:` drops the Language popup from its cache when the
+language changes and builds a new object, while the reference's Language popup is emptied and
+refilled in place (`Notepad_plus.cpp:583`) and its `GetSubMenu` answer therefore never goes
+stale.
+
+**An `NSMenu` call that raises instead of answering `nil`.** The first version of the bar
+walked `[bar itemAtIndex:i]` on a bar it had not filled yet, and `-[NSMenu itemAtIndex:]`
+does not return `nil` past the end: it raises `NSInternalInconsistencyException`
+(`"index < [_itemArray count]"`). The suite died with status 139 and the probe's report came
+back **empty** — not because the plugin crashed, but because the throw unwound out of the
+plugin's `beNotified` into `NppPluginsManager`'s `catch (...)` guard around it
+(`NppCore/src/NppPluginsManager.cpp:636-657`, the reference's own guard), which reports the
+plugin and lets the host carry on. A plugin that throws here is silent by design, which is
+the reference's behaviour and this port's hazard. Both the bar and the probe ask the count
+before they ask for the item, and the guard says so at each site.
+
+**A plugin's own `ShortcutKey` never reached its own row.** The probe read its row's key
+equivalent as empty while Windows draws `Ctrl+Alt+Shift+K` into `itemName` and renders it as
+the row's text (`PluginsManager.cpp:598-601`, where `itemName` is what grows).
+`rebuildAccelTable` puts the plugin block into
+the accelerator table but had left it out of `shortcutRowCmds()` — the set that says which
+commands *have* a shortcut row, and the gate `refreshMenuAcceleratorsIn` asks before it
+touches a row (`Sources/App/NppCommandDispatcher.mm:540-552`). So the plugin rows kept the
+empty key equivalent `insertRow` had given them while the table was still the one the boot had
+built, before any plugin had registered anything: a plugin's own accelerator reached its row
+only if the user reconfigured it. `updateShortcuts` (`shortcut.cpp:709-838`) fills the array
+from all four lists and `updateFullMenu` (`:840-868`) then writes the chord of every entry in
+it, plugin rows included, so the set now covers the plugin block too
+(`:503-512`). The row answers `k` with `⌘⌥⇧` since — the port's documented mapping of a
+Windows `Ctrl` chord onto `⌘`, the one every built-in shortcut already uses. This is a
+Phase 45 gap, nine phases and one unrelated message away from being found, and it is the
+strongest argument this project has for the harness being a plugin: nine phases of checks had
+inspected the plugin menu from the host's side and none of them had asked what the row a
+plugin sees looks like.
+
+**The instrument, and the two ways it failed before it worked.** `qa/phase87` loads
+`probe/NppMenuProbePlugin.mm` through the real loader and has it read the host's menu
+**through the value the message handed back**, 30 rows against `expected.txt`. Both early
+failures were the instrument's, not the message's, and both are now the harness's job rather
+than a mystery: a plugin refused by the loader check boxes its failure in the reference's
+modal alert and stops the boot waiting for a click no harness gives, so `run.sh` asks `nm -gU`
+for the six exports before it launches and says which one is missing (the first draft's
+`isUnicode` was C++-mangled, which the loader reads as "not Unicode"); and a plugin whose walk
+throws writes a 0-byte report while the host carries on, so an empty report is a named failure
+with its reason. The third failure was the harness's own cwd: `NppSelfTest.cpp` opens
+`Resources/localization/english.xml` through a path relative to the cwd and skips its four
+english.xml checks when that open fails, so a suite launched from anywhere but the port root
+reports 195 instead of 199. `run.sh` now cds to the port root, as `qa/phase84` and
+`qa/phase85` already did, and says why.
+
+**Verification.** `qa/phase87/run.sh`, two steps: `probe` (30 rows, all matching, and the
+bundle confirmed absent from the user's plugin root) and `suite` (199 / 159 / 3457 pinned, no
+`FAIL:` line — pinned because the phase replaced one check's assertion with one compound
+check, so a total that moved would mean the phase grew the suite while it was at it). Every
+expected row is justified from the reference, not from the port's output: the Plugins popup's
+five rows are `initMenu`'s order (`PluginsManager.cpp:620-645`) with the rc's single
+`Open Plugins Folder...` row last (`Notepad_plus.rc:1325-1328`, `IDM_SETTING_OPENPLUGINSDIR`
+at `menuCmdID.h:615`), and the File popup's 23 top-level entries are the rc's 23
+(`Notepad_plus.rc:445-486`) because `LastRecentFileList::updateMenu`
+(`lastRecentFileList.cpp:86-133`) inserts the "Recent Files" popup only while the list is
+non-empty — so 23 is the faithful value in a fresh sandbox, and a port that answered 24 would
+be wrong. `qa/phase83` was re-run whole: its `audit` step now reports 98 served and an empty
+`recognised` bucket, and its goldens are re-blessed against that. `qa/phase84` (4/4) and
+`qa/phase85` (6/6) are green, the six `qa/phase80/docs.py` gates pass, and `audit.py all`
+exits 0. Build: zero errors, zero warnings. The user's settings tree, `session.xml` and Dock
+did not move, and no instance of the build tree is left running.
+
+**What this phase does not claim.** It does not claim the answer is an `HMENU`: it is an
+`NSMenu *`, and a Windows plugin linked against `GetMenuItemCount` still cannot use it — what
+this serves is a **port-native** plugin's ability to walk the menu, which is the same
+decision `NppData::_nppHandle` made for the Notepad++ window and is documented as such in
+`docs/PLUGIN_API.md` §7.5. It does not claim a plugin's inserted rows survive: the reference
+builds its plugin rows once per process, so an `AppendMenu` on the handle lasts, while this
+port rebuilds the popup from the model before every open (`-rebuildPluginsMenuRegion:`), so an
+inserted row lasts until the next open — recorded as a divergence in §7.5,
+`docs/PLUGIN_MIGRATION.md` §7 and `docs/PLUGIN_DEVELOPMENT.md` rather than tested, because the
+honest test would be of AppKit's menu ownership. It does not claim the bar object is what the
+user sees: the drawn bar is `NppMenuBarView`, and `NSApp.mainMenu` is the minimal
+`_installMinimalSystemMenuBar` (`Sources/App/AppDelegate.mm:20101-20130`), so the bar this
+message answers exists to be walked. It does not open a single menu: opening is modal
+(`qa/phase86` proved that with `sample` inside `-[NppMenuPopupController _runLoop]`) and a
+harness that opens one cannot be trusted to finish, so the drawing of the bar stays
+`qa/phase11`/`phase12`/`phase13` and `qa/phase78`/`phase79`. And it does not close the message
+surface: `NPPM_DMMREGASDCKDLG` and `NPPM_DMMVIEWOTHERTAB` are still the two that remain, and
+they are Phase 88.

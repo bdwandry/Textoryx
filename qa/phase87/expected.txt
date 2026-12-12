@@ -1,0 +1,117 @@
+# qa/phase87/expected.txt — what NPPM_GETMENUHANDLE answers, read out of the
+# reference by a plugin that walks the answer.
+#
+# The shape of the answer is decided by NppBigSwitch.cpp:1899-1907: two of the
+# three branches hand out a menu, the third hands out NULL. Everything below
+# that is a row is what the branch's menu holds, and the citation on each row is
+# where that was read from. Rows are compared in order, one per line; a value of
+# ANY matches anything.
+#
+# The sandbox this was produced in: a fresh -settingsDir, one document, and the
+# probe bundle as the only plugin. The Plugins Admin index comes from the app
+# bundle's own Resources, so it loads in the sandbox too — which is what makes
+# the "Plugins Admin..." row part of the expected shape rather than an option.
+
+# --- the two branches that answer a menu ------------------------------------
+# NppBigSwitch.cpp:1901-1903 hands out _pluginsManager.getMenuHandle() and
+# _mainMenuHandle; neither is ever NULL in a booted process (the menu is built
+# at Notepad_plus.cpp:278 and the plugin menu at :695, both before NPPN_READY).
+MENU_PLUGINMENU_NONZERO 1
+MENU_MAINMENU_NONZERO 1
+# A plugin keeps the value for the life of the process — that is what a handle
+# is for, and the reference's answer is a stable HMENU. Here the Plugins answer
+# is -menuForIndex:'s cached popup and the main-menu answer is the bar object
+# the dispatcher keeps, so the second call is the same object, not a copy.
+MENU_PLUGINMENU_SAME_ON_REPEAT 1
+MENU_MAINMENU_SAME_ON_REPEAT 1
+# The reference's own invariant: initMenu takes _hPluginsMenu *out of* the bar
+# with GetSubMenu(hMenu, MENUINDEX_PLUGINS) (PluginsManager.cpp:623), so the
+# Plugins handle and the bar's eleventh submenu are one object. If the port's
+# two answers were different objects, one would be a copy, and a plugin editing
+# one would not move the menu the user opens.
+MENU_BAR_PLUGINS_SUBMENU_IS_PLUGINMENU 1
+# Two questions, two answers: the bar and one of its popups are different menus.
+MENU_TWO_ANSWERS_DIFFER 1
+
+# --- what the Plugins popup holds -------------------------------------------
+# Notepad_plus.rc:1325 spells the popup "POPUP "&Plugins""; the mnemonic is
+# consumed, as every menu text on this port is.
+MENU_PLUGINMENU_TITLE Plugins
+# The order PluginsManager.cpp:620-645 builds, traced with one plugin and the
+# admin index loaded: the submenu, the separator initMenu inserts at 0, the
+# "Plugins Admin..." row and its separator, then the rc's one row.
+MENU_PLUGINMENU_ITEM_COUNT 5
+# rc:1327's single row is last, and its id is IDM_SETTING_OPENPLUGINSDIR
+# (menuCmdID.h:615 — IDM_SETTING + 14 = 48014).
+MENU_PLUGINMENU_LAST_ROW_TAG 48014
+MENU_PLUGINMENU_LAST_ROW_TITLE Open_Plugins_Folder...
+# PluginsManager.cpp:628-631 adds the row only when enablePluginAdmin is true;
+# in this sandbox it is, which is what the row says.
+MENU_PLUGINMENU_HAS_PLUGINS_ADMIN_ROW 1
+MENU_PLUGINMENU_HAS_OPENPLUGINSDIR_ROW 1
+# initMenu assigns ID_PLUGINS_CMD + n once per row (:596-598); the port's
+# rebuild says the same promise, and a duplicate would be two rows on one
+# command.
+MENU_PLUGINMENU_TAGS_UNIQUE 1
+# The plugin block is two levels deep: the popup, then each plugin's own submenu
+# (addInMenuFromPMIndex's MF_BYPOSITION | MF_POPUP, :579).
+MENU_PLUGINMENU_DEPTH 2
+
+# --- the probe's own rows, reached through the answer -----------------------
+# The row getFuncsArray was given an id for is the row in the menu. On Windows
+# the question is GetMenuItemID over the submenu; here it is the row's tag,
+# which carries the same id.
+MENU_SELF_ROW_FOUND_BY_ASSIGNED_ID 1
+# The title is the name alone. Windows writes "Walk the Menu\tCtrl+Alt+Shift+K"
+# because Win32 draws the accelerator out of the item string
+# (PluginsManager.cpp:600-601); this port keeps the chord out of the title and in
+# the row's own keyEquivalent, which is the two rows below. (Tier-2,
+# docs/PLATFORM_MAPPING.md — the same reason the port drops the tab suffix in
+# insertRow.)
+MENU_SELF_ROW_TITLE Walk_the_Menu
+# ID_PLUGINS_CMD is 22000 (resource.h, mirrored in NppDynamicCommandIds.h:48).
+MENU_SELF_ROW_ASSIGNED_ID_IS_IN_PLUGIN_BLOCK 1
+MENU_SELF_ROW_KEY_EQUIV k
+# The probe asked for Ctrl+Alt+Shift+K. On this port the Windows Ctrl half of a
+# chord is the Command key — the mapping every built-in shortcut uses, so
+# Ctrl+S is ⌘S here — and Ctrl+Alt+Shift+K therefore arrives as ⌘⌥⇧K. Read in
+# the order the probe lists them: no Control flag, because on this keyboard the
+# Control key *is* the Command key.
+MENU_SELF_ROW_KEY_EQUIV_MODIFIERS Alt+Shift+Cmd
+# Two command rows plus the _pFunc == NULL row, which addInMenuFromPMIndex
+# inserts as MF_SEPARATOR (:589-592) — so the submenu is three rows, and the
+# third is a separator rather than a command with an empty name and id 0.
+MENU_SELF_SUBMENU_ITEM_COUNT 3
+MENU_SELF_SEPARATOR_ROW_IS_A_SEPARATOR 1
+
+# --- what the bar holds -----------------------------------------------------
+# The thirteen top-level POPUPs of Notepad_plus.rc's main menu.
+MENU_MAINMENU_ITEM_COUNT 13
+# The thirteen titles, mnemonic consumed, in MENUINDEX_* order: rc:445, 486, 648,
+# 746, 872, 998, 1266, 1281, 1309, 1318, 1325, 1330, 1350.
+MENU_MAINMENU_SUBMENU_TITLES File|Edit|Search|View|Encoding|Language|Settings|Tools|Macro|Run|Plugins|Window|?
+# Every one of them is a real menu with rows, not a placeholder: GetSubMenu on
+# the bar answers a popup that has content there.
+MENU_MAINMENU_EVERY_SUBMENU_LIVE 1
+# The item titles carry the same thirteen names, which is what
+# GetMenuString(bar, i, MF_BYPOSITION) answers on Windows.
+MENU_MAINMENU_ITEM_TITLES File|Edit|Search|View|Encoding|Language|Settings|Tools|Macro|Run|Plugins|Window|?
+# Walking bar ▸ File ▸ first command gets IDM_FILE_NEW (rc:447).
+MENU_MAINMENU_FILE_HAS_NEW_ROW 1
+# The File popup's top-level entries are the rc's 23 (rc:445-486: 18 MENUITEMs,
+# 2 POPUPs, 3 separators). The reference's "Recent Files" popup is not in the rc
+# — LastRecentFileList::updateMenu (lastRecentFileList.cpp:86-124) inserts it
+# only while the list is non-empty and removes it again when it empties, and this
+# sandbox starts with an empty list.
+MENU_MAINMENU_FILE_ITEM_COUNT 23
+# rc:1350 is POPUP "&?" — the Help menu is titled "?" on both programs, which is
+# also what the p11 suite check pins from the menu bar's own titles.
+MENU_MAINMENU_LAST_TITLE ?
+
+# --- the branch the port used to answer for everything ----------------------
+# NppBigSwitch.cpp:1906: a menuChoice that is neither constant answers NULL. The
+# two rows exist because the port's old behaviour was indistinguishable from this
+# branch — it answered 0 for the two real choices as well, so a plugin could not
+# tell "no such menu" from "this program has no menus at all".
+MENU_CHOICE_2_ANSWERS_NULL 1
+MENU_CHOICE_HUGE_ANSWERS_NULL 1

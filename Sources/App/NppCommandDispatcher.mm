@@ -500,6 +500,16 @@ namespace
 		std::vector<PluginCmdShortcut> &pluginCommands = nppParam.getPluginCommandList();
 		for (size_t i = 0; i < pluginCommands.size(); ++i)
 		{
+			// A plugin's own row is a shortcut row: updateShortcuts
+			// (shortcut.cpp:709-838) fills the array from all four lists, and
+			// updateFullMenu (:840-868) then walks the menu writing the chord of
+			// every array entry — the plugin's rows included, which is why a
+			// plugin's ShortcutKey shows up on its menu row there. Without this
+			// line the rows are in the table but refreshMenuAcceleratorsIn's gate
+			// below never asks about them, so the row keeps the empty key
+			// equivalent insertRow gave it when the table was still the one the
+			// boot built before the plugin registered anything.
+			shortcutRowCmds().push_back(static_cast<NSUInteger>(pluginCommands[i].getID()));
 			if (!pluginCommands[i].isEnabled())
 				continue;
 			if (const NppAccel *a = accelFromKeyCombo(pluginCommands[i].getKeyCombo(),
@@ -19468,13 +19478,38 @@ static bool nppRenameUntitledTab(NppViewManager *vm, BufferID id,
 		// ---- the menus (NppBigSwitch.cpp:1899-1907, 3301-3306, 1067) ---------
 		case NPPM_GETMENUHANDLE:
 		{
-			// NPPPLUGINMENU / NPPMAINMENU — the reference hands out the HMENU so
-			// the plugin can CheckMenuItem/ModifyMenu it. Tier-4: the port's
-			// menu is AppKit, not a handle a plugin can address, so the answer is
-			// the reference's "menu not built yet" 0 (docs/PLUGIN_API.md §7.5).
-			// NPPM_SETMENUITEMCHECK is the portable way to check a row, and that
-			// one works here.
-			return 0;
+			// NppBigSwitch.cpp:1899-1907, branch for branch. The reference hands
+			// out an HMENU; the port hands out the object that *is* that menu,
+			// which is the same decision NppData::_nppHandle already makes — the
+			// dispatcher is that handle, opaque to the plugin
+			// (NppPluginMessages.h:42-47, docs/PLUGIN_API.md §7.3).
+			//
+			//   NPPPLUGINMENU  the Plugins popup: the object NppMenuPopupController
+			//                    tracks when the user opens Plugins, and the port's
+			//                    counterpart of GetSubMenu(hMenu, MENUINDEX_PLUGINS)
+			//                    the reference hands back (PluginsManager.cpp:623).
+			//   NPPMAINMENU    the menu bar: -nppMainMenuHandle, the counterpart of
+			//                    ::GetMenu(hwnd) (Notepad_plus.cpp:278), whose thirteen
+			//                    submenus are the thirteen live popups.
+			//   anything else  the reference's NULL — the one branch whose answer is
+			//                    the same number on both programs.
+			//
+			// What the answer is not is an HMENU. This platform has no
+			// GetMenuItemCount to call on it and the port ships no Win32 menu
+			// function, so a Windows plugin cannot link against the value and a
+			// port-native plugin walks it with AppKit; -tag is the IDM_/IDM_ command
+			// id on every row, which is what GetMenuItemID answers there. The one
+			// half of the reference's contract this port does NOT match is recorded
+			// in docs/PLUGIN_API.md §7.5: the reference builds its plugin rows once
+			// per process, so an AppendMenu survives, while this port rebuilds the
+			// popup from the model before every open
+			// (-rebuildPluginsMenuRegion:), so rows a plugin inserts do not.
+			if (wParam == NPPPLUGINMENU)
+				return reinterpret_cast<LRESULT>([self menuForIndex:NppMenuIndexPlugins]);
+			else if (wParam == NPPMAINMENU)
+				return reinterpret_cast<LRESULT>([self nppMainMenuHandle]);
+			else
+				return static_cast<LRESULT>(NULL);
 		}
 
 		case NPPM_MENUCOMMAND:
@@ -20403,6 +20438,73 @@ static bool nppRenameUntitledTab(NppViewManager *vm, BufferID id,
 	if (pm != nullptr)
 		pm->relayNppMessages(message, wParam, lParam);
 	return FALSE;
+}
+
+@end
+
+// ---------------------------------------------------------------------------
+// NppCommandDispatcher (MenuSurface) — Phase 87: the bar as one walkable object
+// ---------------------------------------------------------------------------
+
+// Here rather than with the file's other includes for the same reason the code
+// below is: the documents cite this file by line number, and an insert at the
+// top would move every one of them.
+#include <objc/runtime.h>	// objc_get/setAssociatedObject
+
+// The key the bar hangs off the dispatcher by. A category cannot add an ivar, and
+// the bar is per-dispatcher state: the suite builds throwaway dispatchers to read
+// a menu without disturbing the window's (AppDelegate.mm's menu checks hand
+// `disp` around), and one process-wide bar would hand such a dispatcher a menu
+// whose submenus are the real dispatcher's popups.
+static const void *kNppMainMenuHandleKey = &kNppMainMenuHandleKey;
+
+@implementation NppCommandDispatcher (MenuSurface)
+
+- (NSMenu *)nppMainMenuHandle
+{
+	// ::GetMenu(hwnd) (Notepad_plus.cpp:278) answers the bar the window carries,
+	// and the reference then walks it with GetSubMenu(hMenu, MENUINDEX_*) at
+	// Notepad_plus.cpp:552, :563, :577, :583 and :678 — Macro, Run, Help, Language
+	// and File. The port's bar is a view, so this object is what plays that role
+	// for anything that has to walk the menu structure: thirteen items in
+	// MENUINDEX_* order, each carrying the live popup the bar itself would track.
+	NSMenu *bar = objc_getAssociatedObject(self, kNppMainMenuHandleKey);
+	if (bar == nil)
+	{
+		bar = [[NSMenu alloc] initWithTitle:@"Notepad++"];
+		// The rows are structure, not commands. The popups' own items carry the
+		// tags, the key equivalents and the validation; this bar only holds the
+		// tree, so AppKit is not asked to decide whether a top-level title is
+		// enabled (there is no action for it to validate here on either program).
+		bar.autoenablesItems = NO;
+		objc_setAssociatedObject(self, kNppMainMenuHandleKey, bar,
+		                         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	}
+
+	// The submenus are pointed at the live popups on every call, not once at
+	// creation: -menuForIndex: drops the Language popup from its cache when the
+	// language changes and builds a new object, so a bar wired once would keep
+	// handing out a popup the user no longer sees. The reference has no such
+	// moment — its Language popup is emptied and refilled in place, so its
+	// GetSubMenu answer stays valid for the process — and re-pointing here is
+	// what makes the same promise about this port's answer.
+	for (NSUInteger i = NppMenuIndexFile; i <= NppMenuIndexHelp; ++i)
+	{
+		NSMenu *popup = [self menuForIndex:i];
+		NSString *title = (popup != nil) ? [popup title] : @"";
+		// The guard is not decoration: -[NSMenu itemAtIndex:] does not answer nil
+		// for an index past the end, it raises NSInternalInconsistencyException
+		// ("index < [_itemArray count]"). On the first pass the bar is empty, so
+		// the question is asked before it can be answered.
+		NSMenuItem *item = i < [bar numberOfItems] ? [bar itemAtIndex:i] : nil;
+		if (item == nil)
+			item = [bar addItemWithTitle:title action:NULL keyEquivalent:@""];
+		else
+			[item setTitle:title];
+		if ([item submenu] != popup)
+			[item setSubmenu:popup];
+	}
+	return bar;
 }
 
 @end

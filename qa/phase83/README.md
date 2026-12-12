@@ -36,7 +36,10 @@ instead of grep-ing it.
 So the audit now asks Phase 80's parser who answers, and adds the state that grep could
 never see: **recognised**, a `case` that exists and answers nothing
 (`NPPM_GETMENUHANDLE`). A plugin author reading a `case` reads an implementation. That
-state is the reason to keep this audit rather than a sentence in a README.
+state is the reason to keep this audit rather than a sentence in a README. Phase 87
+emptied that bucket on 2026-12-12 by serving the message, and the bucket stays in the
+partition: an empty bucket a gate still checks is what tells "no `case` answers
+nothing" apart from "nobody looked", which is the difference this audit exists to make.
 
 Phase 86 moved the surface — 48 messages landed, so 49 served became 97 — and the residue
 split into kinds a keyword scan cannot write. `bucket()` answers six ways now: `served`,
