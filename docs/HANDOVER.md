@@ -27,8 +27,8 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,211,365 bytes, sha256 `790ff484869d694ad98e819ddfe33404…`, built 2026-12-13 17:14 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,912,882 bytes, sha256 `3357e0c1bedf654ee2015ff3b5af1fb2…`, built 2026-12-13 17:14 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,075,504 bytes, sha256 `6a78149c6dc803e2924edac16dee948e…`, built 2026-12-13 18:10 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,818,444 bytes, sha256 `438ddeed57bbdffad13a288d93c4ea05…`, built 2026-12-13 18:10 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
 | the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 17:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
