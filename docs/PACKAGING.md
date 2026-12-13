@@ -227,13 +227,18 @@ So the entitlement is not a convenience: without it the plugin subsystem is not
 merely broken, the *application* does not start.
 
 The build tree is deliberately left unhardened (`ENABLE_HARDENED_RUNTIME: NO` in
-`project.yml`, ad-hoc signing by Xcode). Two reasons, both measured: the Debug
-bundle's executable is a launcher for `Notepad++.debug.dylib` (Xcode's
-previews/incremental mode), and the hardened runtime seals the rpath so the
-staged Debug bundle dies with `Library not loaded: @rpath/Notepad++.debug.dylib`;
-and every `qa/phase*` harness launches the build product, whose plugin bundles
-are unsigned. The hardened runtime is a property of the *artifact*, and the
-artifact is what `tools/package.py` builds and `qa/phase81` tests.
+`project.yml`, ad-hoc signing by Xcode). The reason is measured: every `qa/phase*`
+harness launches the build product, whose plugin bundles are unsigned, and the
+hardened runtime's library validation refuses them. The hardened runtime is a
+property of the *artifact*, and the artifact is what `tools/package.py` builds and
+`qa/phase81` tests.
+
+A second reason lived here until Phase 92: the Debug bundle's executable was a
+launcher for `Notepad++.debug.dylib` (Xcode's previews/incremental mode), and the
+hardened runtime sealed the rpath so a staged Debug bundle died with
+`Library not loaded: @rpath/Notepad++.debug.dylib`. `ENABLE_DEBUG_DYLIB: NO`
+removed that dylib — `Contents/MacOS` holds one Mach-O now — so the only reason
+the build tree stays unhardened is the one above.
 
 ## Two kinds of user directory
 

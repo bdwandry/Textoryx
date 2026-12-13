@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,211,364 bytes, sha256 `d813c08704f7a1a98a1e59fec96c1faa…`, built 2026-12-13 12:37 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,912,882 bytes, sha256 `c97faffe9e56a586b68c72684d56c3f6…`, built 2026-12-13 12:37 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,211,365 bytes, sha256 `790ff484869d694ad98e819ddfe33404…`, built 2026-12-13 17:14 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,912,882 bytes, sha256 `3357e0c1bedf654ee2015ff3b5af1fb2…`, built 2026-12-13 17:14 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 13:02; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 17:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -136,8 +136,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase89` | Phase 89 — a dialog the menu bar opens is in front (`qa/phase89`) | itself |
 | `qa/phase90` | Phase 90 — the menu bar draws one highlight box, on the title the user is on | itself |
 | `qa/phase91` | Phase 91 — the launch console says nothing but the port's own lines | itself |
+| `qa/phase92` | Phase 92 — the console Xcode shows, measured instead of assumed | itself |
 
-**25 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**26 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -270,10 +271,26 @@ attributed to the launched pid, and it was validated by putting the fix back and
 `SCI_SETCURSOR` asks for were never in the bundle, and both failure branches hand back the arrow —
 so a busy pointer was never busy.
 
+**The fourth report came the same day, and it was about the gates, not the port.** "Ok really,
+you removed ALL warnings and errors? … why am I getting these when I launch the app", with 13
+lines pasted. Phase 91 had written two of them down as "documented rather than fixed", and the
+honest correction is that they had never been measured at all: **os_log records reach a process's
+stderr only while a debugger is attached**, so a harness that runs the binary and reads stderr sees
+4 lines where Xcode shows 13. The same binary, the same arguments, both ways, is now a row in
+`qa/phase92` — the only harness in this repository that launches the way a developer does. It
+found one family that was ours and removed it (Xcode's debug-dylib injection: two dylibs in
+`Contents/MacOS` that were not the port's code, a run of `[PreviewsAgentExecutorLibrary]` lines
+per debugged boot; `ENABLE_DEBUG_DYLIB = NO`), and it found the launch blocking in `getcwd()` on a
+privacy dialog about the Desktop folder, because this checkout lives there and the port reads its
+startup directory at load. The lesson is the one this project keeps re-learning: a gate that reads
+the wrong surface reports "clean" with authority.
+
 There is no open issue in the ledger again. **One thing Phase 91 turned up is nevertheless still
 open, because it is not the port's to close:** the `com.apple.linkd.autoShortcut` / AppIntents
 refusals at launch are what an ad-hoc signature costs — linkd refuses the bundle for having no team
-ID — and they stop the day the build is signed with a real identity. That is a decision about the
+ID — and they stop the day the build is signed with a real identity. Phase 92 stopped describing
+them and started pinning them: 9 lines in 4 shapes on every debugged launch, with the expectation
+read out of the bundle's `TeamIdentifier`, so a signed build is measured against 0 by the same gate. That is a decision about the
 release, not a defect in the code, and it is written up where signing lives:
 [Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes).
 
@@ -357,11 +374,15 @@ service named com.apple.linkd.autoShortcut` and `Error registering app with AppI
 This is the signature, not the bundle: a 60-line control app with no menu, no intents and no
 shortcuts asks for the same registration and gets the same refusals, and a copy in `/Applications`
 gets them too. It is why the launch console is not *quite* silent today, and it is not a defect a
-user can act on, so `qa/phase91` reports the count rather than asserting it: this machine answers
+user can act on, so `qa/phase92` pins the count to the signature rather than to a memory: this machine answers
 `security find-identity -v -p codesigning` with **0 valid identities**, so what is needed is a team,
-not a patch. Signing with a `Developer ID Application` identity should end them — that half is
-**unmeasured here**, because there is no identity on this machine to measure it with, and this
-document says so instead of claiming it.
+not a patch. Signing with a `Developer ID Application` identity ends them — and that half is no
+longer a guess, though it is still not measured on *this* port: Bambu Studio, installed on the same
+machine with `TeamIdentifier=T3UBR9Y3B2`, asks for the same mach service in the same second, gets
+`Emitting connection accepted [thirdParty]` from linkd, writes the `appintents:register process` audit
+record, and produces **no error record at all**. What remains unmeasured is only the variant nobody
+can build here, and `qa/phase92`'s expectation follows `TeamIdentifier` so the gate demands silence
+the day the bundle carries one.
 
 ## What will hurt if you are not careful
 
@@ -469,15 +490,26 @@ it again whenever the reference moves.
    value for every input (Phase 87), the float that quietly un-parented the panel it
    moved (Phase 88), the highlight box that no state question could see (Phase 90), the
    cursors whose absence printed nothing to the one file descriptor every harness read
-   (Phase 91).
+   (Phase 91), the console that only a debugger can show (Phase 92).
+
+   And an instrument can be wrong about itself. Ten harnesses launched the self-test
+   with whatever directory they were invoked from, and `NppSelfTest.cpp` opens
+   `Resources/localization/english.xml` by a path relative to the cwd and *skips* its
+   four english.xml checks when that open fails — so run `qa/phase81` or `qa/phase83`
+   from their own folders and suite 1 answers `ALL 195 checks passed ✅`, several of
+   them against a pinned `199`, and every one of them accepted it as a pass. Phase 92
+   found it by tripping over it twice, in its own step and then in `qa/phase81`; the
+   launches now `cd` to the port root. If a number depends on where the person running
+   it stood, it is a number about the harness.
 
 And one thing that is deliberately **not** a phase, because it needs an Apple developer
 account and a certificate rather than a code change: distribution — a Developer ID,
 notarization, and an x86_64 slice or an explicit statement that the port is Apple
 Silicon only. The flags for the first two are already in `tools/package.py`; the third
-needs a plugin-ABI audit first. Phase 91 put a price on the missing certificate: until
-the bundle carries a team ID, the Shortcuts daemon refuses it at every launch and the
-console says so 6 to 12 times (see
+needs a plugin-ABI audit first. Phase 91 put a price on the missing certificate and Phase 92
+measured it: until the bundle carries a team ID, the Shortcuts daemon refuses it at every launch,
+AppIntents retries four times on a 0.5/1/2/4 s backoff, and the console Xcode shows says so **9
+times** — `qa/phase92` pins that number against the bundle's `TeamIdentifier` (see
 [Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes)).
 
 Everything else is in AGENTS.md: read it first, keep changes small, do not submit

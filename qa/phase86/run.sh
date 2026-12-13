@@ -311,8 +311,12 @@ step_suite() {
 	local log=$WORK/suite.log cfg=$WORK/cfg-suite inst=$WORK/inst-suite
 	rm -rf "$cfg" "$inst"; mkdir -p "$cfg" "$inst"
 	rm -f "$log"
-	NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" \
-		"$BIN" "-settingsDir=$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	# The cwd is part of the suite's contract — see qa/phase92's step_suite: the four
+	# english.xml checks are skipped when the relative open fails, so a suite run
+	# elsewhere reports 195.
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
+		NPP_QA_INSTANCE_DIR="$inst" "$BIN" "-settingsDir=$cfg" -nosession ) \
+		< /dev/null > "$log" 2>&1 &
 	local pid=$! i ok=0
 	for i in $(seq 1 400); do
 		kill -0 "$pid" 2>/dev/null || break

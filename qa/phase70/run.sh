@@ -408,7 +408,11 @@ mode_selftest() {
 	one_at_a_time
 	local cfg=$WORK/cfg_selftest
 	rm -rf "$cfg"; mkdir -p "$cfg"
-	NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$INST" "$BIN" -settingsDir="$cfg" -nosession > "$log" 2>&1 &
+	# The cwd is part of the suite's contract — see qa/phase92's step_suite: the four
+	# english.xml checks are skipped when the relative open fails, so a suite run
+	# elsewhere reports 195.
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
+		NPP_QA_INSTANCE_DIR="$INST" "$BIN" -settingsDir="$cfg" -nosession ) > "$log" 2>&1 &
 	local pid=$!
 	if ! wait_for_selftest "$log"; then
 		bad "selftest: the suite never finished"
@@ -797,11 +801,13 @@ mode_services() {
 		|| bad "services: the verb does not name the port AppKit owns (NotepadPlusPlus)"
 	[[ $plist == *"public.file-url"* ]] \
 		|| bad "services: the verb does not accept file URLs, so the Finder would never offer it"
-	# The Debug build splits code from executable: Xcode's debug-dylib layout
-	# keeps the classes in Contents/MacOS/Notepad++.debug.dylib and leaves a
-	# 37 KB stub where the "binary" used to be, so the selector has to be looked
-	# for in every Mach-O the app runs (measured after the Phase-72 rebuild: the
-	# stub alone carries no Objective-C method names at all).
+	# The selector is looked for in every Mach-O the app runs, not just the
+	# executable. Until Phase 92 that was load-bearing: Xcode's debug-dylib layout
+	# kept the classes in Contents/MacOS/Notepad++.debug.dylib and left a 37 KB
+	# stub where the "binary" used to be (measured after the Phase-72 rebuild: the
+	# stub alone carries no Objective-C method names at all). `ENABLE_DEBUG_DYLIB =
+	# NO` left one Mach-O there, and the glob stays — it costs nothing and it is
+	# the form that stays true if the layout ever comes back.
 	strings -a "$APP"/Contents/MacOS/* \
 		| grep -q "editWithNotepadPlusPlus:userData:error:" \
 		|| bad "services: no Mach-O of the app implements editWithNotepadPlusPlus:userData:error:"

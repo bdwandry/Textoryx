@@ -1,0 +1,81 @@
+# expected.txt — what a Phase-92 launch must measure. `run.sh` compares every
+# row it produces; a row it cannot match is a failing row.
+#
+# Phase 92 changes one build setting and fixes one measurement. The measurement
+# was wrong: every harness here launched the bundle directly and read stderr,
+# while Xcode attaches a debugger, and os_log records are mirrored onto the
+# console only while a debugger is attached. The rows therefore come in pairs —
+# the same bundle, the same arguments, launched both ways.
+#
+# The AppIntents count is not pinned to a memory: `run.sh` reads the bundle's
+# TeamIdentifier and picks the row that matches how the bundle is signed.
+
+# the expectation that follows the signature
+appintents-unsigned		9
+appintents-signed			0
+
+# console — the Debug bundle, launched directly: what every harness here reads,
+# and the reason the 2026-12-13 report looked unreproducible. Four lines: the
+# version banner, the plugin count, the instance socket, and the quit-path seam
+# marker the instance writes when this step ends it with SIGTERM.
+console-unprefixed-plain-debug		0
+console-own-plain-debug			4
+console-appintents-plain-debug		0
+console-previews-plain-debug		0
+console-unexplained-plain-debug		0
+
+# console — the Debug bundle under a debugger: what the user's Xcode console
+# shows. The same four of the port's own, plus nine lines of refusal in four
+# distinct shapes, and nothing else. `own` is 4 on both surfaces: the harness
+# ends the debugger-launched instance with SIGTERM as well, and lldb is told to
+# pass that signal through (`process handle SIGTERM --stop false`) instead of
+# stopping on it, so the one difference between the two launches is the debugger
+# rather than how the process died. `attached-quit-gracefully` is that claim in
+# evidence form — lldb's own `exited with status = 0`, so the row does not depend
+# on the port's quit-path wording, which is a seam marker that may be renamed.
+# `previews` is Xcode's debug-dylib injection: a run of
+# `[PreviewsAgentExecutorLibrary]` lines until Phase 92 set
+# ENABLE_DEBUG_DYLIB = NO, which also took Notepad++.debug.dylib and
+# __preview.dylib out of Contents/MacOS.
+console-unprefixed-attached-debug	0
+console-own-attached-debug		4
+attached-quit-gracefully-debug		1
+console-unexplained-attached-debug	0
+console-previews-attached-debug		0
+console-appintents-shapes-attached-debug	4
+
+# console — the Release bundle, the one `tools/package.py` ships. It never had
+# a debug dylib, so its two `previews` rows say the same thing from the other
+# side, and its `own` follows the same rule as the Debug bundle's.
+console-unprefixed-plain-release	0
+console-own-plain-release		4
+console-appintents-plain-release	0
+console-previews-plain-release		0
+console-unexplained-plain-release	0
+console-unprefixed-attached-release	0
+console-own-attached-release		4
+attached-quit-gracefully-release	1
+console-unexplained-attached-release	0
+console-previews-attached-release	0
+console-appintents-shapes-attached-release	4
+
+# reason — the explanation, re-read from the machine in the same run
+#
+# bundle-team-id: `codesign -dvv` on the bundle under test. `not-set` is the
+# ad-hoc signature project.yml pins (CODE_SIGN_STYLE Manual, CODE_SIGN_IDENTITY
+# "-"), and it is what linkd refuses. A real identity would put its 10-character
+# team ID here, and the two AppIntents rows above would become
+# `appintents-signed 0`.
+#
+# ls-gate-live is lldb's own report of how many addresses the LaunchServices
+# App-Intents gate resolved to — the three -[LS*Record ln_isAppIntentsEnabled]
+# methods. It is pinned because it is what makes `ls-gate-consulted 0` a
+# measurement instead of a missing symbol: an earlier version of this check
+# counted zero consultations against breakpoints that never resolved, and the
+# zero meant nothing.
+bundle-team-id		not-set
+linkd-refusal-seen	1
+chain-frames-named	4
+ls-gate-live		3
+ls-gate-consulted	0
+attached-quit-gracefully-reason	1

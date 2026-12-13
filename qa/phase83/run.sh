@@ -343,8 +343,15 @@ step_suite() {
 	# The staged Debug bundle is the artifact's own shape — same tool, same flags,
 	# hardened, entitled — which is the only way to ask "does the package we ship run
 	# the suite" when the thing we ship is Release and cannot.
-	NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" \
-		"$bin" "-settingsDir=$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	# The cwd is part of the suite's contract: NppSelfTest.cpp opens
+	# Resources/localization/english.xml relative to the cwd and skips its four
+	# english.xml checks when that open fails, so a suite run from anywhere else
+	# reports 195 and calls it a pass — which is what this step did when Phase 92
+	# ran the gate from qa/phase83. PWD matches, so the port's startup-directory
+	# read answers from it instead of opening the directory (qa/phase92).
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
+		NPP_QA_INSTANCE_DIR="$inst" "$bin" "-settingsDir=$cfg" -nosession ) \
+		< /dev/null > "$log" 2>&1 &
 	local pid=$! i
 	for i in $(seq 1 600); do
 		kill -0 "$pid" 2>/dev/null || break

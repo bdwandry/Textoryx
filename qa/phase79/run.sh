@@ -282,7 +282,11 @@ run_suite() {
 	local -a envv=(NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst")
 	[[ $which == both ]] && envv+=(NPP_QA_P77_GOLDEN="$PORT/qa/phase77/golden" \
 		NPP_QA_P76_GOLDEN="$PORT/qa/phase76/golden" NPP_QA_P76_OUT="$WORK/rewrite")
-	env "${envv[@]}" "$BIN" "-settingsDir=$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	# The cwd is part of the suite's contract — see qa/phase92's step_suite: the four
+	# english.xml checks are skipped when the relative open fails, so a suite run
+	# elsewhere reports 195 against the pinned 199.
+	( cd "$PORT" && exec env PWD="$PORT" "${envv[@]}" "$BIN" "-settingsDir=$cfg" -nosession ) \
+		< /dev/null > "$log" 2>&1 &
 	local pid=$! i
 	for i in $(seq 1 400); do
 		kill -0 "$pid" 2>/dev/null || break

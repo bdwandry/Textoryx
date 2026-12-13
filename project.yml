@@ -535,6 +535,22 @@ targets:
         PRODUCT_NAME: Notepad++
         PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos
         INFOPLIST_FILE: Sources/App/Info.plist
+        # Phase 92: no debug dylib. Xcode 15+ turns this on by default for app
+        # targets, and it rebuilds the product as a stub whose real code is
+        # injected at launch from Notepad++.debug.dylib (plus __preview.dylib),
+        # so Contents/MacOS carries two files that are not the port's code. The
+        # feature exists for SwiftUI Previews' hot reload; this app has no
+        # previews and nothing can inject into it, and while a debugger is
+        # attached the injection announces itself on the console with a run of
+        # `[PreviewsAgentExecutorLibrary] …` lines, from "Looking up debug dylib
+        # install name" through "Debug dylib handle: 0x…" and on past it — which
+        # is why a Debug launch under Xcode says more than a Release one. How
+        # many is not claimed: the first measurement caught the run mid-boot and
+        # so saw a prefix of it, and the number that is pinned (qa/phase92) is
+        # the zero it is now. Turning it off makes
+        # the Debug product the same shape as the Release product, which is what
+        # every harness here measures and what tools/package.py ships.
+        ENABLE_DEBUG_DYLIB: "NO"
         COMBINE_HIDPI_IMAGES: "YES"
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_EXTENSIONS: "NO"
         OTHER_LDFLAGS:

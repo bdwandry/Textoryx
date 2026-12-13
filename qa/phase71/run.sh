@@ -280,8 +280,12 @@ mode_selftest() {
 	fresh_copy
 	cfg=$WORK/cfg-selftest
 	seed_cfg "$cfg" 20991231 1
-	NPP_QA_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_NO_DOCK=1 \
-		"$SRC_APP/Contents/MacOS/Notepad++" -settingsDir="$cfg" -nosession > "$log" 2>&1 &
+	# The cwd is part of the suite's contract — see qa/phase92's step_suite: the four
+	# english.xml checks are skipped when the relative open fails, so a suite run
+	# elsewhere reports 195.
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 \
+		NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_NO_DOCK=1 \
+		"$SRC_APP/Contents/MacOS/Notepad++" -settingsDir="$cfg" -nosession ) > "$log" 2>&1 &
 	local pid=$!
 	# The editor suite is the last of the three; NppCore/NppBuffer print their
 	# lines first, so wait for the editor's own summary, not any "self-test:".

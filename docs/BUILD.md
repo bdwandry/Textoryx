@@ -76,23 +76,47 @@ open "…/Debug/Notepad++.app"            # or:
 On launch the app logs the `NppCore` self-test result (Phase 4+) and the
 Scintilla/Lexilla runtime checks (Phase 2–3) — these must stay green.
 
-**What a launch is allowed to say (Phase 91).** A boot prints four lines: the
+**What a launch is allowed to say (Phases 91 and 92).** A boot prints four lines: the
 version banner, the plugin manager's count, the single-instance socket, and
 AppKit's persistence note (`ApplePersistenceIgnoreState` is set in the app's own
 domain, because the port restores sessions from `session.xml` the way Windows
 does, not through AppKit state restoration). Ending the instance with SIGTERM adds
-the `p21:` seam marker, which is the quit path, not the launch. `qa/phase91`'s
-`console` step asserts exactly that — and asserts it **twice over**, because
-reading stderr is not enough: most of what a launch used to say never reached
-stderr at all. Xcode's console subscribes to the debugged process's os_log stream,
-and the two largest families in the user's report were os_log-only — 222
-`CUICatalog` records, from a bundle that shipped no compiled asset catalog, and
-the `com.apple.linkd.autoShortcut` refusals. The first is fixed
-([`PLATFORM_MAPPING.md`](PLATFORM_MAPPING.md) has the row); the second stays until
-the build is signed with an identity that carries a team
-([`HANDOVER.md`](HANDOVER.md)), so the harness reports its count instead of
-asserting it. Anything else a launch prints is a defect to fix at the root, not a
-line to filter.
+the `p21:` seam marker, which is the quit path, not the launch.
+
+Phase 92 corrected what Phase 91's version of this paragraph assumed: **the four
+lines are what a launch says to stderr, and stderr is not what Xcode shows.** os_log
+records are mirrored onto a process's stderr only while a debugger is attached, so the
+same binary with the same arguments says 4 lines when it is run directly and **13**
+when Xcode runs it. `qa/phase92` is the harness that closes the gap — the only one in
+this repository that launches under a debugger — and it classifies every line into the
+port's own, AppIntents, Xcode's injection, evidenced system lines, and unexplained,
+with unexplained pinned at 0 on all four launches. Of the 13, four are the port's own
+and nine are linkd refusing to register the ad-hoc-signed bundle with the App Intents
+registry; the nine are pinned to the bundle's `TeamIdentifier`, so signing the build
+with an identity that carries a team ([`HANDOVER.md`](HANDOVER.md)) turns the gate into
+one that demands 0 without anyone editing a table.
+
+Two things a developer should know from the same measurement:
+
+* **Debug and Release now print the same thing.** Xcode 15+ builds a Debug app as a
+  stub whose code is injected at launch, which put `Notepad++.debug.dylib` and
+  `__preview.dylib` in `Contents/MacOS` beside the port's own binary and announced the
+  injection with a run of `[PreviewsAgentExecutorLibrary]` lines on every debugged boot.
+  `ENABLE_DEBUG_DYLIB = NO` (`project.yml`) turns it off: the app has no SwiftUI
+  previews, nothing can inject into it, and the Debug product is now the one-binary
+  shape the Release product and `tools/package.py` already ship.
+* **keep the checkout out of `~/Desktop`.** The port reads its startup directory while
+  it loads (`Parameters.cpp:374-378`, the reference's `GetCurrentDirectory`), and macOS
+  guards that read when the process started inside Desktop, Documents or Downloads: a
+  privacy dialog appears and the launch does not continue until it is answered, with
+  the main thread parked in `__getcwd` ← `open$NOCANCEL`. Every rebuild re-signs the
+  bundle ad-hoc with a new cdhash, so a previous answer does not stick and the dialog
+  comes back. Nothing in the port can dodge it, and an app installed in
+  `/Applications` starts with cwd `/` and never asks — but a developer running from
+  `~/Desktop` will, which is why `qa/phase92` starts its launches from `/private/tmp`
+  and reports a pending privacy dialog when a boot does not arrive.
+
+Anything else a launch prints is a defect to fix at the root, not a line to filter.
 
 ## Package (Phase 81)
 
@@ -263,7 +287,8 @@ Exit codes: `0` ok · `1` build failed · `2` no window within 20 s.
 | Blank screenshot | grant Screen Recording to the terminal; confirm the app window exists in `console.log` |
 | Stale app in screenshots | kill leftover `Notepad++` processes: `pkill -x Notepad++` |
 | `Failed to parse entitlements: AMFIUnserializeXML` | the entitlements plist is malformed. An XML comment may not contain two hyphens in a row, which is why `Resources/Notepad.entitlements` writes flag names as descriptions; `plutil -lint` says so, and `tools/package.py plan` parses the file before it signs anything |
-| the staged Debug bundle dies with `Library not loaded: @rpath/Notepad++.debug.dylib` | it was signed with the hardened runtime and nothing relaxes library validation, so the system refuses the ad-hoc-signed dylib. Build-tree signing leaves the runtime off; `qa/phase81`'s `plugins` step is the measurement of this |
+| the staged Debug bundle dies with `Library not loaded: @rpath/Notepad++.debug.dylib` | Xcode's debug-dylib injection, which put that dylib beside the executable and made the hardened runtime's library validation refuse it. **Phase 92 removed the cause**: `ENABLE_DEBUG_DYLIB = NO` (`project.yml`), so `Contents/MacOS` holds one file and the failure has nothing left to load. On a tree from before that change, build without the runtime on; `qa/phase81`'s `plugins` step is the measurement of this |
+| the launch stops, and a dialog asks to access files in your Desktop folder | the port reads its startup directory at load (`Parameters.cpp:374-378`) and macOS guards that read inside Desktop, Documents and Downloads. Move the checkout out of a guarded folder, or point the scheme's working directory elsewhere; see "What a launch is allowed to say" above |
 | `spctl --assess` answers `accepted` for an ad-hoc bundle | Gatekeeper is disabled on this machine (`override=security disabled` in the reason). The verdict is inconclusive, not green: `tools/package.py verify` says so rather than reporting a pass |
 | a bundle packed with `zip` fails verification after unpacking | pack with `ditto -c -k --sequesterRsrc --keepParent` — it is the archiver that preserves the permission bits and symlinks a code signature covers |
 | the console fills with `CoreUI: -[CUICatalog initWithName:fromBundle:error:] unable to find a bundle` at launch (os_log only — stderr stays clean, so a harness that reads stderr sees nothing) | the bundle has no `Contents/Resources/Assets.car`: `xcodegen generate` was skipped, or `Resources/Assets.xcassets` is gone, so every `+[NSImage imageNamed:]` lookup logs a failed open — 222 records a launch, because dark-mode resolution names `-dark` and `-light` before the base name. `ls` the bundle, then `assetutil --info …/Assets.car`; `qa/phase91`'s `art` and `console` steps both measure it |

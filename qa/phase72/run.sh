@@ -246,7 +246,12 @@ mode_selftest() {
 	one_at_a_time
 	local cfg=$CFGROOT/selftest
 	rm -rf "$cfg"; mkdir -p "$cfg"
-	NPP_QA_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_NO_DOCK=1 "$BIN" -settingsDir="$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	# The cwd is part of the suite's contract — see qa/phase92's step_suite: the four
+	# english.xml checks are skipped when the relative open fails, so a suite run
+	# elsewhere reports 195.
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 \
+		NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_NO_DOCK=1 "$BIN" -settingsDir="$cfg" -nosession ) \
+		< /dev/null > "$log" 2>&1 &
 	local pid=$! i ok=0
 	for i in $(seq 1 240); do
 		grep -q "NppEditorView self-test:" "$log" 2>/dev/null && { ok=1; break; }

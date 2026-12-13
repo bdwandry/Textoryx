@@ -493,8 +493,16 @@ run_suite() {
 	local tag=$1 bin=$2
 	local cfg=$WORK/$tag-cfg inst=$WORK/$tag-inst log=$WORK/$tag.log
 	rm -rf "$cfg" "$inst" "$log"; mkdir -p "$cfg" "$inst"
-	NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" \
-		"$bin" "-settingsDir=$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	# The cwd is part of the suite's contract: NppSelfTest.cpp opens
+	# Resources/localization/english.xml relative to the cwd and skips its four
+	# english.xml checks when that open fails, so a suite run from anywhere else
+	# reports 195 and calls it a pass — which is what this step reported when it
+	# was launched from qa/phase81 rather than from the port root. PWD is exported
+	# to match, so the port's startup-directory read answers from it instead of
+	# opening the directory, the read macOS guards inside ~/Desktop (qa/phase92).
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
+		NPP_QA_INSTANCE_DIR="$inst" "$bin" "-settingsDir=$cfg" -nosession ) \
+		< /dev/null > "$log" 2>&1 &
 	local pid=$! i
 	for i in $(seq 1 600); do
 		kill -0 "$pid" 2>/dev/null || break

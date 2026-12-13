@@ -95,7 +95,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 92				# Phase 0 .. Phase 91. 84 was the count when the pipeline
+PHASE_COUNT = 93				# Phase 0 .. Phase 92. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
@@ -116,7 +116,18 @@ PHASE_COUNT = 92				# Phase 0 .. Phase 91. 84 was the count when the pipeline
                             # reads stderr. Askable of the bundle, in the end - a
                             # missing Assets.car, two cursors that were never shipped,
                             # and a modifier bit an NSMenuItem cannot hold - but only
-                            # once somebody asked what the console said.
+                            # once somebody asked what the console said. Phase 92 is
+                            # that report's second half, same day: the user came back
+                            # with 13 lines, and the finding was that os_log records
+                            # reach a process's stderr only while a debugger is
+                            # attached, so every harness to date had read a console
+                            # that does not exist when you launch the way Xcode does -
+                            # 4 lines directly, 13 under a debugger, same binary. One
+                            # family of 9 was ours (Xcode's debug-dylib injection: two
+                            # dylibs in Contents/MacOS that were not the port's code)
+                            # and is gone; the other 9 are linkd refusing an unsigned
+                            # bundle and are now pinned to the bundle's TeamIdentifier
+                            # rather than argued about.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:

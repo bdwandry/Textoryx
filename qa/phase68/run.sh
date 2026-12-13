@@ -238,8 +238,16 @@ mode_selftest() {
 	# against a redirected settings dir: load() re-applies the command-line dir to
 	# _userPath, so a block's own temp tree used to be undone by its next load().
 	# Before Phase 73 this mode had to run bare, i.e. on the user's own config dir.
-	NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$INSTANCE_DIR" \
-		"$BIN" -settingsDir="$CFG" -nosession > "$log" 2>&1 &
+	# The suite's cwd is part of its contract: NppSelfTest.cpp opens
+	# Resources/localization/english.xml by a path relative to the cwd and *skips*
+	# its four english.xml checks when that open fails, so a suite run from
+	# anywhere else reports 195 and calls it a pass. PWD is exported to match, so
+	# the port's startup-directory read answers from it instead of opening the
+	# directory, which is the read macOS guards when the folder is inside
+	# ~/Desktop (qa/phase92 measured that).
+	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
+		NPP_QA_INSTANCE_DIR="$INSTANCE_DIR" "$BIN" -settingsDir="$CFG" -nosession ) \
+		> "$log" 2>&1 &
 	local pid=$!
 	# The bound is generous on purpose and it is not a guess: the whole suite answers
 	# in about 8 s (measured 2026-12-08 — NppCore and NppBuffer at once, the editor
