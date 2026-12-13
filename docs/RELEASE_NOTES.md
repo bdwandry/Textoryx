@@ -20,8 +20,8 @@ prose and the data disagree.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 5,971,118 bytes, sha256 `7fdbbc3503893ba8513c015dd1b767c8…`, built 2026-12-13 08:22 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,683,490 bytes, sha256 `8807509d1435b44bf3d96f0a175158d5…`, built 2026-12-13 08:22 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 5,971,132 bytes, sha256 `92a0ce9591ae9c8357b4e822bcef9f92…`, built 2026-12-13 10:39 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,683,490 bytes, sha256 `4745d1199b2723f4063a57a4ee5e3113…`, built 2026-12-13 10:39 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
 | the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 08:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
