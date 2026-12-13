@@ -35,6 +35,7 @@
 		06960A8509C82834D1C58705 /* nsBig5Prober.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 385137888CACA1E749C98181 /* nsBig5Prober.cpp */; };
 		069B69CC31B5964EB7667C2B /* std-docList@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 79CC6E1FA4FDCEFA9D577224 /* std-docList@2x.png */; };
 		07073EF9177958E1E7BA4E93 /* LexMarkdown.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 60EF3D947B21275FDB6D6864 /* LexMarkdown.cxx */; };
+		0708FC78FFB39DEF4A1899BB /* NppOwnedDialog.mm in Sources */ = {isa = PBXBuildFile; fileRef = 89EC69DFAD41B5E81EC30F84 /* NppOwnedDialog.mm */; };
 		0756D7C5FBC75552101859DD /* reg-findrep_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A0D48DE9995707D330BD9D50 /* reg-findrep_off-dark@2x.png */; };
 		0757E25D72B2D5456D445BDD /* CharacterCategory.cxx in Sources */ = {isa = PBXBuildFile; fileRef = D872567184436EF8734AAE67 /* CharacterCategory.cxx */; };
 		0781F19C0F3398AFB36AD4AC /* reg-syncV_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = A278039DAF7230C238DDE792 /* reg-syncV_off-dark.png */; };
@@ -96,6 +97,7 @@
 		19263B0FE4BC8EA2D2C3E1AC /* NppFileOps.mm in Sources */ = {isa = PBXBuildFile; fileRef = CFE1223066962A2CD8003090 /* NppFileOps.mm */; };
 		194024B9C7B097CD392A4EA4 /* NppMacro.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F5CF1299FE5E53DC05D56962 /* NppMacro.cpp */; };
 		19B50D28C79879EE2602445A /* std-print.png in Resources */ = {isa = PBXBuildFile; fileRef = 0115188E4CE25A91517D267E /* std-print.png */; };
+		19F57C2FCC36810FD1241319 /* mac_cursor_flipped.tiff in Resources */ = {isa = PBXBuildFile; fileRef = 5D41DFD7100C3F159B8502D1 /* mac_cursor_flipped.tiff */; };
 		1A3CE51F16AF9ED99ACA838A /* reg-docList_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DFE33CEBE379C9251DD18A6 /* reg-docList_off@2x.png */; };
 		1A413E5325A24196913D8BA1 /* nsHebrewProber.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 39E314218494F160F936C35E /* nsHebrewProber.cpp */; };
 		1AF70F79B5B1FA873596CE56 /* fav-fold-all-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 4C432CF62EB15FB7C2352832 /* fav-fold-all-dark.png */; };
@@ -111,6 +113,7 @@
 		1E56971E305367FED4B83287 /* dock-close-down@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 04E1223A229A2D5515D5D491 /* dock-close-down@2x.png */; };
 		1EDD83C2AFAC035BFB37DE1D /* LexKix.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 42AC2D06EC73822651B91E2C /* LexKix.cxx */; };
 		1F0EA6BEA16744BE36DE92D7 /* LexHex.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 76E4393C13739B46767A2447 /* LexHex.cxx */; };
+		1F6762F35846F31BB8AAFA83 /* mac_cursor_busy.tiff in Resources */ = {isa = PBXBuildFile; fileRef = 2150715B9770DDF0D9D8F546 /* mac_cursor_busy.tiff */; };
 		1F7A7C796B54F429CECC404E /* reg-print_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 151779FF233C7B7FD9DB4D39 /* reg-print_off@2x.png */; };
 		1FAE15A2C5202D2E69358EB7 /* NppColumnEditorDialog.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7B9F0161201AB282807F3C77 /* NppColumnEditorDialog.mm */; };
 		1FBC98D72D861C5526762F8F /* ansichar-panel-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = D5C5D6C9E1CCDF3DFB93D9DD /* ansichar-panel-dark.png */; };
@@ -157,6 +160,7 @@
 		2CB9C8E2A11BCAC63264E58B /* std-wrap@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E2576A438BAEFDC969D0714C /* std-wrap@2x.png */; };
 		2CDAD35FF614B286807BA59E /* reg-close_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 49546D0A186A3698862E5352 /* reg-close_off-dark@2x.png */; };
 		2CE79FAB053DE11E5177FB8F /* reg-cut_dis-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 0642AACA20DC4B56801EA091 /* reg-cut_dis-dark.png */; };
+		2CF5E3174677CF4B3CCD352C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8E6F4D926F67D2F04D45714B /* Assets.xcassets */; };
 		2D0812B6C0281C996F5AE04B /* NppFunctionParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6218D530630FB97A5ED47AA1 /* NppFunctionParser.cpp */; };
 		2E10C408258CC41DC5F4FFA2 /* tab-status-readonly-sys-alt.png in Resources */ = {isa = PBXBuildFile; fileRef = 6ADF76F8F6C306B9E70E1A0F /* tab-status-readonly-sys-alt.png */; };
 		2E1ED0B44BE8ECC991A2813D /* reg-stoprecord_dis-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 2393F485F16520F37414EB80 /* reg-stoprecord_dis-dark.png */; };
@@ -201,6 +205,7 @@
 		39FE99AD611363B0F517F61C /* fil-find_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 91AC344AB610948DF4587F57 /* fil-find_off@2x.png */; };
 		3A1CB392FAA20210A5739463 /* fil-startrecord_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BA2F3899E93E805856BBF65 /* fil-startrecord_off-dark.png */; };
 		3B005521B2F031D13ADD7DAE /* fil-find_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 260AC3657164756761E84EDB /* fil-find_off-dark@2x.png */; };
+		3B680BDE962B1BE243B01F9D /* NppPluginDockPanel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 74935AAB74FBE2107690CBC9 /* NppPluginDockPanel.mm */; };
 		3BF9FA38FA1EB996947C6631 /* NppDocking.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D07E3190A9C107FFD1326D0C /* NppDocking.cpp */; };
 		3C42A9ECA45749713B8ED857 /* reg-wrap_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 7A52C5A2CF40644FFB31CB45 /* reg-wrap_off@2x.png */; };
 		3D32617F6C2CAB0745B8CAF8 /* tab-status-readonly-sys.png in Resources */ = {isa = PBXBuildFile; fileRef = A044B8908CB5F66BB1C8D78E /* tab-status-readonly-sys.png */; };
@@ -754,8 +759,6 @@
 		D5B107FB440BB676E6CA046E /* reg-indentGuide_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 5C5777B9B1B7FEE9B6EA78C0 /* reg-indentGuide_off-dark.png */; };
 		D5CB9A62D5037F94BED11719 /* fil-docMap_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = B1A7F5067FA1F072D8A8508C /* fil-docMap_off@2x.png */; };
 		D605F8C697D2EEDC543B2311 /* NppDemoDockPanel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 466D914DEB41EAC2CF98FCD5 /* NppDemoDockPanel.mm */; };
-		88AA00000000000000000001 /* NppPluginDockPanel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 88AA00000000000000000003 /* NppPluginDockPanel.mm */; };
-		89AA00000000000000000001 /* NppOwnedDialog.mm in Sources */ = {isa = PBXBuildFile; fileRef = 89AA00000000000000000003 /* NppOwnedDialog.mm */; };
 		D625243539651BD5F288184B /* tab-close-push-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = F306B1B17244129138E7113D /* tab-close-push-dark.png */; };
 		D6BAA8EB42BCD03CBDE2869C /* std-playRecord_m@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D292DDF9C938281DBC0CB215 /* std-playRecord_m@2x.png */; };
 		D6CDEA5D0051399F1FA8FD71 /* LexSTTXT.cxx in Sources */ = {isa = PBXBuildFile; fileRef = C272EA21C8A204B5127D2F60 /* LexSTTXT.cxx */; };
@@ -1104,6 +1107,7 @@
 		209739AEFD72935E18D6B78C /* NppDocTabModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDocTabModel.h; sourceTree = "<group>"; };
 		20B2EEC6A0D110C7A829A273 /* LexFortran.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexFortran.cxx; sourceTree = "<group>"; };
 		213FCBED245DBBA3855C4B97 /* LexOScript.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexOScript.cxx; sourceTree = "<group>"; };
+		2150715B9770DDF0D9D8F546 /* mac_cursor_busy.tiff */ = {isa = PBXFileReference; lastKnownFileType = image.tiff; path = mac_cursor_busy.tiff; sourceTree = "<group>"; };
 		21886919DE840722EEF6EAB2 /* funclist-root.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "funclist-root.png"; sourceTree = "<group>"; };
 		21D8820974D4FD9D393882AD /* NppInstanceHandoff.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppInstanceHandoff.h; sourceTree = "<group>"; };
 		2215A7249B0129AE3592B8B3 /* std-syncH@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-syncH@2x.png"; sourceTree = "<group>"; };
@@ -1116,10 +1120,6 @@
 		23F1A6B20C17E482E5DC0689 /* NppStatusItemController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppStatusItemController.mm; sourceTree = "<group>"; };
 		2438AF090FE3EC22F7042FDD /* fil-save_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-save_off-dark.png"; sourceTree = "<group>"; };
 		24501F1FABDBF98DE65B2619 /* NppDemoDockPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDemoDockPanel.h; sourceTree = "<group>"; };
-		88AA00000000000000000002 /* NppPluginDockPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDockPanel.h; sourceTree = "<group>"; };
-		88AA00000000000000000003 /* NppPluginDockPanel.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppPluginDockPanel.mm; sourceTree = "<group>"; };
-		89AA00000000000000000002 /* NppOwnedDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppOwnedDialog.h; sourceTree = "<group>"; };
-		89AA00000000000000000003 /* NppOwnedDialog.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppOwnedDialog.mm; sourceTree = "<group>"; };
 		259C841E77FE3D9960304D05 /* NppPluginList.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppPluginList.cpp; sourceTree = "<group>"; };
 		25BEEBB9FB315E46CF1AA9A1 /* fil-playrecord_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-playrecord_off-dark.png"; sourceTree = "<group>"; };
 		260AC3657164756761E84EDB /* fil-find_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-find_off-dark@2x.png"; sourceTree = "<group>"; };
@@ -1330,6 +1330,7 @@
 		4FA5ACAEC62EB97A323CDA45 /* tab-status-readonly-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "tab-status-readonly-dark.png"; sourceTree = "<group>"; };
 		4FFF088EB234A45D4E43E559 /* fil-udl_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-udl_off-dark.png"; sourceTree = "<group>"; };
 		50406DFEAEA41B6D987DBD4C /* funclist-node-light.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "funclist-node-light.png"; sourceTree = "<group>"; };
+		506F355BA3ECFA0059733619 /* NppPluginDockPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDockPanel.h; sourceTree = "<group>"; };
 		50DCD3A075A7D08F66EEBB9B /* fav-root-close-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fav-root-close-dark.png"; sourceTree = "<group>"; };
 		515EB7EFFB273BB76890A9D0 /* RESearch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RESearch.h; sourceTree = "<group>"; };
 		51700E0A1905D2B71DDDAB10 /* fil-paste_dis.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-paste_dis.png"; sourceTree = "<group>"; };
@@ -1390,6 +1391,7 @@
 		5C5777B9B1B7FEE9B6EA78C0 /* reg-indentGuide_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-indentGuide_off-dark.png"; sourceTree = "<group>"; };
 		5CFC5DDFA45AEB66DF03C3E9 /* NppFinder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppFinder.cpp; sourceTree = "<group>"; };
 		5D048C414A38C6FE53257E5F /* nsEUCTWProber.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = nsEUCTWProber.cpp; sourceTree = "<group>"; };
+		5D41DFD7100C3F159B8502D1 /* mac_cursor_flipped.tiff */ = {isa = PBXFileReference; lastKnownFileType = image.tiff; path = mac_cursor_flipped.tiff; sourceTree = "<group>"; };
 		5D45E55B50A00630DD4B2C59 /* reg-copy_dis.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-copy_dis.png"; sourceTree = "<group>"; };
 		5D6C8BBF05BA15F66C788D89 /* tab-status-unsaved.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "tab-status-unsaved.png"; sourceTree = "<group>"; };
 		5DDEB7636213E1C594B28C9C /* fil-docMap_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-docMap_off-dark@2x.png"; sourceTree = "<group>"; };
@@ -1480,6 +1482,7 @@
 		741FB2A13DC3EC0D6F09DCF5 /* proj-project.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "proj-project.png"; sourceTree = "<group>"; };
 		743EC94B6FA35937C55126A8 /* fil-findrep_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-findrep_off-dark.png"; sourceTree = "<group>"; };
 		744D41CCA914CD98F0513A4A /* PositionCache.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PositionCache.h; sourceTree = "<group>"; };
+		74935AAB74FBE2107690CBC9 /* NppPluginDockPanel.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppPluginDockPanel.mm; sourceTree = "<group>"; };
 		74D89159877B12CF6CF05BFA /* NppDocking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDocking.h; sourceTree = "<group>"; };
 		7522622BF2CDA44668427BBA /* CharacterType.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CharacterType.h; sourceTree = "<group>"; };
 		75413E6EFFE09586C1B26FE6 /* reg-monitoring_dis-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-monitoring_dis-dark@2x.png"; sourceTree = "<group>"; };
@@ -1588,6 +1591,7 @@
 		89C749F9227E18E2537A7E57 /* LangHungarianModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LangHungarianModel.cpp; sourceTree = "<group>"; };
 		89CF3232B94081AB5F665D98 /* std-cut@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-cut@2x.png"; sourceTree = "<group>"; };
 		89DFFFDEF49D832FA25CA0F0 /* NppDocListPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDocListPanel.h; sourceTree = "<group>"; };
+		89EC69DFAD41B5E81EC30F84 /* NppOwnedDialog.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppOwnedDialog.mm; sourceTree = "<group>"; };
 		8A2EDDF7C2D92A3C690D64EB /* NppDpiManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppDpiManager.cpp; sourceTree = "<group>"; };
 		8A34EA8A3F21B9AD58476888 /* NppTabBarView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppTabBarView.mm; sourceTree = "<group>"; };
 		8AA548D5E03B0BEAE5133F20 /* fil-stoprecord_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-stoprecord_off@2x.png"; sourceTree = "<group>"; };
@@ -1599,6 +1603,7 @@
 		8D0BC82815DDC4369D02B7E3 /* Style.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Style.h; sourceTree = "<group>"; };
 		8D0E52A123976BA8617D50B7 /* std-find@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-find@2x.png"; sourceTree = "<group>"; };
 		8DD5C7B029D37C291A5BD5DE /* NppInternalVars.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppInternalVars.h; sourceTree = "<group>"; };
+		8E6F4D926F67D2F04D45714B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8E8EE46773D55B3946B3AFD0 /* NppHashDialogs.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppHashDialogs.mm; sourceTree = "<group>"; };
 		8EE08B3B91A7A666E66905A0 /* keys.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = keys.h; sourceTree = "<group>"; };
 		8F49613BB4043FCBFC436E21 /* EncodingMapper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EncodingMapper.h; sourceTree = "<group>"; };
@@ -1815,6 +1820,7 @@
 		BF5605E91337CA20E5C3AAB3 /* NppFindDialog.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppFindDialog.mm; sourceTree = "<group>"; };
 		BF64BD8B9CB8D84CA8ACE56F /* NppPluginList.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginList.h; sourceTree = "<group>"; };
 		BFFE36CB9478BC4E37E78429 /* clipboard-panel-light.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "clipboard-panel-light.png"; sourceTree = "<group>"; };
+		C002EDF9C777EDCB5DE21604 /* NppPluginDocking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDocking.h; sourceTree = "<group>"; };
 		C01B2F4B60A3C1FC5E96310E /* reg-funcList_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-funcList_off-dark@2x.png"; sourceTree = "<group>"; };
 		C064AF6DD0DB96061116A874 /* SplitVector.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SplitVector.h; sourceTree = "<group>"; };
 		C08BF1CCE61E34DC83371870 /* LexerBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LexerBase.h; sourceTree = "<group>"; };
@@ -1911,6 +1917,8 @@
 		D78E8ED75AFD0868745BCA56 /* std-findReplace@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-findReplace@2x.png"; sourceTree = "<group>"; };
 		D7921ABF6D710F03B2DD1A5E /* fil-open_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-open_off.png"; sourceTree = "<group>"; };
 		D7DB3BAA3A67EB6BE1E3F4C5 /* reg-playrecord_m_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-playrecord_m_off.png"; sourceTree = "<group>"; };
+		D840068E984507263A4F0A4D /* NppOwnedDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppOwnedDialog.h; sourceTree = "<group>"; };
+		D84C570A8803698832792BBC /* Docking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Docking.h; sourceTree = "<group>"; };
 		D872567184436EF8734AAE67 /* CharacterCategory.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CharacterCategory.cxx; sourceTree = "<group>"; };
 		D8768114A2C940F28A2C844D /* fil-close_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-close_off-dark@2x.png"; sourceTree = "<group>"; };
 		D8BAB81C07AF35E02853D1AA /* ScintillaBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScintillaBase.h; sourceTree = "<group>"; };
@@ -2002,8 +2010,6 @@
 		EA772EF855CFBD95061D4A48 /* ScintillaStructures.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScintillaStructures.h; sourceTree = "<group>"; };
 		EAC4F41D2772829EF92049EC /* NppShortcutMapper.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppShortcutMapper.cpp; sourceTree = "<group>"; };
 		EB0CFC801678119F155DFAA3 /* NppPluginInterface.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginInterface.h; sourceTree = "<group>"; };
-		88AA00000000000000000004 /* NppPluginDocking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginDocking.h; sourceTree = "<group>"; };
-		88AA00000000000000000005 /* Docking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Docking.h; sourceTree = "<group>"; };
 		EB690DFB469B6046766B1598 /* reg-syncH_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncH_off@2x.png"; sourceTree = "<group>"; };
 		EBCE4370573814D76A6CE4DB /* nsGB2312Prober.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = nsGB2312Prober.cpp; sourceTree = "<group>"; };
 		EBDC15BDDDED1C5CAEAF479C /* std-closeFile.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-closeFile.png"; sourceTree = "<group>"; };
@@ -2158,7 +2164,7 @@
 				09E96D7D45447B63B1D305AE /* NppMiniJson.h */,
 				261B2E8E5C11874E356B3FA2 /* NppNotepadPlusHost.h */,
 				B281C7DC31E4375E8A8BF69C /* NppNotepadPlusMsgs.h */,
-				88AA00000000000000000004 /* NppPluginDocking.h */,
+				C002EDF9C777EDCB5DE21604 /* NppPluginDocking.h */,
 				EB0CFC801678119F155DFAA3 /* NppPluginInterface.h */,
 				BF64BD8B9CB8D84CA8ACE56F /* NppPluginList.h */,
 				F37371CB1A5E2E99B4B7822A /* NppPluginsManager.h */,
@@ -2771,10 +2777,10 @@
 				10272287B5889EEA827E72E3 /* NppMenuMnemonics.h */,
 				8B7DD06B38E52A3F206FD708 /* NppMenuPopupController.h */,
 				94D1041CABBB3C656BF16768 /* NppMenuPopupController.mm */,
-				88AA00000000000000000002 /* NppPluginDockPanel.h */,
-				88AA00000000000000000003 /* NppPluginDockPanel.mm */,
-				89AA00000000000000000002 /* NppOwnedDialog.h */,
-				89AA00000000000000000003 /* NppOwnedDialog.mm */,
+				D840068E984507263A4F0A4D /* NppOwnedDialog.h */,
+				89EC69DFAD41B5E81EC30F84 /* NppOwnedDialog.mm */,
+				506F355BA3ECFA0059733619 /* NppPluginDockPanel.h */,
+				74935AAB74FBE2107690CBC9 /* NppPluginDockPanel.mm */,
 				CCAFCED965471C59D834F444 /* NppPluginMessages.h */,
 				DD4119FE7BF89BA4B584420E /* NppPluginMessages.mm */,
 				5A711F5DAD4208A447328C87 /* NppPluginsAdminDialog.h */,
@@ -3443,11 +3449,14 @@
 			isa = PBXGroup;
 			children = (
 				89BA43DFDA16D8ACBB7B5FF9 /* AppIcon.icns */,
+				8E6F4D926F67D2F04D45714B /* Assets.xcassets */,
 				64C4948644E6C5DD6FBEC58B /* autoCompletion */,
 				A151F480B2C930129BF7CF1C /* functionList */,
 				B9B26884742C7D9346EE7E47 /* langs.model.xml */,
 				108A6E85F418D5266683BCD4 /* LICENSE */,
 				71F6CE6C2729A4FFE1EA42A8 /* localization */,
+				2150715B9770DDF0D9D8F546 /* mac_cursor_busy.tiff */,
+				5D41DFD7100C3F159B8502D1 /* mac_cursor_flipped.tiff */,
 				E2B999675D9D54A279B6B642 /* plugins */,
 				E641C9708058D90CCDC75EC9 /* stylers.model.xml */,
 				78A3A35850B2E9B9E6C47790 /* tabContextMenu_example.xml */,
@@ -3504,7 +3513,7 @@
 		F6512C20DD9158AC42320FE8 /* wincompat */ = {
 			isa = PBXGroup;
 			children = (
-				88AA00000000000000000005 /* Docking.h */,
+				D84C570A8803698832792BBC /* Docking.h */,
 				BEFA143A743330A85DC32876 /* Notepad_plus_msgs.h */,
 				1CDA724F6DFC3E5826E44429 /* PluginInterface.h */,
 				535386C3E5BF595A0F550D80 /* windows.h */,
@@ -3808,6 +3817,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3FC423A0B87C1A4C6332B49E /* AppIcon.icns in Resources */,
+				2CF5E3174677CF4B3CCD352C /* Assets.xcassets in Resources */,
 				E4EB28E7BB9B1B7AF5EF4FF1 /* LICENSE in Resources */,
 				BBC6991441FD161425C4DB76 /* about-chameleon-dark.png in Resources */,
 				10942648709F4B9C34241E40 /* about-chameleon.png in Resources */,
@@ -4063,6 +4073,8 @@
 				2308D62D836EE65F2F63031F /* icon-absent.png in Resources */,
 				BC5CA31F2BF41A6A2B3FFB9B /* langs.model.xml in Resources */,
 				F596A0D5E86B6C417046108B /* localization in Resources */,
+				1F6762F35846F31BB8AAFA83 /* mac_cursor_busy.tiff in Resources */,
+				19F57C2FCC36810FD1241319 /* mac_cursor_flipped.tiff in Resources */,
 				C9BB967F5D5496CFA9BEB297 /* more-on-tooltip.png in Resources */,
 				726C2D19F33B494312218EEB /* more-on-tooltip@2x.png in Resources */,
 				FD292587FBD3375C0E455512 /* plugins in Resources */,
@@ -4560,8 +4572,6 @@
 				D557257E6A650DCA139C3902 /* NppCrashRecovery.mm in Sources */,
 				579F3A852D079CF907C8AFE3 /* NppDarkModeSupport.mm in Sources */,
 				D605F8C697D2EEDC543B2311 /* NppDemoDockPanel.mm in Sources */,
-				88AA00000000000000000001 /* NppPluginDockPanel.mm in Sources */,
-				89AA00000000000000000001 /* NppOwnedDialog.mm in Sources */,
 				B6623ACE0BF4A7A8B1A9AC59 /* NppDocListPanel.mm in Sources */,
 				868AF1E42E3A6ECD1A237D5A /* NppDockGripper.mm in Sources */,
 				86E25E88CC99541303F21650 /* NppDockingContainerView.mm in Sources */,
@@ -4584,6 +4594,8 @@
 				549B8C27C7CECDC7EE94AB39 /* NppMacShellProvider.mm in Sources */,
 				6962B2D9FAA9047DB4466D7D /* NppMenuBarView.mm in Sources */,
 				4B6C5933C2F2358F618EE209 /* NppMenuPopupController.mm in Sources */,
+				0708FC78FFB39DEF4A1899BB /* NppOwnedDialog.mm in Sources */,
+				3B680BDE962B1BE243B01F9D /* NppPluginDockPanel.mm in Sources */,
 				14A9D466A76ABC4FF3C8CB88 /* NppPluginMessages.mm in Sources */,
 				DC64DE34C8D85E019D833CE1 /* NppPluginsAdminDialog.mm in Sources */,
 				EBB20C882E22F963C680F0FF /* NppPreferenceDialog.mm in Sources */,

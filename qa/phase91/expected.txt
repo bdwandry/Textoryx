@@ -1,0 +1,32 @@
+# expected.txt — what a Phase-91 launch must measure. `run.sh` compares every
+# row it produces; a row it cannot match is a failing row.
+#
+# The three `noise-*` families are what Phase 91 fixed. Before the fix, on the
+# same two bundles: 222 CoreUI records in the unified log, 2 cursor records
+# (and the same 2 on stderr), 36 menu-key-equivalent records on stderr from 18
+# distinct items, and 42 stderr lines of which only 4 were the port's own.
+#
+# The AppIntents/linkd and task-name-port records are deliberately absent from
+# this table: they are a signing-identity matter and a system-wide record
+# respectively (see the header of run.sh). `run.sh` reports their counts, so a
+# change in either is visible without being this harness's to pass or fail.
+
+# console — the Debug bundle, booted in a sandbox
+noise-cuicatalog-debug		0
+noise-cursor-debug		0
+noise-keymask-debug		0
+stderr-unexpected-debug		0
+
+# console — the Release bundle, the one Xcode runs
+noise-cuicatalog-release	0
+noise-cursor-release		0
+noise-keymask-release		0
+stderr-unexpected-release	0
+
+# art — what the two fixes added to Contents/Resources
+assets-car-icon-renditions	7
+cursor-tiff-count		2
+cursor-pixel-identity		2
+cursor-pointsize		2
+icon-renditions-from-icns	7
+icns-unchanged-in-bundle	1

@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 5,971,096 bytes, sha256 `83f8065ea73484d4e0a391465fbf1689…`, built 2026-12-13 10:45 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,683,490 bytes, sha256 `57bed3c51b9d9b385beffc6cb5764b78…`, built 2026-12-13 10:45 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,211,364 bytes, sha256 `d813c08704f7a1a98a1e59fec96c1faa…`, built 2026-12-13 12:37 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,912,882 bytes, sha256 `c97faffe9e56a586b68c72684d56c3f6…`, built 2026-12-13 12:37 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 08:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 13:02; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -135,8 +135,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase88` | Phase 88 — a plugin docks a panel (`qa/phase88`) | itself |
 | `qa/phase89` | Phase 89 — a dialog the menu bar opens is in front (`qa/phase89`) | itself |
 | `qa/phase90` | Phase 90 — the menu bar draws one highlight box, on the title the user is on | itself |
+| `qa/phase91` | Phase 91 — the launch console says nothing but the port's own lines | itself |
 
-**24 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**25 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -158,9 +159,9 @@ Where the port is not the Windows program:
 | 57 | `NPPUACOP_*` helper modes (`winmain.cpp:605-660`: the elevated/uninstall/crash-updater relaunches), `App Paths` registry writes, `-systemtray`, the ghost-typing easter eggs (`-qn=`/`-qt=`/`-qf=`/`-qSpeed`), and the elevated receiver blanking a handoff's `-pluginMessage=` | 🚫68 — parsed and consumed; the behaviour has no macOS counterpart (HANDOVER) | `NppCore/src/NppCmdLine.cpp` |
 | 154 | Segoe UI default font (app chrome) | 🚫 — documented delta: the macOS system font is the port's chrome font | theme engine |
 | 211 | `WM_GETTASKLISTINFO`/`_styleMRU` task-list activation in `removeBufferFromView` | 🚫 documented delta — the plugin message has no counterpart; `_styleMRU` itself is ported (`Parameters.cpp:1375`, `:5905`) | `NppViewManager.mm` comment |
-| 222 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
+| 224 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
 
-**4 of the ledger's 550 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
+**4 of the ledger's 552 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
 <!-- END GENERATED: open-issues -->
 
 The plugin-facing surface:
@@ -234,14 +235,14 @@ still be false, which only a second, independent count can show.
 
 ## Open issues
 
-**There is none.** The ledger's 549 rows have no partial row and no unowned gap: what
+**There is none.** The ledger's 550 rows have no partial row and no unowned gap: what
 is not simply ported is four rows with no macOS counterpart, each with its reason beside
 it in the table above, and the 14 `NPPM_*` this port does not answer are the audit's
 three named groups — 6 the reference's own comment deprecates, 6 this port rules out in
 its own words, 2 that name an `HWND` this platform has no value for. Nothing is waiting
 on a decision from whoever picks this up next.
 
-**Two issues have arrived since the close, and both are closed.** A user ran the released
+**Three issues have arrived since the close, and all three are closed.** A user ran the released
 build, pressed the menu bar, and every window came up behind the frame (Phase 89, 2026-12-12);
 the next day, the same person pressed a title and watched **File** stay highlighted blue
 (Phase 90, 2026-12-13). Both are worth recording as the one thing this document's completeness
@@ -254,7 +255,27 @@ the frame the way `CreateDialogParam`'s parent makes it on Windows), and its ins
 second was one line of first-responder bookkeeping that drew a second highlight box on title 0 on
 every click, and its instrument is `qa/phase90`, which asks the bar how many titles it is banding
 and which — a question no earlier gate thought to ask, because `focusedItemIndex`,
-`drawnItemTitles` and `AXFocused` each answered something true. There is no open issue again.
+`drawnItemTitles` and `AXFocused` each answered something true.
+
+**The third arrived the same day, and it was neither a window nor a picture.** The same person
+started the app from Xcode and the console filled with about 250 lines: a `CoreUI` wall from a
+bundle that shipped **no compiled asset catalog** (222 records), `Wait cursor is invalid.` and
+`Reverse arrow cursor is invalid.`, and 36 copies of a menu item refusing a modifier bit. All three
+were fixed at the root (Phase 91), and the reason no gate saw them matters more than any of the
+fixes: the two largest families are **os_log-only**, and every harness in this repository reads
+stderr, where the launch prints four honest lines. Xcode's console subscribes to the debugged
+process's os_log stream, so the user saw everything and `qa/` saw nothing. `qa/phase91` reads both,
+attributed to the launched pid, and it was validated by putting the fix back and watching it report
+36. The cursor half was the one that had been lying to a user for eighty phases: the two shapes
+`SCI_SETCURSOR` asks for were never in the bundle, and both failure branches hand back the arrow —
+so a busy pointer was never busy.
+
+There is no open issue in the ledger again. **One thing Phase 91 turned up is nevertheless still
+open, because it is not the port's to close:** the `com.apple.linkd.autoShortcut` / AppIntents
+refusals at launch are what an ad-hoc signature costs — linkd refuses the bundle for having no team
+ID — and they stop the day the build is signed with a real identity. That is a decision about the
+release, not a defect in the code, and it is written up where signing lives:
+[Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes).
 
 The issue this document carried since Phase 17 — **a plugin could not host a dockable
 panel** (row 33, and the two messages then left in the api-gap table) — closed in
@@ -323,9 +344,24 @@ application does not start, rather than merely failing to load a plugin) are in
 [`PACKAGING.md`](PACKAGING.md); the mechanics are `NPP_SIGN_IDENTITY="…" python3
 tools/package.py all`.
 
-Nothing else about the release changes when you sign it properly: the version, the
+Almost nothing else about the release changes when you sign it properly: the version, the
 layout, the seal and the tests are all identical, which is why `qa/phase81` measures
 the bundle rather than trusting the script that made it.
+
+**One thing does change, and Phase 91 measured it.** An ad-hoc bundle is refused by the Shortcuts
+daemon. At every launch AppKit asks `com.apple.linkd.autoShortcut` to register the app's App
+Shortcuts, and linkd answers in its own record — `Failed to generate bundleIdentity: -Unable to get
+teamId from org.notepadpp.macos`, then `Rejecting invalid client due to requiresValidatedBundle` —
+which reaches the console as 6 to 12 records: `Unable to get remoteObjectProxy … connection to
+service named com.apple.linkd.autoShortcut` and `Error registering app with AppIntents framework`.
+This is the signature, not the bundle: a 60-line control app with no menu, no intents and no
+shortcuts asks for the same registration and gets the same refusals, and a copy in `/Applications`
+gets them too. It is why the launch console is not *quite* silent today, and it is not a defect a
+user can act on, so `qa/phase91` reports the count rather than asserting it: this machine answers
+`security find-identity -v -p codesigning` with **0 valid identities**, so what is needed is a team,
+not a patch. Signing with a `Developer ID Application` identity should end them — that half is
+**unmeasured here**, because there is no identity on this machine to measure it with, and this
+document says so instead of claiming it.
 
 ## What will hurt if you are not careful
 
@@ -407,7 +443,7 @@ the bundle rather than trusting the script that made it.
 
 ## If you continue the work
 
-The pipeline has 91 phases and all 91 are ✅. There is no open issue and no planned
+The pipeline has 92 phases and all 92 are ✅. There is no open issue in the ledger and no planned
 phase left: **there is no "next phase"**, and what follows is ordinary maintenance
 against the same rules, and the work that keeps this port honest is the work of measuring
 it again whenever the reference moves.
@@ -415,14 +451,15 @@ it again whenever the reference moves.
 1. **When the reference moves**, re-run the gates before you read the diff:
    `python3 qa/phase80/docs.py` in its six modes, `python3 qa/phase83/audit.py all`,
    the three suites, and the phase harnesses that cover the area (`qa/phase83` through
-   `qa/phase90`). A phase that is ✅ means "measured, and the measurement is in the
+   `qa/phase91`). A phase that is ✅ means "measured, and the measurement is in the
    tree", so a reference change shows up as a failing gate rather than as a stale
    sentence in a document.
-2. **When a user reports something, give it a number and an instrument.** Phases 89 and
-   90 are both reports, one day apart, and neither was askable of the source: the first
+2. **When a user reports something, give it a number and an instrument.** Phases 89, 90
+   and 91 are reports, and none of the three was askable of the source: the first
    asked the WindowServer who was on top, the second asks the menu bar how many highlight
-   boxes it is drawing. A report that is fixed without an instrument becomes the next
-   report.
+   boxes it is drawing, and the third asks the process what the system logged on its
+   behalf — which no harness had read, because the records never reach stderr. A report
+   that is fixed without an instrument becomes the next report.
 3. **When a harness fails, read its README first.** Each one says which rows come from
    which line of the reference, and the failures worth your time are the ones where
    the reference and the harness agree and the port does not.
@@ -430,13 +467,18 @@ it again whenever the reference moves.
    project ever carried was a claim nothing could disagree with: the caption that
    "never reaches the screen" (Phase 84), the message that had answered the failure
    value for every input (Phase 87), the float that quietly un-parented the panel it
-   moved (Phase 88), the highlight box that no state question could see (Phase 90).
+   moved (Phase 88), the highlight box that no state question could see (Phase 90), the
+   cursors whose absence printed nothing to the one file descriptor every harness read
+   (Phase 91).
 
 And one thing that is deliberately **not** a phase, because it needs an Apple developer
 account and a certificate rather than a code change: distribution — a Developer ID,
 notarization, and an x86_64 slice or an explicit statement that the port is Apple
 Silicon only. The flags for the first two are already in `tools/package.py`; the third
-needs a plugin-ABI audit first.
+needs a plugin-ABI audit first. Phase 91 put a price on the missing certificate: until
+the bundle carries a team ID, the Shortcuts daemon refuses it at every launch and the
+console says so 6 to 12 times (see
+[Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes)).
 
 Everything else is in AGENTS.md: read it first, keep changes small, do not submit
 refactoring or typo fixes on their own, and write the documentation in the same change

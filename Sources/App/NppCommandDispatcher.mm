@@ -545,6 +545,27 @@ namespace
 		return last;
 	}
 
+	// The mask an NSMenuItem may be given. AppKit honours
+	// NSEventModifierFlagFunction only on items it owns: for ours
+	// -setKeyEquivalentModifierMask: logs "NSEventModifierFlagFunction specified
+	// to -setKeyEquivalentModifierMask: for item <NSMenuItem: … Exit,
+	// ke='Command-F4', action: nppInvoke:>, but is only supported for
+	// system-provided menu items; will not be used" once per item and drops the
+	// bit — 36 records over 18 distinct items (the F-key rows of the table: Exit,
+	// the Find family, the bookmark family, full screen, Post-It, Focus on
+	// Another View, Run…, About), twice each because the same item is written by
+	// the main menu and by the menu-bar popup. Dropping it here changes nothing
+	// on screen or in dispatch: the F-key rows carry the function-key character
+	// (U+F70x), in which AppKit folds Function by itself, so the item reads back
+	// without the bit either way (docs/PLATFORM_MAPPING.md, the Phase 11 delta;
+	// the F8 note in the Phase 13 selftest). The dispatch side keeps the flag —
+	// NppAcceleratorCommandForEvent compares real key events, where the bit is
+	// the caller's own.
+	NSUInteger menuItemKeyMask(NSUInteger mods)
+	{
+		return mods & ~static_cast<NSUInteger>(NSEventModifierFlagFunction);
+	}
+
 	// Accelerator::updateMenuItemByCommand (shortcut.cpp:869-879) for one menu and
 	// every submenu under it — the walk Accelerator::updateFullMenu does over the
 	// whole main menu after the table is rebuilt.
@@ -561,14 +582,16 @@ namespace
 
 			if (const NppAccel *a = accelForCommand(cmd))
 			{
-				// Only write what changed: AppKit logs the F-key rows on every
-				// set of the Function flag, and the refresh runs after every
-				// Shortcut Editor edit.
+				// Only write what changed: the refresh runs after every Shortcut
+				// Editor edit. Compared through menuItemKeyMask, because that is
+				// what the item can hold — comparing the raw row would never match
+				// an F-key row and would rewrite every menu on every edit.
+				const NSUInteger mods = menuItemKeyMask(a->mods);
 				if ([[item keyEquivalent] isEqualToString:a->key]
-				    && [item keyEquivalentModifierMask] == a->mods)
+				    && [item keyEquivalentModifierMask] == mods)
 					continue;
 				item.keyEquivalent = a->key;
-				item.keyEquivalentModifierMask = a->mods;
+				item.keyEquivalentModifierMask = mods;
 			}
 			else if ([[item keyEquivalent] length] != 0 || [item keyEquivalentModifierMask] != 0)
 			{
@@ -10541,7 +10564,7 @@ static NSString *s_lastUsedSaveDir = nil;
 	if (const NppAccel *a = accelForCommand(static_cast<NSUInteger>(cmdID)))
 	{
 		item.keyEquivalent = a->key;
-		item.keyEquivalentModifierMask = a->mods;
+		item.keyEquivalentModifierMask = menuItemKeyMask(a->mods);
 	}
 	return item;
 }
@@ -18739,7 +18762,7 @@ namespace
 			if (const NppAccel *a = accelForCommand(static_cast<NSUInteger>(cmdID)))
 			{
 				item.keyEquivalent = a->key;
-				item.keyEquivalentModifierMask = a->mods;
+				item.keyEquivalentModifierMask = menuItemKeyMask(a->mods);
 			}
 			[menu insertItem:item atIndex:clamped(menu, pos)];
 		}

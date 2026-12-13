@@ -314,6 +314,29 @@ targets:
       # original PowerEditor/src/icons/npp.ico, pixel-verbatim).
       - path: Resources/AppIcon.icns
         buildPhase: resources
+      # Phase 91: the app's asset catalog (tools/make_app_icon_catalog.py
+      # output; the icon bitmaps AppIcon.icns already carries). Without a
+      # compiled Assets.car in the bundle, CoreUI cannot open the bundle's
+      # `Assets` catalog and logs a failure for every named-image lookup
+      # (NppToolbarView, NppDarkModeSupport's -dark/-light probes, the tab
+      # bar, the docking captions): 222 records per launch, all of them
+      # os_log-only, so only Xcode's console showed them. It also completes
+      # the ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon XcodeGen already
+      # emits for the app target.
+      - path: Resources/Assets.xcassets
+        buildPhase: resources
+      # Phase 91: the two Scintilla cursors, in the exact form the vendored
+      # frontend asks for — +[ScintillaView initialize] reads
+      # pathForResource:@"mac_cursor_busy" ofType:@"tiff" off the bundle
+      # (Vendor/scintilla/cocoa/ScintillaView.mm:1250-1271), which Phase 71
+      # bundled only as PNGs, so the lookup failed, logged `Wait cursor is
+      # invalid.` / `Reverse arrow cursor is invalid.` and drew the arrow
+      # cursor for SCI_SETCURSOR's wait and reverse-arrow shapes.
+      # tools/convert_scintilla_cursors.py output; Vendor/ is never edited.
+      - path: Resources/mac_cursor_busy.tiff
+        buildPhase: resources
+      - path: Resources/mac_cursor_flipped.tiff
+        buildPhase: resources
       # Phase 35: the language-definition model template — shipped verbatim
       # from PowerEditor/src/langs.model.xml (Windows installs it next to
       # the exe; NppParameters::loadLangsXml copies it to the user dir on

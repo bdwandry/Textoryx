@@ -95,7 +95,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 91				# Phase 0 .. Phase 90. 84 was the count when the pipeline
+PHASE_COUNT = 92				# Phase 0 .. Phase 91. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
@@ -109,7 +109,14 @@ PHASE_COUNT = 91				# Phase 0 .. Phase 90. 84 was the count when the pipeline
                             # Neither was askable of the source - the gates asked the
                             # port what it believed about its windows and about which
                             # title was active, and both beliefs were true while the
-                            # screen was wrong.
+                            # screen was wrong. Phase 91 is the same shape on a third
+                            # surface, 2026-12-13 again: the launch console carried
+                            # about 250 records, and no harness saw them because the
+                            # two largest families are os_log-only and every harness
+                            # reads stderr. Askable of the bundle, in the end - a
+                            # missing Assets.car, two cursors that were never shipped,
+                            # and a modifier bit an NSMenuItem cannot hold - but only
+                            # once somebody asked what the console said.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:
