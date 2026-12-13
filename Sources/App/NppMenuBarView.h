@@ -70,6 +70,24 @@ NS_ASSUME_NONNULL_BEGIN
 // Empty means the bar has not drawn since the last invalidate.
 @property (nonatomic, readonly) NSArray<NSString *> *drawnItemTitles;
 
+// Phase 90 — the titles carrying a system-highlight box right now: the active
+// (mouse) title or the focused (keyboard) one. -drawRect: paints exactly this set
+// (it asks this method, so the picture and the answer a harness reads cannot
+// drift apart), and the reference is only ever in ONE of the two states at a time
+// — a menu bar is either being clicked or being driven by the keyboard — which is
+// what makes the COUNT a claim. Phase 90's defect was a click leaving one title
+// active and a different one focused, so the bar drew two boxes at once and the
+// stray one (File, always File) outlived the dropdown.
+//
+// The second property is the same value recorded for every title the tracking loop
+// opened, for the last tracking session. It exists because that loop is modal: a
+// harness that clicks a title cannot run a line of code while the dropdown is up,
+// and "exactly one box, on the title I clicked" is a claim about the OPEN state.
+// The list is cleared when a session starts, so it holds that session and nothing
+// older. Titles only — the right shortcuts ＋ ▼ ✕ are a separate pair of states.
+@property (nonatomic, readonly) NSArray<NSNumber *> *highlightedTitleIndexes;
+@property (nonatomic, readonly) NSArray<NSArray<NSNumber *> *> *highlightedTitleIndexesWhileOpen;
+
 // titles: the top-level menu names with the Windows '&' mnemonics stripped
 // (Notepad_plus.rc order: File Edit Search View Encoding Language Settings
 // Tools Macro Run Plugins Window ?). The underline positions arrive from the

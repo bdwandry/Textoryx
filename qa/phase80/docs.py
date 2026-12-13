@@ -95,19 +95,21 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 90				# Phase 0 .. Phase 89. 84 was the count when the pipeline
+PHASE_COUNT = 91				# Phase 0 .. Phase 90. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
                             # that the plugin surface's residue - a plugin-hosted
                             # dockable panel - was one message pair with no mechanism,
-                            # not one more item on a wiring list. Phase 89 was added on
-                            # 2026-12-12, after the release: the first phase this
-                            # pipeline was handed rather than found - a user ran the
-                            # shipped build and every dialog the menu bar opened came up
-                            # behind the frame, which no gate in this repository asked
-                            # about because every gate asked the port what it believed
-                            # about its own windows.
+                            # not one more item on a wiring list. Phases 89 and 90 were
+                            # both added after the release, by a person using it rather
+                            # than by an audit: 89 on 2026-12-12, when every dialog the
+                            # menu bar opened came up behind the frame, and 90 on
+                            # 2026-12-13, when clicking any title left File highlighted.
+                            # Neither was askable of the source - the gates asked the
+                            # port what it believed about its windows and about which
+                            # title was active, and both beliefs were true while the
+                            # screen was wrong.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:

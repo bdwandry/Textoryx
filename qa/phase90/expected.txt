@@ -1,0 +1,41 @@
+# Phase-90 expected report — the menu bar draws ONE highlight box, on the title
+# the user is on (NPP_QA_PHASE90, -[AppDelegate _qa90Act]).
+#
+# The user's report of 2026-12-13: "after I click on any of the menus, File stays
+# highlighted blue". Every row here is one picture of the bar, and the claim is
+# mostly about the COUNT of banded titles: the reference has one menu-active item
+# at a time, so a bar that bands two is drawing a box on a menu nobody touched.
+#
+#   active=1 titles=13 at-rest=none responder-bar=0
+#         the bar is up and idle: 13 titles, nothing banded, and the bar is not
+#         yet the window's first responder
+#
+#   f2-bands=0 f2-focus=0
+#   f2-right-bands=1 f2-right-focus=1
+#   f2-esc-bands=none f2-esc-focus=-1
+#         the keyboard route — Ctrl+F2, the port's Ctrl+F2 for the reference's
+#         Alt and F10 — is the one path that SHOULD band a title, and it bands
+#         exactly one: File. Right moves the single box to Edit; it does not add
+#         a second. Escape takes it away. Removing the default from
+#         -becomeFirstResponder must not remove this with it.
+#
+#   click6 responder-bar=1 draws=1 open-bands-max=1 open-union=6 after=none
+#   click0 ...  open-bands-max=1 open-union=0  after=none
+#   click12 ... open-bands-max=1 open-union=12 after=none
+#         a click on Search (6), on File (0) and on Settings (the last title,
+#         12 of 13). `draws` is how many times the tracking loop opened a
+#         dropdown — one, the title that was clicked. `open-bands-max` is the
+#         most boxes in any record taken while that dropdown was up, and
+#         `open-union` which titles those boxes were on: exactly one, and it is
+#         the title that was clicked — so click6 and click12 must NOT list 0,
+#         which is what the report was about. `after` is the bar once the
+#         dropdown has closed: nothing banded, no stray box left on File.
+#
+# The numbers are the current bar: 13 titles, in the reference's order.
+active=1 titles=13 at-rest=none responder-bar=0
+f2-bands=0 f2-focus=0
+f2-right-bands=1 f2-right-focus=1
+f2-esc-bands=none f2-esc-focus=-1
+click6 responder-bar=1 draws=1 open-bands-max=1 open-union=6 after=none
+click0 responder-bar=1 draws=1 open-bands-max=1 open-union=0 after=none
+click12 responder-bar=1 draws=1 open-bands-max=1 open-union=12 after=none

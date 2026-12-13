@@ -15,7 +15,7 @@ A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a f
 | [`AGENTS.md`](AGENTS.md) | Project rules: read-only host constraint, documentation-during-development rule, phase workflow |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | **Start here to use it.** The window, the menus, the files, what differs from Windows, and what is not implemented yet |
 | [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md) | **Generated.** Every default key: the Mac chord, the Windows chord it comes from, and the nine keys macOS would not let the port take |
-| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 90-phase pipeline (Phase 0 → Phase 89), **all 90 ✅**, with a log of every completed phase |
+| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 91-phase pipeline (Phase 0 → Phase 90), **all 91 ✅**, with a log of every completed phase |
 | [`docs/PORTING_MAP.md`](docs/PORTING_MAP.md) | Full audit of the Windows source: module inventory, dependencies, and which phase ports each module |
 | [`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md) | Windows mechanism → macOS equivalent map (message loop, registry, plugins, printing, …) |
 | [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 716 rows, 568 parity, 4 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |

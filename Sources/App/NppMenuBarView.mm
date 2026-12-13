@@ -58,6 +58,7 @@ enum {
 	// open", and after a menu closes the bar keeps the keyboard on the same title
 	// so the next press of Right opens the neighbour.
 	NSInteger _focusIndex;                 // NSNotFound = the bar is not focused
+	NSMutableArray<NSArray<NSNumber *> *> *_highlightedWhileOpen;
 	NSResponder *_Nullable _previousFirstResponder;   // what Escape gives it back to
 	id _Nullable _focusShortcutMonitor;    // the Ctrl+F2 local monitor, per window
 	NSMutableArray<NppChromeAXItem *> *_axChildren;  // vended, never copied away
@@ -81,6 +82,7 @@ enum {
 	if (self)
 	{
 		_titles = [titles copy];
+		_highlightedWhileOpen = [NSMutableArray array];
 		_activeIndex = NSNotFound;
 		_activeShortcut = NSNotFound;
 		_focusIndex = NSNotFound;
@@ -239,15 +241,19 @@ enum {
 	// mistaken for the whole bar: the harness treats a short list as "not drawn".
 	_drawnItemTitles = [NSMutableArray array];
 
+	// Phase 90 — the set of banded titles is decided once, by
+	// -highlightedTitleIndexes below, and the loop only asks it. One rule with two
+	// callers means the picture and the answer a harness reads cannot drift apart.
+	NSArray<NSNumber *> *bandSet = [self highlightedTitleIndexes];
+
 	for (size_t i = 0; i < _titles.count; ++i)
 	{
 		const NSRect r = _titleRects[i];
-		const BOOL active = i == _activeIndex;
 		// Phase 79: the keyboard-focused title is drawn exactly like the
 		// mouse-active one — Windows draws its keyboard-active menu-bar item with
 		// the same system-highlight box, so the two states must not look different.
-		const BOOL focused = !active && (NSInteger)i == _focusIndex;
-		if (active || focused)
+		const BOOL banded = [bandSet containsObject:@(i)];
+		if (banded)
 		{
 			// Windows system-highlight box behind the active title
 			// (full bar height, blue, white label).
@@ -259,8 +265,8 @@ enum {
 			mnemonicString:_titles[i]
 			index:(i < mn.count ? (NSInteger)mn[i].integerValue : -1)
 			font:font
-			color:(active || focused) ? [NppMenuPopupController colorTitleBoxText]
-			                          : [NppMenuPopupController colorText]];
+			color:banded ? [NppMenuPopupController colorTitleBoxText]
+			             : [NppMenuPopupController colorText]];
 		const NSSize sz = [s size];
 		[s drawAtPoint:NSMakePoint(NSMidX(r) - sz.width / 2.0, NSMidY(r) - sz.height / 2.0)];
 		[_drawnItemTitles addObject:(s.string ?: @"")];
@@ -289,6 +295,30 @@ enum {
 	}
 	// No bottom border: the reference strip meets the toolbar band directly
 	// (white on #F5F5F5, no line).
+}
+
+// The titles carrying a system-highlight box right now: the active (mouse) title
+// or the focused (keyboard) one. Phase 79 decided the two are drawn identically —
+// Windows draws its keyboard-active menu-bar item with the same system-highlight
+// box — and Phase 90 is the lesson that follows from that: let one title be active
+// while a different one is focused and the bar paints two boxes, one of them on a
+// menu the user never touched. So the pair is resolved here, at the one place both
+// are read, and -drawRect: asks this instead of re-deriving it.
+//
+// Titles only; the right shortcuts ＋ ▼ ✕ keep their own two states, drawn the
+// same way from _activeShortcut and -_focusIndexForShortcut:.
+- (NSArray<NSNumber *> *)highlightedTitleIndexes
+{
+	NSMutableArray<NSNumber *> *out = [NSMutableArray array];
+	for (NSUInteger i = 0; i < _titles.count; ++i)
+		if (i == _activeIndex || (NSInteger)i == _focusIndex)
+			[out addObject:@(i)];
+	return out;
+}
+
+- (NSArray<NSArray<NSNumber *> *> *)highlightedTitleIndexesWhileOpen
+{
+	return [_highlightedWhileOpen copy] ?: @[];
 }
 
 // ---------------------------------------------------------------------------
@@ -405,6 +435,7 @@ NSString *NppConsumeMenuMnemonics(NSString *raw)
 	if (_popUpInProgress)
 		return;
 	_popUpInProgress = YES;
+	[_highlightedWhileOpen removeAllObjects];   // Phase 90: this session only
 
 	NSUInteger idx = startIndex;
 	while (idx != NSNotFound && idx < _titles.count)
@@ -412,6 +443,11 @@ NSString *NppConsumeMenuMnemonics(NSString *raw)
 		_activeIndex = idx;
 		[self setNeedsDisplay:YES];
 		[[self window] display];
+		// Phase 90 — the record described at the header. The bar is layer-backed,
+		// so whether -drawRect: has run by now is not something to rely on; this
+		// reads the same rule the painter reads, at the moment the painter has
+		// been told to apply it.
+		[_highlightedWhileOpen addObject:[self highlightedTitleIndexes]];
 
 		NSMenu *menu = [_delegate menuBarView:self menuForIndex:idx];
 		if (!menu || menu.numberOfItems == 0)
@@ -473,8 +509,19 @@ NSString *NppConsumeMenuMnemonics(NSString *raw)
 {
 	if (_focusIndex == NSNotFound && !_titles.count)
 		return NO;                       // nothing to focus on
-	if (_focusIndex == NSNotFound)
-		_focusIndex = 0;                 // ref: F10 lands on the first title
+	// Phase 90 — becoming the first responder is NOT the same event as "the
+	// keyboard asked for the menu bar", and treating it as one was the stray File
+	// box the user reported on 2026-12-13. AppKit hands first-responder status to
+	// whatever view a click lands on, and this bar accepts it on purpose (Windows'
+	// menu bar keeps the keyboard after a click, which is what -releaseFocus hands
+	// back), so the statement that used to live here put the keyboard box on title
+	// 0 — File — while the title actually clicked was drawn active next to it. Two
+	// blue boxes, one of them on a menu nobody touched, and the stray one survived
+	// the dropdown closing because nothing ever cleared it. The reference has ONE
+	// menu-active item and it is the item the user is on, so becoming the
+	// responder invents no box. The keyboard route does, and it is the one that
+	// says so: -focusFromKeyboard (the port's Ctrl+F2 for the reference's Alt and
+	// F10) and the arrow keys, which reach index 0 through -_clampedFocus.
 	[self setNeedsDisplay:YES];
 	return YES;
 }

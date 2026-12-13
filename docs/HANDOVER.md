@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 5,967,881 bytes, sha256 `be3bce27bd8fa8de42ca8841a6334b18…`, built 2026-12-12 14:37 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,679,641 bytes, sha256 `e43e60c4f0d1f6c19a3dc1fddf8f8cfc…`, built 2026-12-12 14:37 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 5,971,118 bytes, sha256 `7fdbbc3503893ba8513c015dd1b767c8…`, built 2026-12-13 08:22 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,683,490 bytes, sha256 `8807509d1435b44bf3d96f0a175158d5…`, built 2026-12-13 08:22 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-12 14:42; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 08:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -134,8 +134,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase87` | Phase 87 — `NPPM_GETMENUHANDLE` answers the menu (`qa/phase87`) | itself |
 | `qa/phase88` | Phase 88 — a plugin docks a panel (`qa/phase88`) | itself |
 | `qa/phase89` | Phase 89 — a dialog the menu bar opens is in front (`qa/phase89`) | itself |
+| `qa/phase90` | Phase 90 — the menu bar draws one highlight box, on the title the user is on | itself |
 
-**23 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**24 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -157,9 +158,9 @@ Where the port is not the Windows program:
 | 57 | `NPPUACOP_*` helper modes (`winmain.cpp:605-660`: the elevated/uninstall/crash-updater relaunches), `App Paths` registry writes, `-systemtray`, the ghost-typing easter eggs (`-qn=`/`-qt=`/`-qf=`/`-qSpeed`), and the elevated receiver blanking a handoff's `-pluginMessage=` | 🚫68 — parsed and consumed; the behaviour has no macOS counterpart (HANDOVER) | `NppCore/src/NppCmdLine.cpp` |
 | 154 | Segoe UI default font (app chrome) | 🚫 — documented delta: the macOS system font is the port's chrome font | theme engine |
 | 211 | `WM_GETTASKLISTINFO`/`_styleMRU` task-list activation in `removeBufferFromView` | 🚫 documented delta — the plugin message has no counterpart; `_styleMRU` itself is ported (`Parameters.cpp:1375`, `:5905`) | `NppViewManager.mm` comment |
-| 221 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
+| 222 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
 
-**4 of the ledger's 549 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
+**4 of the ledger's 550 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
 <!-- END GENERATED: open-issues -->
 
 The plugin-facing surface:
@@ -240,15 +241,20 @@ three named groups — 6 the reference's own comment deprecates, 6 this port rul
 its own words, 2 that name an `HWND` this platform has no value for. Nothing is waiting
 on a decision from whoever picks this up next.
 
-**One issue has arrived since the close, and it is closed.** A user ran the released build,
-pressed the menu bar, and every window came up behind the frame (Phase 89, 2026-12-12). It is
-worth recording as the one thing this document's completeness could not cover: every gate that
-had ever looked at a window asked the *port* what it believed — `childWindows`, `windowLevel`,
-`isVisible` — and every one of those beliefs was correct while the screen was wrong. The fix is
-two mechanisms the reference has and the port did not (the popup loop restores the frame before
-it runs the chosen command, and a dialog is now a child of the frame the way `CreateDialogParam`'s
-parent makes it on Windows), and the instrument is `qa/phase89`, which reads the WindowServer's
-front-to-back list instead of the app's opinion. There is no open issue again.
+**Two issues have arrived since the close, and both are closed.** A user ran the released
+build, pressed the menu bar, and every window came up behind the frame (Phase 89, 2026-12-12);
+the next day, the same person pressed a title and watched **File** stay highlighted blue
+(Phase 90, 2026-12-13). Both are worth recording as the one thing this document's completeness
+could not cover: every gate that had ever looked at a window asked the *port* what it believed —
+`childWindows`, `windowLevel`, `isVisible` — and every one of those beliefs was correct while the
+screen was wrong. The first fix is two mechanisms the reference has and the port did not (the
+popup loop restores the frame before it runs the chosen command, and a dialog is now a child of
+the frame the way `CreateDialogParam`'s parent makes it on Windows), and its instrument is
+`qa/phase89`, which reads the WindowServer's front-to-back list instead of the app's opinion. The
+second was one line of first-responder bookkeeping that drew a second highlight box on title 0 on
+every click, and its instrument is `qa/phase90`, which asks the bar how many titles it is banding
+and which — a question no earlier gate thought to ask, because `focusedItemIndex`,
+`drawnItemTitles` and `AXFocused` each answered something true. There is no open issue again.
 
 The issue this document carried since Phase 17 — **a plugin could not host a dockable
 panel** (row 33, and the two messages then left in the api-gap table) — closed in
@@ -401,7 +407,7 @@ the bundle rather than trusting the script that made it.
 
 ## If you continue the work
 
-The pipeline has 90 phases and all 90 are ✅. There is no open issue and no planned
+The pipeline has 91 phases and all 91 are ✅. There is no open issue and no planned
 phase left: **there is no "next phase"**, and what follows is ordinary maintenance
 against the same rules, and the work that keeps this port honest is the work of measuring
 it again whenever the reference moves.
@@ -409,17 +415,22 @@ it again whenever the reference moves.
 1. **When the reference moves**, re-run the gates before you read the diff:
    `python3 qa/phase80/docs.py` in its six modes, `python3 qa/phase83/audit.py all`,
    the three suites, and the phase harnesses that cover the area (`qa/phase83` through
-   `qa/phase88`). A phase that is ✅ means "measured, and the measurement is in the
+   `qa/phase90`). A phase that is ✅ means "measured, and the measurement is in the
    tree", so a reference change shows up as a failing gate rather than as a stale
    sentence in a document.
-2. **When a harness fails, read its README first.** Each one says which rows come from
+2. **When a user reports something, give it a number and an instrument.** Phases 89 and
+   90 are both reports, one day apart, and neither was askable of the source: the first
+   asked the WindowServer who was on top, the second asks the menu bar how many highlight
+   boxes it is drawing. A report that is fixed without an instrument becomes the next
+   report.
+3. **When a harness fails, read its README first.** Each one says which rows come from
    which line of the reference, and the failures worth your time are the ones where
    the reference and the harness agree and the port does not.
-3. **When you add something**, give it an instrument in the same change. Every gap this
+4. **When you add something**, give it an instrument in the same change. Every gap this
    project ever carried was a claim nothing could disagree with: the caption that
    "never reaches the screen" (Phase 84), the message that had answered the failure
    value for every input (Phase 87), the float that quietly un-parented the panel it
-   moved (Phase 88).
+   moved (Phase 88), the highlight box that no state question could see (Phase 90).
 
 And one thing that is deliberately **not** a phase, because it needs an Apple developer
 account and a certificate rather than a code change: distribution — a Developer ID,

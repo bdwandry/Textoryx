@@ -272,6 +272,7 @@ static NSString *NppW2NS(const std::wstring &w)
 // menu bar. Declared here rather than left to the @implementation, because the
 // seam is started from a timer block and the call would otherwise not compile.
 - (void)_qa89Act;
+- (void)_qa90Act;
 // Redeclared readwrite for the owner; the public header (AppDelegate.h) keeps
 // it readonly for the dialog-ownership readers (NppOwnedDialog.mm).
 @property (nonatomic, strong, nullable) NSWindow *mainWindow;
@@ -2614,6 +2615,20 @@ private:
 			[weakSelf _qa89Act];
 		}];
 	}
+
+	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
+	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
+	// needs the launch to be fully over, because it dispatches a click through the
+	// window and then runs the bar's own modal tracking loop. See _qa90Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE90"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa90Act];
+		}];
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -2916,6 +2931,149 @@ static unichar _qa89UniqueKeyIn(NSMenu *menu, NSInteger cmdID)
 	}
 
 	NSLog(@"p89: reported");
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE90 (qa/phase90) — the menu bar draws exactly ONE highlight box,
+// on the title the user is actually on.
+//
+// The user's report of 2026-12-13, with a screenshot: pressing any title in the
+// in-window menu bar also lit "File" up blue, with the pointer nowhere near it.
+// The cause is that AppKit hands first-responder status to whatever view a click
+// lands on, and the bar's -becomeFirstResponder treated that as the keyboard
+// asking for the menu bar and defaulted the focus to title 0 — while the click
+// had already set the ACTIVE title to the one actually pressed. Two boxes, one
+// of them on a menu nobody touched, and the stray one survived the dropdown
+// closing because nothing ever cleared it.
+//
+// The press goes in through AppKit's own window dispatch, not a direct
+// -mouseDown: call: the hit test and the first-responder change that cause this
+// defect are AppKit's own, and a direct call would have skipped both. (An
+// in-process CGEventPost of the same click is dropped — the app has no Accessibility
+// grant, and a harness that had one would need the user to grant it.) The release
+// and the dismissal arrive afterwards through the event queue, the way a real
+// click's do, because the press does not return until the dropdown closes: the
+// bar's tracking loop owns the main thread for the whole time. The state is then
+// read from the bar's own record of what it banded (NppMenuBarView.h), which is the
+// only way to see the picture while that loop is running.
+// ---------------------------------------------------------------------------
+
+// "6" / "0,6" / "none" — the titles carrying a box, for the report.
+static NSString *_qa90BandList(NSArray<NSNumber *> *ix)
+{
+	if (ix.count == 0)
+		return @"none";
+	NSMutableArray<NSString *> *parts = [NSMutableArray array];
+	for (NSNumber *n in ix)
+		[parts addObject:n.stringValue];
+	return [parts componentsJoinedByString:@","];
+}
+
+- (void)_qa90Act
+{
+	[NSApp activateIgnoringOtherApps:YES];
+	[self.mainWindow makeKeyAndOrderFront:nil];
+	const NSDate *dl = [NSDate dateWithTimeIntervalSinceNow:12.0];
+	while (!NSApp.isActive && [dl timeIntervalSinceNow] > 0)
+	{
+		NSEvent *ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+		                                 untilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]
+		                                    inMode:NSDefaultRunLoopMode
+		                                   dequeue:YES];
+		if (ev)
+			[NSApp sendEvent:ev];
+	}
+
+	NppMenuBarView *bar = self.menuBar;
+	if (!NSApp.isActive || !bar || bar.titles.count < 3)
+	{
+		NSLog(@"p90: reported");
+		return;
+	}
+
+	[bar display];
+	NSLog(@"p90: active=%d titles=%ld at-rest=%@ responder-bar=%d",
+	      (int)NSApp.isActive, (long)bar.titles.count,
+	      _qa90BandList(bar.highlightedTitleIndexes),
+	      (int)([self.mainWindow firstResponder] == bar));
+
+	// ---- 1. the keyboard route still paints its box ------------------------
+	// Ctrl+F2 (the port's route for the reference's Alt/F10) is the one path that
+	// SHOULD band a title, and it bands the first one. Taking the default out of
+	// -becomeFirstResponder must not take this out too.
+	if (![bar focusFromKeyboard])
+	{
+		NSLog(@"p90: reported");
+		return;
+	}
+	[bar display];
+	NSLog(@"p90: f2-bands=%@ f2-focus=%ld", _qa90BandList(bar.highlightedTitleIndexes),
+	      bar.focusedItemIndex == NSNotFound ? -1L : (long)bar.focusedItemIndex);
+	[bar focusNextItem];
+	[bar display];
+	NSLog(@"p90: f2-right-bands=%@ f2-right-focus=%ld",
+	      _qa90BandList(bar.highlightedTitleIndexes), (long)bar.focusedItemIndex);
+	[bar releaseFocus];
+	[bar display];
+	NSLog(@"p90: f2-esc-bands=%@ f2-esc-focus=%ld",
+	      _qa90BandList(bar.highlightedTitleIndexes),
+	      bar.focusedItemIndex == NSNotFound ? -1L : (long)bar.focusedItemIndex);
+
+	// ---- 2. a click on a title: one box, on the title that was clicked ------
+	// The middle, the first and the last: the report was that File lit up no
+	// matter what was pressed, so the clicked title must be the only one banded
+	// while the dropdown is open, and nothing may be banded once it has closed.
+	const NSUInteger pick[] = { 6, 0, bar.titles.count - 1 };
+	for (int k = 0; k < 3; ++k)
+	{
+		const NSUInteger i = pick[k];
+		const NSRect local = [(id<NppChromeAXProvider>)bar chromeAccessibleFrameForItem:i];
+		const NSRect onScreen = [self.mainWindow convertRectToScreen:
+		                        	[bar convertRect:local toView:nil]];
+		// The press goes in through AppKit's own window dispatch — the hit test
+		// and the first-responder change that cause this defect are AppKit's own,
+		// and a direct -mouseDown: call would have skipped both. It does not
+		// return until the dropdown closes, so the release and the dismissal are
+		// already queued, from a second thread, the way a real click's are.
+		const NSPoint inWin = [self.mainWindow convertPointFromScreen:
+			NSMakePoint(NSMidX(onScreen), NSMidY(onScreen))];
+		NSEvent *up = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:inWin
+		                           modifierFlags:0 timestamp:0
+		                        windowNumber:[self.mainWindow windowNumber]
+		                             context:nil eventNumber:1 clickCount:1
+		                            pressure:0.0];
+		[NSThread detachNewThreadWithBlock:^{
+			[NSThread sleepForTimeInterval:0.3];
+			[NSApp postEvent:up atStart:NO];
+			_qa89PostKeyAfterDelay(0x1b, 0.7);   // close it, if the release missed
+		}];
+		NSEvent *down = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
+		                                   location:inWin modifierFlags:0 timestamp:0
+		                               windowNumber:[self.mainWindow windowNumber]
+		                                    context:nil eventNumber:1 clickCount:1
+		                                   pressure:1.0];
+		[self.mainWindow sendEvent:down];
+		_qa89Settle(1.2);
+
+		NSUInteger maxBands = 0;
+		NSMutableArray<NSNumber *> *unionIx = [NSMutableArray array];
+		for (NSArray<NSNumber *> *draw in bar.highlightedTitleIndexesWhileOpen)
+		{
+			maxBands = MAX(maxBands, draw.count);
+			for (NSNumber *n in draw)
+				if (![unionIx containsObject:n])
+					[unionIx addObject:n];
+		}
+		[unionIx sortUsingSelector:@selector(compare:)];
+		[bar display];
+		NSLog(@"p90: click%zu responder-bar=%d draws=%ld open-bands-max=%ld "
+		      @"open-union=%@ after=%@",
+		      i, (int)([self.mainWindow firstResponder] == bar),
+		      (long)bar.highlightedTitleIndexesWhileOpen.count, (long)maxBands,
+		      _qa90BandList(unionIx), _qa90BandList(bar.highlightedTitleIndexes));
+	}
+
+	NSLog(@"p90: reported");
 }
 
 // NppBigSwitch.cpp:2493 NPPM_INTERNAL_CHECKDOCSTATUS — see the observer
