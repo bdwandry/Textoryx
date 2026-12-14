@@ -197,8 +197,8 @@ Two findings from it belong in a build guide, because they are about harnesses:
   a suite that prints a total nobody recognises is a suite that stopped reporting. A sweep row is therefore green only
   when the exit status is 0 **and** its log holds no `FAIL` line **and** the headline
   does not say "fail", and `sweep.py show` re-pins the arithmetic: 199 harnesses, 159
-  of them shell-or-python, 3457 checks, 3502 with Phase 76's corpus, 3511 with Phase
-  77's, 3556 with both.
+  of them shell-or-python, 3460 checks, 3505 with Phase 76's corpus, 3514 with Phase
+  77's, 3559 with both.
 - **A screenshot harness must prove it photographed the right window.**
   `tools/nppshot.py port` shot "the largest normal-level window of the pid", which for
   a Preferences state is the port's main window (1000x672 pt) and not its dialog

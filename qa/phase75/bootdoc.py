@@ -19,7 +19,7 @@ assert OPPOSITE things, and both have to hold.
           Phase-23 restore source and the text dozens of blocks compare against —
           so the fixture being intact is as much a requirement as the boot being
           empty. A change that quietly broke the fixture would keep this phase's
-          headline check green and break 3457 checks somewhere else.
+          headline check green and break 3460 checks somewhere else.
 
 Both modes read the same thing the user reads: the status bar, in points, with
 Vision. The strings are the ones the reference's own status-bar parts produce

@@ -25,15 +25,15 @@
 #   largefile  golden/largefile.tsv re-derived from the reference's expressions and required
 #              byte-identical — including the comparison operator, which the generator READS
 #              out of Buffer.cpp rather than remembering.
-#   suite      the startup suite with both corpora: 199 / 159 / 3556. The 54 checks this
+#   suite      the startup suite with both corpora: 199 / 159 / 3559. The 54 checks this
 #              phase adds run the port against those derived tables on real files: the six
 #              thresholds in bytes, the five sizes around the threshold through
 #              Buffer::isLargeFile(), all 32 rows of the four feature predicates, the
 #              no-styling document option, word wrap turned off, Normal Text kept, and a save
 #              that writes no backup while the same save on a small file writes one.
-#   p77only    the suite with only this phase's corpus: 3511. Additive, and independent of
+#   p77only    the suite with only this phase's corpus: 3514. Additive, and independent of
 #              Phase 76's tables.
-#   baseline   the suite with no corpus at all: 3457, the number every earlier harness pins.
+#   baseline   the suite with no corpus at all: 3460, the number every earlier harness pins.
 #   perf       the Release bundle, measured and held to golden/budget.tsv. Startup, the 1 MB
 #              to 64 MB sweep, 2 000 000 lines, 32 MB in one line, 32 MB in 32 KB lines,
 #              UTF-8, CP1252, and session restore from 25 to 400 tabs. The budgets are mostly
@@ -71,13 +71,16 @@ GOLDEN76="$PORT/qa/phase76/golden"
 OUT="$PORT/qa/phase77"
 WORK=/tmp/p77-qa
 
-# The four numbers this phase pins. 3457 is the baseline every earlier harness expects and
-# must keep seeing; 3511 is that plus this phase's 54 golden checks; 3556 adds Phase 76's 45
+# The four numbers this phase pins. 3460 is the baseline every earlier harness expects and
+# must keep seeing; 3514 is that plus this phase's 54 golden checks; 3559 adds Phase 76's 45
 # back on top, which is what a full-corpus run reports. All three are 31 higher than the
 # numbers this phase first pinned: Phase 79's accessibility block runs on every launch.
-TOTAL_WITH_BOTH=3556
-TOTAL_WITH_P77=3511
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITH_BOTH=3559
+TOTAL_WITH_P77=3514
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

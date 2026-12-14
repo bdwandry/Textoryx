@@ -183,7 +183,7 @@ because the feature works — the command runs, the label is right, only one cha
   phases that ported them (39/40/45/46).
 * **`parity` means the menu offers the same command in the same place with the same label and
   access key.** It does not re-prove the command works — Phases 22–73 do that, and the suite's
-  **199 / 159 / 3556** is the regression proof that this phase's one label change broke nothing.
+  **199 / 159 / 3559** is the regression proof that this phase's one label change broke nothing.
 * **Wine is never measured.** The reference *source* is the 1:1 authority; a second
   `notepad++.exe` would steal focus and add windows, and its pixels are not the authority
   anyway. Both sides here are data the two applications write about themselves.

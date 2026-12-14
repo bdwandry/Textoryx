@@ -105,7 +105,7 @@ left for the notifications that mean something (`DOCK`, `FLOAT`, `CLOSE`).
 | step | what it runs |
 |---|---|
 | `panel` | build the plugin, launch with `NPP_QA_PHASE88=drive` and `NPP_QA_PHASE88_DOCK=left`, compare 101 rows against `expected.txt`, read the two `<PluginDlg>` rows `config.xml` was left with, then launch the same settings dir again with `=restore` and `DOCK=right` and compare 54 rows against `expected-restore.txt` |
-| `suite` | the three suites, totals pinned at 199 / 159 / 3457 |
+| `suite` | the three suites, totals pinned at 199 / 159 / 3460 |
 
 The second launch is the round trip. The chapter the first launch leaves behind is
 

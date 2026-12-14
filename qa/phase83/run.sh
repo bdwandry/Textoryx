@@ -32,7 +32,7 @@
 #   suite        the suite runs in the *packaged* Debug bundle (staged and signed by
 #                the same tool and flags as the artifact), because the suite is
 #                `#if DEBUG` and the Release artifact cannot run it at all. 199 / 159 /
-#                3457, written to `golden/suite.tsv` — and the two documents, which
+#                3460, written to `golden/suite.tsv` — and the two documents, which
 #                quote those totals, are regenerated from them so a green run cannot
 #                end with the handover a timestamp behind.
 #   artifact     the thing a user actually runs: launched from the mounted read-only
@@ -82,7 +82,10 @@ DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
 # The suite's totals, exactly as every earlier harness expects them.
 TOTAL_CORE=199
 TOTAL_BUFFER=159
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITHOUT_CORPUS=3460
 
 USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
 TREE_BEFORE=/tmp/p83-tree-before.txt

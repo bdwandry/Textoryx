@@ -140,18 +140,18 @@ without this list being updated, so the gap cannot quietly grow or quietly shrin
 ./run.sh                 # every step (~5 min)
 ./run.sh generators      # the corpus still says what the reference says
 ./run.sh coverage        # what converts, and that every gap is documented above
-./run.sh suite           # the app against the corpus: 199 / 159 / 3502
-./run.sh baseline        # the same suite without the corpus: 3457
+./run.sh suite           # the app against the corpus: 199 / 159 / 3505
+./run.sh baseline        # the same suite without the corpus: 3460
 ./run.sh stable          # every golden re-derives byte-for-byte
 ```
 
 `suite` and `baseline` are the same launch with and without `NPP_QA_P76_GOLDEN`. That
 environment variable is the only thing that switches the Phase-76 block on, which is why
-`baseline` still reports **3457** — the number `qa/phase73`'s sweep and every earlier
+`baseline` still reports **3460** — the number `qa/phase73`'s sweep and every earlier
 harness pins. The corpus is additive by construction: unset and the block returns
 immediately.
 
-`run.sh` pins **all three** totals (199 / 159 / 3502, and 199 / 159 / 3457 without the
+`run.sh` pins **all three** totals (199 / 159 / 3505, and 199 / 159 / 3460 without the
 corpus), not just "did each line say ALL", and it `cd`s to the port root before launching.
 Both of those are answers to a trap this harness fell into while it was being written:
 `NppSelfTest.cpp:1009` opens the shipped `Resources/localization/english.xml` through a path
@@ -175,5 +175,5 @@ Every launch is sandboxed (`-settingsDir`, `NPP_QA_INSTANCE_DIR`, `NPP_QA_NO_DOC
 every step ends with `no_instances`. This phase makes the app read session files, write
 session files and import user defined languages, so the sandbox is not a formality: the
 harness witnesses the user's real settings tree, `config.xml`, `session.xml` and the Dock
-before and after, and a run that moves any of them is a failing run even if all 3502 checks
+before and after, and a run that moves any of them is a failing run even if all 3505 checks
 passed. Nothing here touches the CrossOver reference, and nothing here prints.

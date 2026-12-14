@@ -174,7 +174,7 @@ bundle Xcode runs.
   in the tree. (`Assets.car` cannot be read back out — `assetutil --extract` does
   not exist on this macOS — so the claim is proven at its source instead, and the
   Info.plist still carries both `CFBundleIconFile` and `CFBundleIconName`.)
-* `suite` — 199 / 159 / 3457 pinned. Phase 91 strips a bit a menu cannot hold;
+* `suite` — 199 / 159 / 3460 pinned. Phase 91 strips a bit a menu cannot hold;
   the F-key rows still carry their `U+F70x` chord and the dispatch table keeps
   the bit, so the totals must not move.
 

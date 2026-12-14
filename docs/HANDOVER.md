@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,376 bytes, sha256 `512a2acd7d2dd41f1b19d59a2e0bdd0d…`, built 2026-12-14 12:21 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,924,824 bytes, sha256 `dd2ddce6c78004ca02368c4276b49236…`, built 2026-12-14 12:21 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,234 bytes, sha256 `ce2fbace4de47733d781ff3569637f20…`, built 2026-12-14 15:26 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,924,670 bytes, sha256 `67b7cf01f2f1a369ebb3eef1583b5a90…`, built 2026-12-14 15:26 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 12:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 15:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -141,7 +141,7 @@ The ladder, from the harnesses that exist:
 | `qa/phase94` | Phase 94 — the text of a tab you left behind comes back | itself |
 | `qa/phase95` | Phase 95 — a submenu you can hover is a submenu you can select | itself |
 
-**29 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**29 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **68 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -452,18 +452,19 @@ the day the bundle carries one.
   build answered `ALL 3457` twenty minutes later with the foreground free. A `p45`
   failure is therefore a question about the machine before it is one about the code —
   read `active=` and `key=` in the log, then re-run with nothing pinning the screen.
-- **The self-test's fixture plugin is staged at a path every instance of this user
-  shares.** `-runPhase67SelfTests:` copies `NppWinStylePlugin.bundle` to
-  `$TMPDIR/npp-p67-root/` and removes that directory first
-  (`Sources/App/AppDelegate.mm:33698-33707`), so two suite runs in flight touch the same
-  bundle, and one of them may hold it mapped while the other rewrites it. Measured once
-  on 2026-12-14: the editor suite died with `EXC_BAD_ACCESS (SIGBUS)
-  KERN_PROTECTION_FAILURE at 0x13b681318`, a jump into the fixture's `__DATA_CONST` page
-  from that self-test's road (`~/Library/Logs/DiagnosticReports/
-  Notepad++-2026-12-14-123944.ips`). Five immediate re-runs of the same step passed, and
-  so did the other twelve suite runs of the day, so this is rare and unreproduced, and the
-  shared path is a place to look rather than a cause. Do not read it as a mechanism on one
-  sample; do not lose the `.ips` either.
+- **A plugin unload must drop the flat command list, and now it does.** The Phase-67
+  self-test's unload-then-reload road died once on 2026-12-14 with `EXC_BAD_ACCESS
+  (SIGBUS) KERN_PROTECTION_FAILURE at 0x13b681318`, a jump into the fixture bundle's
+  `__DATA_CONST` page (`~/Library/Logs/DiagnosticReports/Notepad++-2026-12-14-123944.ips`).
+  The cause was `NppPluginsManager::clearPlugins()`: it released the modules and cleared
+  three lists, and left `_pluginsCommands`, whose entries are raw `_pFunc` pointers into
+  the modules it just `dlclose`'d. The reference has no `clearPlugins()` — Windows
+  Notepad++ never unloads a plugin — so the port's added unload had no template for what
+  an unload owns. Fixed in Phase 96 with three checks in the shipped suite that were red
+  before it. Two things to keep: a crash the same road produced was dismissed as flakiness
+  in Phase 70's and Phase 74's entries before it was diagnosed, so read the `.ips` before
+  calling anything weather; and the shared staging path at `$TMPDIR/npp-p67-root`
+  (`Sources/App/AppDelegate.mm:33698-33707`), which looked guilty, was not the cause.
 - **The Windows reference on this machine belongs to the user.** It is photographed
   by window id (`tools/nppshot.py ref`), never activated, never clicked, never
   re-launched.

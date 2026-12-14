@@ -743,7 +743,7 @@ def cmd_blocks(_args):
 def cmd_suite(args):
 	"""Record the suite totals a packaged bundle reported, for the handover to quote.
 
-	The handover's state table must not type 199/159/3457: it reads them from here, and
+	The handover's state table must not type 199/159/3460: it reads them from here, and
 	here records which binary reported them and when. A table that names its bundle is
 	the difference between a number and a measurement.
 	"""

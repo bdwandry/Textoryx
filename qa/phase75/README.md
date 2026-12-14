@@ -44,7 +44,7 @@ BOOL NppQaDemoDocumentRequested(void)   // AppDelegate.mm, next to the other two
 
 `-installStartupDemoDocument` holds the old block verbatim, called from the boot under
 that predicate. A suite launch sees exactly the document, language, save point and
-lexer state it always saw (3457 checks, unchanged); a launch that asks for no fixture
+lexer state it always saw (3460 checks, unchanged); a launch that asks for no fixture
 gets the document the reference gets. `boot` and `fixture` in `run.sh` assert both
 halves of that sentence, because only the second half protects the suite.
 

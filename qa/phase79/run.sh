@@ -29,8 +29,8 @@
 #   golden    golden/join.tsv and golden/tree.tsv re-derived and required byte-identical.
 #             tree.tsv is the phase's most honest artifact: the chrome exactly as an AX
 #             client reads it, which is what a screen reader says.
-#   suite     the editor suite with both corpora: 199 / 159 / 3556.
-#   baseline  the same suite with no corpus: 3457, the number every earlier harness pins.
+#   suite     the editor suite with both corpora: 199 / 159 / 3559.
+#   baseline  the same suite with no corpus: 3460, the number every earlier harness pins.
 #
 # Nothing here needs a screenshot, and nothing here touches the user: one launch,
 # accessory policy (AGENTS.md hard constraint 8), its own -settingsDir and
@@ -84,8 +84,11 @@ JOIN_GAPS=0
 # fields, as the outside client reads them.
 TREE_ITEMS=55
 # The suite's totals, exactly as every earlier harness expects them.
-TOTAL_WITH_BOTH=3556
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITH_BOTH=3559
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

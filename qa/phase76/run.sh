@@ -31,11 +31,11 @@
 #   coverage    how much of Encoding ▸ Character sets the port can actually convert, and a
 #               check that every code page it cannot is NAMED in README.md. An undocumented
 #               gap is a bug; a documented one is a decision.
-#   suite       the startup suite with the corpus: 199 / 159 / 3502. The 45 extra checks are
+#   suite       the startup suite with the corpus: 199 / 159 / 3505. The 45 extra checks are
 #               the golden tables run against the live port, and the step also hands the
 #               rewritten session files to qa/phase76/sessions.py so the writer is judged
 #               twice — once inside the app, once from Python.
-#   baseline    the same suite WITHOUT the corpus: 3457, the number every other harness
+#   baseline    the same suite WITHOUT the corpus: 3460, the number every other harness
 #               pins. This is the proof that the corpus is additive: NPP_QA_P76_GOLDEN unset
 #               and the Phase-76 block does nothing at all.
 #   stable      regenerate every golden and require the files in qa/phase76/golden to be
@@ -68,12 +68,15 @@ GOLDEN="$PORT/qa/phase76/golden"
 OUT="$PORT/qa/phase76"
 WORK=/tmp/p76-qa
 
-# The three numbers this phase pins. 3457 is the baseline every earlier harness expects and
-# must keep seeing; 3502 is that plus the 45 golden checks the corpus switches on. Phase 79
+# The three numbers this phase pins. 3460 is the baseline every earlier harness expects and
+# must keep seeing; 3505 is that plus the 45 golden checks the corpus switches on. Phase 79
 # moved both by 31: its accessibility block runs on every launch, so it belongs to the
 # baseline rather than to a corpus.
-TOTAL_WITH_CORPUS=3502
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITH_CORPUS=3505
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

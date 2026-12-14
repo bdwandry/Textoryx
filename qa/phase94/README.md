@@ -145,7 +145,7 @@ session.xml: 1 <File> entries, 1 with a backup file (new 4)
 all 6 rows / all 4 rows: the owner's road, and the tab back holding `sdadsda`
 session.xml: 0 <File> entries, 0 with a backup file (none)
 all 6 rows / all 4 rows: four empty tabs → one fresh document
-totals pinned: 199 / 159 / 3457
+totals pinned: 199 / 159 / 3460
 user's settings tree: identical · user's session.xml: unchanged · Dock: 23 → 23
 ```
 
@@ -165,7 +165,7 @@ it needed fixing.
 | `spread` | four tabs, a **different** text in each, walked in tab order with no wait for the timer, ⌘Q, then a second launch that reads every tab's text back | 6 + 10 |
 | `road` | the owner's road as reported and screenshotted — four tabs, the text in the active one, ⌘Q | 6 + 4 |
 | `empty` | four tabs, nothing typed in, ⌘Q — the reference's own skip, pinned | 6 + 4 |
-| `suite` | the three suites, totals pinned | 199 / 159 / 3457 |
+| `suite` | the three suites, totals pinned | 199 / 159 / 3460 |
 
 Each road is **two launches over one sandbox settings directory**: the quitting
 launch, then the relaunch. `session.xml` is also read from disk (`session_check`),

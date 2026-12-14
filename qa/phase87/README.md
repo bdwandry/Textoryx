@@ -73,7 +73,7 @@ it, plugin rows included, so the set now covers the plugin block too. The row an
 | step | what it does |
 |---|---|
 | `probe` | builds the plugin — **and checks its exports first**, because the loader looks them up with `dlsym` and a missing one is refused through the reference's modal alert, which stops the boot waiting for a click no harness will give — installs it, launches, compares all 30 rows, and confirms the bundle did not appear in the user's plugin root |
-| `suite` | the three suites, totals pinned at **199 / 159 / 3457**. Phase 87 replaces one `p64` check that had been asserting the old `0` answer with one compound check asserting the served answer, so the count is deliberately unchanged: a total that moved would mean the phase grew the suite while it was at it |
+| `suite` | the three suites, totals pinned at **199 / 159 / 3460**. Phase 87 replaces one `p64` check that had been asserting the old `0` answer with one compound check asserting the served answer, so the count is deliberately unchanged: a total that moved would mean the phase grew the suite while it was at it |
 
 ## Usage
 

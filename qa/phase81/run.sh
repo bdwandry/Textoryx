@@ -34,10 +34,10 @@
 #             files to the first one, and without it it does.
 #   plugins   the entitlement is load-bearing: the same staged bundle signed with it
 #             loads the example plugin, and signed without it never reaches a window.
-#   suite     the staged, hardened, entitled bundle runs the editor suite: 3457, with
+#   suite     the staged, hardened, entitled bundle runs the editor suite: 3460, with
 #             the three test-plugin fixtures placed beside it (the suite dlopens them
 #             from the app's parent directory, and a package ships no fixtures).
-#   baseline  the build tree's suite, no corpus: 3457, the number every earlier
+#   baseline  the build tree's suite, no corpus: 3460, the number every earlier
 #             harness pins — the proof that packaging changed no behaviour.
 #
 # Nothing here needs a screenshot. The user is untouched: every launch is accessory
@@ -74,7 +74,10 @@ PLUGIN="$PORT/build/Products/Release/NppSamplePlugin.bundle"
 VOL=$WORK/vol
 
 # The suite's totals, exactly as every earlier harness expects them.
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

@@ -114,7 +114,7 @@ Windows program would not write.
             run against the process to show the main thread inside
             `-[NppMenuPopupController _runLoop]`, so "it blocked" is measured rather
             than inferred from the absence of a line
-    suite   the three suites, totals pinned at 199 / 159 / 3457 — this phase moved
+    suite   the three suites, totals pinned at 199 / 159 / 3460 — this phase moved
             `NPPN_READY` in the boot, and the suite is what says nothing else moved
 
 ## Usage

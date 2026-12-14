@@ -67,10 +67,10 @@
 #               is a lie by omission, so it fails too.
 #   report      docs/FEATURE_CHECKLIST.md regenerated elsewhere and required identical — the
 #               document is generated from the data, so it cannot drift from what was measured.
-#   suite       the editor suite with both corpora: 199 / 159 / 3556. This phase changed one
+#   suite       the editor suite with both corpora: 199 / 159 / 3559. This phase changed one
 #               displayed label and one assertion, so the earlier family is the regression
 #               proof, not a formality.
-#   baseline    the suite with no corpus: 3457, the number every earlier harness pins.
+#   baseline    the suite with no corpus: 3460, the number every earlier harness pins.
 #
 # Every launch carries NPP_QA_NO_DOCK=1 and its own -settingsDir and NPP_QA_INSTANCE_DIR
 # (AGENTS.md hard constraint 8: one launch owns exactly one Dock spot; the measured way to own
@@ -112,8 +112,11 @@ DUMP_ROWS=621
 # The suite's totals, exactly as every earlier harness expects them — 31 higher than the
 # numbers this phase first pinned, because Phase 79's accessibility block runs on every
 # launch and so belongs to the baseline rather than to a corpus.
-TOTAL_WITH_BOTH=3556
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITH_BOTH=3559
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 # The verdicts, pinned too: 568 rows match item for item, 4 are decided, 0 are unexplained.

@@ -501,13 +501,16 @@ step_suite() {
 	# and removes none, so a total that moved would mean it changed behaviour the
 	# suites measure while it was at it.
 	local got_n
-	local -a want=(199 159 3457)
+	# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+	# they belong to the baseline rather than to a corpus, and every harness here took
+	# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+	local -a want=(199 159 3460)
 	for i in 1 2 3; do
 		got_n=$(grep "self-test:" "$log" | sed -n "${i}p" | sed -nE 's/.*ALL ([0-9]+) checks.*/\1/p')
 		[[ $got_n == ${want[$i]} ]] \
 			|| bad "suite: suite $i reported '$got_n', expected ${want[$i]} — Phase 93 must not move the totals"
 	done
-	say "    totals pinned: 199 / 159 / 3457"
+	say "    totals pinned: 199 / 159 / 3460"
 	no_instances "suite"
 }
 

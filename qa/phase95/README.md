@@ -84,7 +84,7 @@ Two consequences, both Windows' own behaviour and both measured:
 |---|---|
 | `road` | real click on the **Language** title → the pointer to the **C** row → the submenu opens → the pointer **rests** (`stationary shown=2 same-child=1`) → the pointer **moves right into it**, 8 px at a time (`cross shown=2 lost=0`) → a real click on **C** → `select language=c`. The last row is the point: the claim is the model's own active-buffer language, not a picture of a menu. |
 | `close` | the negative half. To the row after `C`, which also has a submenu: the child **switches** (its window number changes). Then to `KIXtart`, which has none: the child **closes** (`shown=1`). A fix that only ever keeps submenus open has not reproduced Windows, it has broken the menu. |
-| `suite` | the three self-tests, totals pinned at 199 / 159 / 3457. |
+| `suite` | the three self-tests, totals pinned at 199 / 159 / 3460. |
 
 Nothing about this road can be driven from inside the app: the popup's tracking
 loop is modal and polls the hardware pointer, so a seam cannot also be the pointer.

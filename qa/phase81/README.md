@@ -167,8 +167,8 @@ plan bundle docs sign seal dmg run zip markers plugins suite baseline
 | `zip` | an unpacked bundle that fails verification or whose `CDHash` moved |
 | `markers` | a marker in the settings directory that changes nothing |
 | `plugins` | a plugin that loads without the entitlement, or fails with it |
-| `suite` | 199 / 159 / 3457 not holding in the staged, hardened, entitled bundle |
-| `baseline` | 199 / 159 / 3457 not holding in the build tree |
+| `suite` | 199 / 159 / 3460 not holding in the staged, hardened, entitled bundle |
+| `baseline` | 199 / 159 / 3460 not holding in the build tree |
 
 `spctl --assess` is run and reported, never trusted blindly: on a machine with
 "allow apps from anywhere" set, it answers *accepted* for everything and puts
@@ -202,7 +202,7 @@ built would change the bundle and invalidate the image.
   file associations, writing into the install directory, the Run menu, shell
   handoffs, and a settings tree outside any container.
 * **No new in-app suite checks.** Twelve files across `qa/phase75`–`qa/phase80`
-  pin 3457 and 3556; packaging behaviour is proven here instead, so the totals
+  pin 3460 and 3559; packaging behaviour is proven here instead, so the totals
   stay what every earlier harness expects.
 
 ## Run it

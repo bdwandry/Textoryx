@@ -33929,8 +33929,26 @@ enum {
 	mgr.clearPlugins();
 	check(iniInt(@"runs=") == 3 && iniInt(@"wmcommand=") == 1,
 		@"p67: the bundle's destructor ran the cleanup on unload — the pair DllMain's two reasons were (§5.1)");
+	// The flat command list holds RAW _pFunc pointers into the module that was just
+	// dlclose'd — not ids, not names. So an unload that leaves it behind leaves
+	// three calls into freed memory one index away, and the line below was exactly
+	// that. Measured 2026-12-14: it died with SIGBUS at an address inside the
+	// reloaded bundle's __DATA_CONST (DiagnosticReports/Notepad++-2026-12-14-123944.ips
+	// — lr inside NppPluginsManager::runPluginCommand, called from here), and it had
+	// passed twenty runs before that because dyld put the second copy at the same
+	// address and the stale pointer happened to point at equivalent code.
+	check(mgr.commandCount() == 0,
+		@"p67: unloading drops the flat command list with the modules — its entries are function pointers into them (§5.1)");
 
 	mgr.loadPlugins(wpath(root));
+	check(mgr.commandCount() == 0,
+		@"p67: the load itself fills nothing — the flat list is the menu pass's (:584-588)");
+	// And the menu pass, not the load, is what makes the reloaded module callable:
+	// without it the command below would be invoked through whatever the list
+	// happened to hold, which is the thing the check above exists to prevent.
+	[self.dispatcher runPluginsMenuModelPass];
+	check(mgr.commandCount() == 3,
+		@"p67: and the menu pass rebuilds it for the module loaded NOW (:584-588)");
 	mgr.runPluginCommand(kWinCmdWrite);
 	check(iniInt(@"runs=") == 4,
 		@"p67: and the constructor + setInfo path reads the file back on the next load (§5.1)");

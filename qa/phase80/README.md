@@ -111,8 +111,8 @@ python3 qa/phase80/docs.py cites --all     # every identifier note, not the firs
 ```
 
 Six of the eight steps need no build and no launch: a document is data. `suite` and
-`baseline` are the regression proof — this phase must leave **199 / 159 / 3457** and
-**3556** exactly where they were, and it does: the only code changes are two comments in
+`baseline` are the regression proof — this phase must leave **199 / 159 / 3460** and
+**3559** exactly where they were, and it does: the only code changes are two comments in
 `NppCommandDispatcher.mm`, each written to keep the file's line count identical, because
 **1,500+ citations point at line numbers in that file**. That is the constraint that
 decided the shape of the fix.

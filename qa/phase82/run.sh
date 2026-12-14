@@ -17,8 +17,8 @@
 #              golden/logs/ and its rc, its `FAIL` count, its suite totals and its
 #              own summary headline recorded in golden/sweep.tsv. Then `show`, which
 #              proves the totals still decompose: 199 harnesses, 159 of them
-#              shell-or-python, 3457 checks, 3502 with Phase 76's corpus, 3511 with
-#              Phase 77's, 3556 with both. Each invocation is bracketed by a snapshot
+#              shell-or-python, 3460 checks, 3505 with Phase 76's corpus, 3514 with
+#              Phase 77's, 3559 with both. Each invocation is bracketed by a snapshot
 #              of the user's own settings tree: `sweep.py` restores anything a harness
 #              rewrote and fails that row with the file names in it, because the
 #              end-of-run witness below can say the tree changed but not where, and
@@ -81,7 +81,10 @@ DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
 
 # The suite's totals, exactly as every earlier harness expects them, and exactly as
 # `sweep.py show` proves them.
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

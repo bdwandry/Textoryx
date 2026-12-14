@@ -245,7 +245,7 @@ Two things the measurement dragged into the open, both fixed where they live:
   bundle's `TeamIdentifier`, linkd's own refusal in the unified log, the frames
   that created the connection, and the LaunchServices gate's live addresses
   against its consultation count.
-* `suite` — 199 / 159 / 3457 pinned. Phase 92 changes one build setting and no
+* `suite` — 199 / 159 / 3460 pinned. Phase 92 changes one build setting and no
   code, so the totals must not move; the `195` this step reported once was the
   harness running from the wrong directory, which is what the cwd contract above
   is for.

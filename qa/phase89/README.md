@@ -120,7 +120,7 @@ back on top of a dialog the reference would have left in front.
 | step | what it runs |
 |---|---|
 | `zorder` | the seam, 9 rows against `expected.txt`. `wait=` is the only field the comparison skips — seconds spent becoming active are a timing, every other field is a claim |
-| `suite` | the three suites, totals pinned at 199 / 159 / 3457. The p70 check (`the SHA-1 window stays on screen`) lives in there, and it is the check the ownership change came closest to breaking |
+| `suite` | the three suites, totals pinned at 199 / 159 / 3460. The p70 check (`the SHA-1 window stays on screen`) lives in there, and it is the check the ownership change came closest to breaking |
 
 ```
 ./run.sh            zorder + suite

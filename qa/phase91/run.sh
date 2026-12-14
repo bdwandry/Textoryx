@@ -90,7 +90,7 @@
 #             `assetutil --extract` does not exist — so the claim is proven at
 #             its source, and the .icns in the bundle is the one in the tree).
 #
-#   suite     the three suites, totals pinned at 199 / 159 / 3457. Phase 91
+#   suite     the three suites, totals pinned at 199 / 159 / 3460. Phase 91
 #             changes a mask the menu cannot hold, so a total that moved would
 #             mean the accelerators changed behaviour while getting quiet.
 #
@@ -428,13 +428,16 @@ step_suite() {
 	# which the app never became active — that is the run's fault, not the
 	# phase's; re-run rather than re-pin.
 	local got_n
-	local -a want=(199 159 3457)
+	# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+	# they belong to the baseline rather than to a corpus, and every harness here took
+	# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+	local -a want=(199 159 3460)
 	for i in 1 2 3; do
 		got_n=$(grep "self-test:" "$log" | sed -n "${i}p" | sed -nE 's/.*ALL ([0-9]+) checks.*/\1/p')
 		[[ $got_n == ${want[$i]} ]] \
 			|| bad "suite: suite $i reported '$got_n', expected ${want[$i]} — Phase 91 must not move the totals"
 	done
-	say "    totals pinned: 199 / 159 / 3457"
+	say "    totals pinned: 199 / 159 / 3460"
 	no_instances "suite"
 }
 

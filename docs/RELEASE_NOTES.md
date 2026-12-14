@@ -20,10 +20,10 @@ prose and the data disagree.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,376 bytes, sha256 `512a2acd7d2dd41f1b19d59a2e0bdd0d…`, built 2026-12-14 12:21 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,924,824 bytes, sha256 `dd2ddce6c78004ca02368c4276b49236…`, built 2026-12-14 12:21 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,234 bytes, sha256 `ce2fbace4de47733d781ff3569637f20…`, built 2026-12-14 15:26 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,924,670 bytes, sha256 `67b7cf01f2f1a369ebb3eef1583b5a90…`, built 2026-12-14 15:26 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 12:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 15:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -113,7 +113,7 @@ NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
 ```
 
 That prints `NppCore self-test: ALL 199 checks passed`, `NppBuffer … 159 …` and
-`NppEditorView … 3457 …`. `zsh qa/phase73/run.sh` is the harness that does it on
+`NppEditorView … 3460 …`. `zsh qa/phase73/run.sh` is the harness that does it on
 purpose, and `zsh qa/phase83/run.sh` re-runs it against the packaged bundle.
 
 ## Known limitations

@@ -36,8 +36,8 @@
 #   coverage    every document in docs/ is in the index, and the index lists nothing that
 #               is not on disk. The failure this prevents is the quiet one: a document
 #               nobody was ever sent to.
-#   suite       the editor suite with both corpora: 199 / 159 / 3556.
-#   baseline    the same suite with no corpus: 3457, the number every earlier harness
+#   suite       the editor suite with both corpora: 199 / 159 / 3559.
+#   baseline    the same suite with no corpus: 3460, the number every earlier harness
 #               pins. A documentation phase that moved either number touched code.
 #
 # Six of the eight steps need no build and no launch at all — a document is data. The two
@@ -68,8 +68,11 @@ DOCS="$OUT/docs.py"
 # The suite's totals, exactly as every earlier harness expects them. Phase 80 adds no
 # in-app block, so these are not a number this phase chose — they are the number a
 # documentation phase must not move.
-TOTAL_WITH_BOTH=3556
-TOTAL_WITHOUT_CORPUS=3457
+# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+# they belong to the baseline rather than to a corpus, and every harness here took
+# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+TOTAL_WITH_BOTH=3559
+TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 

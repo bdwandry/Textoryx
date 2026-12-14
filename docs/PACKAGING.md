@@ -385,8 +385,8 @@ ticket inside the bundle and invalidate the image's checksum.
 | `zip` | the extracted bundle still verifies, and its `CDHash` is the staged one's |
 | `markers` | `asNotepad.xml` in the settings directory is read: with it a second launch keeps its own window, without it the same launch hands its file to the first instance and exits |
 | `plugins` | the entitlement is load-bearing: the plugin loads with it, and without it the launch never reaches a window |
-| `suite` | the staged, hardened, entitled bundle runs the editor suite: 199 / 159 / 3457. Three test-plugin fixtures are placed beside it first — the suite dlopens them from the app's parent directory, and a package ships no fixtures, exactly as the reference's package ships no `bin\` build output |
-| `baseline` | the build tree's suite, no corpus: 199 / 159 / 3457, the numbers every earlier harness pins — the proof that packaging changed no behaviour |
+| `suite` | the staged, hardened, entitled bundle runs the editor suite: 199 / 159 / 3460. Three test-plugin fixtures are placed beside it first — the suite dlopens them from the app's parent directory, and a package ships no fixtures, exactly as the reference's package ships no `bin\` build output |
+| `baseline` | the build tree's suite, no corpus: 199 / 159 / 3460, the numbers every earlier harness pins — the proof that packaging changed no behaviour |
 
 Run it with `zsh qa/phase81/run.sh`. It refuses to start while an instance of the
 port is running, and it unmounts the image and kills what it launched on the way

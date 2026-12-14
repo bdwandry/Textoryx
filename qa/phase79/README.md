@@ -175,7 +175,7 @@ Five defects, all invisible to a feature test, because in every case the feature
   tab page, a field editor mid-edit, a link that refuses focus and must still fire, and the fact
   that the main window has **no** loop installed — Win32's main window has no dialog manager, so
   Tab in the editor types a tab. The totals moved from **199 / 159 / 3426** to
-  **199 / 159 / 3457** (**3556** with the Phase 76/77 corpora), and `qa/phase78`…`qa/phase73`
+  **199 / 159 / 3460** (**3559** with the Phase 76/77 corpora), and `qa/phase78`…`qa/phase73`
   still pass.
 
 ## Re-deriving

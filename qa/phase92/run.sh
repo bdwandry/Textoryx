@@ -120,7 +120,7 @@
 #             frames that created the connection, and the count of LaunchServices
 #             gate consultations.
 #
-#   suite     the three suites, totals pinned at 199 / 159 / 3457.
+#   suite     the three suites, totals pinned at 199 / 159 / 3460.
 #
 # Every launch is a sandbox: its own -settingsDir, its own NPP_QA_INSTANCE_DIR,
 # -nosession, NPP_QA_NO_DOCK=1. The user's settings tree and session.xml are
@@ -644,13 +644,16 @@ step_suite() {
 	# fail a run in which the app never became active — that is the run's fault,
 	# not the phase's; re-run rather than re-pin.
 	local got_n
-	local -a want=(199 159 3457)
+	# 3460, not 3457: Phase 96's three plugin-unload checks run on every launch, so
+	# they belong to the baseline rather than to a corpus, and every harness here took
+	# the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
+	local -a want=(199 159 3460)
 	for i in 1 2 3; do
 		got_n=$(grep "self-test:" "$log" | sed -n "${i}p" | sed -nE 's/.*ALL ([0-9]+) checks.*/\1/p')
 		[[ $got_n == ${want[$i]} ]] \
 			|| bad "suite: suite $i reported '$got_n', expected ${want[$i]} — Phase 92 changes no code"
 	done
-	say "    totals pinned: 199 / 159 / 3457"
+	say "    totals pinned: 199 / 159 / 3460"
 	no_instances "suite"
 }
 

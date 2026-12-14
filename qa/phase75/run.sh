@@ -17,14 +17,14 @@
 #           the status bar the user reads rather than from an internal counter
 #   fixture the opposite assertion, in the same harness: a launch that NAMES the fixture
 #           (NPP_QA_DEMO_DOC=1) still gets the Phase-3 demo document, byte for byte. The
-#           suite depends on it — 3457 checks, and the Phase-23 restore source — so "the
+#           suite depends on it — 3460 checks, and the Phase-23 restore source — so "the
 #           demo is a fixture now" has to mean moved, not lost
 #   diff    mainwindow.py: the structure, the edge-to-edge distances, the colours and the
 #           text of both windows, with a source-level adjudication on every difference. Needs
 #           a reference to compare against: it refreshes ref/main.png from a live reference
 #           when one is on screen (capture only — never activated, never raised, never
 #           clicked), and otherwise compares against the capture stored here
-#   suite   the startup suite, sandboxed, unchanged by this phase: 199 / 159 / 3457
+#   suite   the startup suite, sandboxed, unchanged by this phase: 199 / 159 / 3460
 #           (3426 until Phase 79, whose accessibility block adds 31 checks to every launch —
 #           the phase that moved the family, so its own harness says so here)
 #
@@ -257,7 +257,7 @@ step_suite() {
 	# at the phase's baseline, not merely "greater than zero".
 	local total
 	total=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed -nE 's/.*ALL ([0-9]+) checks.*/\1/p')
-	[[ $total == 3457 ]] || bad "suite: the editor suite answered '$total', not the 3457 the baseline is"
+	[[ $total == 3460 ]] || bad "suite: the editor suite answered '$total', not the 3460 the baseline is"
 	say "    editor suite: $total checks — the baseline the demo fixture's blocks depend on"
 
 	# And the suite's own boot document: the suite launch is a fixture launch, so the same

@@ -94,7 +94,7 @@ the strip's `OffsetRect(0, scale(CAPTION_GAP * 2))` = +4 minus `drawTabItem`'s d
 `OffsetRect(0, -1)` = net +3. No colour is compared to a literal: a display colour space
 sits between the program and the png, so every test is a sign, a contrast or a difference.
 
-**`suite`** pins `NppCore ALL 199`, `NppBuffer 159`, `NppEditorView 3457` with no `FAIL:`
+**`suite`** pins `NppCore ALL 199`, `NppBuffer 159`, `NppEditorView 3460` with no `FAIL:`
 line. Phase 84 changes how the caption and the tabs **draw**, and the docking suite is
 behavioural, so a total that moved would mean the phase reached further than it claims.
 

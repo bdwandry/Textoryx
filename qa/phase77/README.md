@@ -57,8 +57,8 @@ that table on real files. **54 checks:**
 | 32 | the full truth table of `(!_isLargeFile \|\| allow) \|\| !isEnabled` for all four predicates |
 | 1 | the six 2GB-boundary rows still follow `fileSize + min(1MiB, size/6) > INT_MAX` — checked as arithmetic in C++, never by opening a 2GB file: a QA run has no right to ask a person's machine for 2GB+ of live memory |
 
-Suite totals, pinned by `run.sh`: **199 / 159 / 3556** with both corpora,
-**199 / 159 / 3511** with this phase's alone, **199 / 159 / 3457** with neither — the corpus is
+Suite totals, pinned by `run.sh`: **199 / 159 / 3559** with both corpora,
+**199 / 159 / 3514** with this phase's alone, **199 / 159 / 3460** with neither — the corpus is
 additive, and every earlier harness keeps the number it was written against.
 
 ## The measurement matrix

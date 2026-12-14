@@ -45,8 +45,8 @@ is not a diagnosis, and it cannot undo anything.
 71 and 72. It keeps each one's full log in `golden/logs/` and records, per row, the
 exit status, the number of `FAIL` lines in the log, the suite totals it printed, and
 its own summary headline. `show` then proves the totals still decompose — 199
-harnesses, 159 of them shell-or-python, 3457 checks, 3502 with Phase 76's corpus,
-3511 with Phase 77's, 3556 with both — because a total that no longer adds up means
+harnesses, 159 of them shell-or-python, 3460 checks, 3505 with Phase 76's corpus,
+3514 with Phase 77's, 3559 with both — because a total that no longer adds up means
 a harness stopped reporting, which is the failure mode a suite this size actually
 has.
 

@@ -91,10 +91,10 @@ RUNS = [
 # sweep is evidence rather than a list of exit codes.
 WANT_CORE = 199
 WANT_BUFFER = 159
-WANT_VIEW_PLAIN = 3457			# no corpus
-WANT_VIEW_P76 = 3502			# + Phase 76's 45
-WANT_VIEW_P77 = 3511			# + Phase 77's 54
-WANT_VIEW_CORPORA = 3556		# + both, and 3556 - 3457 == 45 + 54
+WANT_VIEW_PLAIN = 3460			# no corpus
+WANT_VIEW_P76 = 3505			# + Phase 76's 45
+WANT_VIEW_P77 = 3514			# + Phase 77's 54
+WANT_VIEW_CORPORA = 3559		# + both, and 3559 - 3460 == 45 + 54
 
 HEADER = ("run\tcovers\tsteps\tok\ttotals\tseconds\trc\tfails\ttree\theadline")
 

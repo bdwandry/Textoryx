@@ -55,7 +55,7 @@ the reader made of it.
                the Document List comes back
     hidden     an isVisible="no" row stays closed and is carried forward to the next
                chapter, so reopening that panel still finds its old container
-    suite      the three suites, totals pinned at 199 / 159 / 3457
+    suite      the three suites, totals pinned at 199 / 159 / 3460
 
 ## Usage
 

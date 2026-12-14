@@ -183,7 +183,7 @@ the fix, `:1086` now) under `-[NppCommandDispatcher fileOpen]` (`:6936`) under
 | `click` | 3 | the pointer on the row, the teardown, and the panel's modal loop leave the app alive |
 | `open` | 4 | the same road by keyboard, and the row it chose (`file=0 key=O`) |
 | `spans` | 3 + 2 + 7 | the panel alone; the action alone; four rows through the popup — Settings ▸ Preferences, Search ▸ Find, ? ▸ About, and File ▸ Open last |
-| `suite` | — | 199 core, 159 buffer, 3457 editor checks, all passing, totals pinned |
+| `suite` | — | 199 core, 159 buffer, 3460 editor checks, all passing, totals pinned |
 
 Dock 23 before and after; the owner's `config.xml`
 (`7743828794cf52c2b1e5b61210e66b46`) and `session.xml`

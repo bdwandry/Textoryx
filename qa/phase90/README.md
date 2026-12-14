@@ -87,7 +87,7 @@ no Accessibility grant, and a harness that needed one would be asking the user t
 grant it. The press does not return until the dropdown closes, so the release and
 the Escape are queued from a second thread first, the way a real click's are.
 
-**`suite`** runs the three suites with the totals pinned at 199 / 159 / 3457.
+**`suite`** runs the three suites with the totals pinned at 199 / 159 / 3460.
 
 ## The pre-fix run — the harness catches it
 
@@ -132,8 +132,8 @@ all 7 rows say the bar bands one title, the one the user is on
 --- suite: the three suites, unchanged totals
     NppCore self-test: ALL 199 checks passed ✅
     NppBuffer self-test: ALL 159 checks passed ✅
-    NppEditorView self-test: ALL 3457 checks passed ✅
-    totals pinned: 199 / 159 / 3457
+    NppEditorView self-test: ALL 3460 checks passed ✅
+    totals pinned: 199 / 159 / 3460
 
 Phase 90 QA: all 2 step(s) passed, the user's tree, session and Dock are untouched
 ```
