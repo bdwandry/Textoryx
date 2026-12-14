@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,215,173 bytes, sha256 `5174c3411ae419d4a97707fdd6bf061f…`, built 2026-12-13 23:00 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,919,121 bytes, sha256 `f1bcd455b938994b20a09db7644e4e96…`, built 2026-12-13 23:01 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,376 bytes, sha256 `512a2acd7d2dd41f1b19d59a2e0bdd0d…`, built 2026-12-14 12:21 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,924,824 bytes, sha256 `dd2ddce6c78004ca02368c4276b49236…`, built 2026-12-14 12:21 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 22:57; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 12:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -139,8 +139,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase92` | Phase 92 — the console Xcode shows, measured instead of assumed | itself |
 | `qa/phase93` | Phase 93 — File ▸ Open came back; the popup that had carried the row did not | itself |
 | `qa/phase94` | Phase 94 — the text of a tab you left behind comes back | itself |
+| `qa/phase95` | Phase 95 — a submenu you can hover is a submenu you can select | itself |
 
-**28 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**29 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -451,13 +452,63 @@ the day the bundle carries one.
   build answered `ALL 3457` twenty minutes later with the foreground free. A `p45`
   failure is therefore a question about the machine before it is one about the code —
   read `active=` and `key=` in the log, then re-run with nothing pinning the screen.
+- **The self-test's fixture plugin is staged at a path every instance of this user
+  shares.** `-runPhase67SelfTests:` copies `NppWinStylePlugin.bundle` to
+  `$TMPDIR/npp-p67-root/` and removes that directory first
+  (`Sources/App/AppDelegate.mm:33698-33707`), so two suite runs in flight touch the same
+  bundle, and one of them may hold it mapped while the other rewrites it. Measured once
+  on 2026-12-14: the editor suite died with `EXC_BAD_ACCESS (SIGBUS)
+  KERN_PROTECTION_FAILURE at 0x13b681318`, a jump into the fixture's `__DATA_CONST` page
+  from that self-test's road (`~/Library/Logs/DiagnosticReports/
+  Notepad++-2026-12-14-123944.ips`). Five immediate re-runs of the same step passed, and
+  so did the other twelve suite runs of the day, so this is rare and unreproduced, and the
+  shared path is a place to look rather than a cause. Do not read it as a mechanism on one
+  sample; do not lose the `.ips` either.
 - **The Windows reference on this machine belongs to the user.** It is photographed
   by window id (`tools/nppshot.py ref`), never activated, never clicked, never
   re-launched.
+- **The Release build re-packages the artifacts of record.** `xcodebuild -configuration
+  Release` leaves `build/pkg/<version>/` with a fresh `.dmg` and `.zip`, and
+  `qa/phase83`'s `manifest`/`docs` steps hash what is on disk and compare it with the
+  generated blocks in `docs/HANDOVER.md` and `docs/RELEASE_NOTES.md`. So a Release build
+  *while that gate is running* moves the artifacts under it and the gate reports the
+  documents disagree with the data — correctly. Measured on 2026-12-14. The closing move
+  after any Release build is `python3 qa/phase83/release.py manifest` and then
+  `python3 qa/phase83/release.py docs --write`; a document quoting a checksum nobody
+  measured is worse than one that admits it is stale.
 - **The kill pattern is anchored, and it must stay that way.** Anything that ends a
   port instance uses `pkill -f "^[^ ]*/Contents/MacOS/Notepad"`. Unanchored it matches
   any process that merely *names* the bundle in its arguments — measured on
   2026-12-10, when it matched a monitoring script and killed it.
+- **`kCGWindowIsOnscreen` is a value, not a flag that means "listed".**
+  `CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, …)` hands back
+  ordered-out windows too, and their entries still carry the key — with the value
+  `false`. Reading presence instead of the value says a popup is on screen when nobody
+  can see it: Phase 95's first harness did exactly that, and reported that a submenu the
+  owner could not stop losing was fine, at every speed of the pointer's move. Phase 93
+  had already written this down for its own probe. Ask the window server the question in
+  full — `CFBooleanGetValue`, and a pid filter, because it also lists windows of
+  processes that have already exited — and prefer the helper that does it
+  (`qa/phase95/popup_windows.py`). The same list bites a second way: it is front-to-back,
+  so `first` is the window that happens to be frontmost *right now*, and a window the
+  app has just ordered front is not in the list yet. A harness that names a popup
+  "the first one" instead of by its number reports a root as its child — Phase 95's
+  second harness failed a fixed build that way. Name windows by `kCGWindowNumber`, and
+  wait for the number to appear rather than assuming it is there.
+- **The hardware pointer is a shared resource, and gates read it.** `[NSEvent
+  mouseLocation]` and a posted `CGEvent` do not belong to the process that asks: a gate
+  that warps the pointer and walks away leaves the *next* gate measuring wherever it was
+  left. Measured on 2026-12-14 — `qa/phase90`'s `bands` step failed, because another
+  harness had left the pointer resting on the content area and that step's synthetic
+  press is judged against where the pointer is; it passed in 7 s with the pointer
+  parked. `qa/phase90`, `qa/phase93` and `qa/phase95` park it on the way in and the way
+  out (`python3 qa/phase54/wclick.py park`, which prints where). Two related traps, both
+  measured the same day: a warp past the display's real bottom edge does not clamp, it
+  puts the pointer at (0, 0) over the system menu bar; and `CGDisplayBounds` and
+  `CGDisplayPixelsHigh` are not the pointer's space on a scaled display — this Mac
+  answered 1117 for one and 982 for the other, and `CGEventGetLocation` answers `(0, 0)`
+  from a command-line process here, so a posted event can only be verified by the
+  application that receives it.
 - **macOS is the only supported platform.** The port does not add Windows code paths,
   and the reference's `#ifdef` branches stay as comments rather than second
   implementations. And the bundle is arm64 only: no x86_64 slice exists, because
@@ -466,15 +517,18 @@ the day the bundle carries one.
 
 ## If you continue the work
 
-The pipeline has 92 phases and all 92 are ✅. There is no open issue in the ledger and no planned
+The pipeline has 96 phases and all 96 are ✅. There is no open issue in the ledger and no planned
 phase left: **there is no "next phase"**, and what follows is ordinary maintenance
 against the same rules, and the work that keeps this port honest is the work of measuring
-it again whenever the reference moves.
+it again whenever the reference moves. Seven phases have arrived since the pipeline closed
+at Phase 83, from a person using the build rather than from a brief — 89, 90, 91, 92, 93,
+94 and 95 — and each of them is the same instruction below, applied to a surface no gate
+had been pointed at.
 
 1. **When the reference moves**, re-run the gates before you read the diff:
    `python3 qa/phase80/docs.py` in its six modes, `python3 qa/phase83/audit.py all`,
    the three suites, and the phase harnesses that cover the area (`qa/phase83` through
-   `qa/phase91`). A phase that is ✅ means "measured, and the measurement is in the
+   `qa/phase95`). A phase that is ✅ means "measured, and the measurement is in the
    tree", so a reference change shows up as a failing gate rather than as a stale
    sentence in a document.
 2. **When a user reports something, give it a number and an instrument.** Phases 89, 90

@@ -397,6 +397,7 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 		}
 	}
 	[self _showLevel:0];
+	[self _qaDumpLevel:root];
 
 	[self _runLoop];
 
@@ -539,6 +540,46 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 		[self _showLevel:(NSInteger)i];
 }
 
+// QA dump (qa/phase95): the rows a level actually built, in the coordinate space a
+// pointer is posted in. The harness that walks the owner's submenu road has to aim
+// at a row the port really made, not at its own idea of where a row is: this layout
+// is kPadV + kRowH over the live menu's items with kSepH bands where the menu has
+// separators, and the Language menu mixes separators in early — so a harness that
+// assumed "row n sits at 2 + 17n" would be clicking a picture of the menu, which is
+// exactly the mistake that made an earlier version of this harness measure a submenu
+// that was not there.
+//
+// Cocoa's screen space has its origin at the bottom-left of the display the menu bar
+// is on; CGEvent posting and the window server's kCGWindowBounds use the top-left of
+// that same display. Both are printed, the flip is against its height, and the row
+// rect is the window's x with the row's model y minus the level's scroll.
+- (void)_qaDumpLevel:(NppMenuLevel *)lvl
+{
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_POPUP_DUMP"] == nil)
+		return;
+	const NSRect f = lvl.window.frame;
+	const CGFloat tall = NSScreen.screens.firstObject.frame.size.height;
+	NSLog(@"p95lvl: x=%.1f y=%.1f w=%.1f h=%.1f cg-x=%.1f cg-y=%.1f cg-right=%.1f "
+	      @"cg-bottom=%.1f scroll=%.1f rows=%ld",
+	      f.origin.x, f.origin.y, f.size.width, f.size.height,
+	      f.origin.x, tall - NSMaxY(f), NSMaxX(f), tall - f.origin.y,
+	      lvl.scroll, (long)lvl.rows.count);
+	for (NSUInteger i = 0; i < lvl.rows.count; ++i)
+	{
+		const NppMenuRow *r = lvl.rows[i];
+		const NSRect rc = NSMakeRect(NSMinX(f), NSMaxY(f) - (NSMaxY(r.rect) - lvl.scroll),
+		                             NSWidth(r.rect), NSHeight(r.rect));
+		const BOOL vis = NSMaxY(r.rect) > lvl.scroll
+		              && r.rect.origin.y < lvl.scroll + lvl.visH;
+		NSLog(@"p95row: index=%lu sub=%d enabled=%d sep=%d visible=%d cg-x=%.1f cg-y=%.1f "
+		      @"cg-right=%.1f cg-bottom=%.1f title=%@",
+		      (unsigned long)i, (int)(r.item.submenu != nil), (int)r.enabled,
+		      (int)r.separator, (int)vis,
+		      rc.origin.x, tall - NSMaxY(rc), NSMaxX(rc), tall - rc.origin.y,
+		      r.item.title);
+	}
+}
+
 // Child level of a submenu row: right edge of the parent, top aligned with
 // the row; flips left when the right side is too narrow.
 - (void)_openChildOfLevel:(NppMenuLevel *)parent row:(NppMenuRow *)row
@@ -568,6 +609,7 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 	parent.child = child;
 	[child.window makeKeyAndOrderFront:nil];
 	[self _showLevel:(NSInteger)_levels.count - 1];
+	[self _qaDumpLevel:child];
 }
 
 - (void)_closeChildOf:(NppMenuLevel *)lvl
@@ -592,14 +634,50 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 
 - (void)_trimToLevel:(NSInteger)i
 {
-	while ((NSInteger)_levels.count > i + 1)
+	[self _trimToLevel:i keepingRowChild:NO];
+}
+
+// Drop every level deeper than `i`, keeping the child of `i`'s hovered row when
+// asked. The two callers differ in exactly the way the user's report of
+// 2026-12-14 turned out to be about:
+//
+//   A press in a shallower level, and Left on the keyboard, are Windows' own
+//   "go back one" actions: the submenu the pointer/keyboard is leaving goes
+//   away, whatever row it lands on. That is the plain -trimToLevel:.
+//
+//   A HOVER inside the parent is not a "go back" action. Windows tears a submenu
+//   down when the pointer is on a DIFFERENT row, never merely because the pointer
+//   is inside the parent window — and the rule for the row is -setHoverInLevel:at:
+//   already owns. Trimming on window containment pre-empts it: the submenu the
+//   pointer was on its way to vanished on the first pixel of that move, and since
+//   the row had not changed, -setHoverInLevel:at: returned early and never
+//   re-armed the open, so it could not come back without leaving the row and
+//   returning to it. Measured (qa/phase95): with the trim on containment, a 1 px
+//   move inside the parent took the submenu off the screen; standing still, the
+//   same submenu stayed up for as long as the pointer rested, which is the two
+//   halves of what the owner described.
+- (void)_trimToLevel:(NSInteger)i keepingRowChild:(BOOL)keepRowChild
+{
+	NppMenuLevel *lvl = _levels[(NSUInteger)i];
+	// The child belongs to the hovered row when the row's own submenu is the menu
+	// that child was built from — which is what -openChildOfLevel:row: stored.
+	NppMenuLevel *keep = nil;
+	if (keepRowChild && lvl.child != nil && lvl.hover >= 0
+	    && (NSUInteger)lvl.hover < lvl.rows.count
+	    && lvl.rows[(NSUInteger)lvl.hover].item.submenu == lvl.child.menu)
+		keep = lvl.child;
+
+	const NSInteger keepIdx = keep != nil ? (NSInteger)[_levels indexOfObject:keep] : i;
+	while ((NSInteger)_levels.count > keepIdx + 1)
 	{
 		NppMenuLevel *l = _levels.lastObject;
 		[l.window orderOut:nil];
 		[_levels removeLastObject];
 	}
-	NppMenuLevel *top = _levels[(NSUInteger)i];
-	top.child = nil;
+	// Whichever level the cut was made under stops owning a child that is no
+	// longer in the stack.
+	NppMenuLevel *cut = keep != nil ? keep : lvl;
+	cut.child = nil;
 	[self _showLevel:i];
 }
 
@@ -660,8 +738,10 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 	{
 		if (NSPointInRect(p, _levels[(NSUInteger)i].window.frame))
 		{
+			// Being inside the parent is not a reason to close the submenu it is
+			// showing: see -trimToLevel:keepingRowChild:. The row decides.
 			if (i < (NSInteger)_levels.count - 1)
-				[self _trimToLevel:i];
+				[self _trimToLevel:i keepingRowChild:YES];
 			_sawHover = YES;
 			[self _setHoverInLevel:(NSInteger)i at:p];
 			return;

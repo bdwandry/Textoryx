@@ -275,6 +275,9 @@ static NSString *NppW2NS(const std::wstring &w)
 - (void)_qa90Act;
 - (void)_qa93Act:(NSString *)mode;
 - (void)_qa94Act:(NSString *)mode;
+- (void)_qa95Act:(NSString *)mode;
+- (NSString *)_qa95LanguageName;
+- (void)_qa95WatchLanguage;
 // Redeclared readwrite for the owner; the public header (AppDelegate.h) keeps
 // it readonly for the dialog-ownership readers (NppOwnedDialog.mm).
 @property (nonatomic, strong, nullable) NSWindow *mainWindow;
@@ -2661,6 +2664,23 @@ private:
 			[weakSelf _qa94Act:qa94];
 		}];
 	}
+
+	// NPP_QA_PHASE95 (diagnostic, qa/phase95): the user's report of 2026-12-14 10:12 —
+	// a submenu closes the moment the pointer moves into it. This seam reports where a
+	// menu-bar title is ON SCREEN and nothing else: everything after that marker is a
+	// real pointer event posted from outside the process, because the report is about
+	// where the pointer is, and nothing inside the app can say that. Same timer
+	// reasoning as Phase 90 above — the bar has to have laid its titles out.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE95"] != nil)
+	{
+		NSString *qa95 = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE95"];
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa95Act:qa95];
+		}];
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -3646,6 +3666,117 @@ static NSString *_qa90BandList(NSArray<NSNumber *> *ix)
 		NSLog(@"p94: unknown mode %@", mode);
 	}
 	NSLog(@"p94: reported");
+}
+
+// NPP_QA_PHASE95 (qa/phase95) — the user's report of 2026-12-14 10:12: "in the
+// Language tab, I will hover over C language, and then select sub-menu language. It
+// will pop-up normally when the mouse is stationary and hovering over the language
+// text. but as soon as I move the mouse to select a sub language (you know the option
+// with C, C#, ... CMAKE, etc). The window keeps disapeering and therefore I cannot
+// select it."
+//
+// The report is about where the POINTER is, so this seam says nothing about the
+// pointer. It reports the one fact the harness cannot derive any other way — where a
+// menu-bar title is on screen — and gets out of the way. Everything after this marker
+// is a real click on the real title and real moves into the real popup, posted from
+// outside the process by qa/phase95.
+//
+// It stops there deliberately. The popup's tracking loop is MODAL (Phase 90), so a
+// seam that opened the menu itself could not also drive the pointer, and a seam that
+// tried to do both would be a second driver of the same mouse — the harness would then
+// measure whichever of the two won. Nor does this mode need Phase 93's observer
+// thread: nothing inside this process has to watch the popups, because the harness
+// reads the window server from its own.
+- (void)_qa95Act:(NSString *)mode
+{
+	[NSApp activateIgnoringOtherApps:YES];
+	[self.mainWindow makeKeyAndOrderFront:nil];
+	const NSDate *qa95dl = [NSDate dateWithTimeIntervalSinceNow:12.0];
+	while (!NSApp.isActive && [qa95dl timeIntervalSinceNow] > 0)
+	{
+		NSEvent *ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+		                                 untilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]
+		                                    inMode:NSDefaultRunLoopMode
+		                                   dequeue:YES];
+		if (ev)
+			[NSApp sendEvent:ev];
+	}
+	NppMenuBarView *bar = self.menuBar;
+	const NSUInteger idx = [bar.titles indexOfObject:mode];
+	NSLog(@"p95: probe active=%d title=%@ index=%ld", (int)NSApp.isActive, mode, (long)idx);
+	if (!NSApp.isActive || idx == NSNotFound)
+	{
+		NSLog(@"p95: reported (not ready)");
+		return;
+	}
+
+	// The two coordinate spaces, both logged. Cocoa's screen space has its origin at
+	// the BOTTOM-left of the main display; CGEvent posting and the window server's own
+	// kCGWindowBounds use the TOP-left. The flip is done here, once, against the height
+	// of the screen the app is on — and the un-flipped numbers are printed beside it so
+	// a reader can check the flip instead of trusting it.
+	const NSRect r = [bar titleScreenRectAtIndex:idx];
+	const CGFloat tall = NSScreen.screens.firstObject.frame.size.height;
+	// One claim row, so the harness reads one line: the title's rect in the space
+	// CGEvent posting and the window server use (top-left), the same numbers in
+	// Cocoa's bottom-left space beside them for a reader to check the flip against,
+	// and the height the flip used.
+	NSLog(@"p95: begin ready=1 title=%@ index=%ld screen-height=%.1f cg-x=%.1f cg-y=%.1f "
+	      @"cg-right=%.1f cg-bottom=%.1f cocoa-x=%.1f cocoa-y=%.1f w=%.1f h=%.1f",
+	      mode, (long)idx, tall, r.origin.x, tall - NSMaxY(r), NSMaxX(r), tall - r.origin.y,
+	      r.origin.x, r.origin.y, r.size.width, r.size.height);
+
+	// The outcome the owner is after is not a submenu that stays on screen — it is
+	// a language that gets SELECTED. So the seam reports the active buffer's
+	// language whenever it changes, and the harness can say which language the road
+	// ended on instead of reading a pixel. The timer rides the default run-loop
+	// mode on purpose: the popup's tracking loop pumps that same mode, so the report
+	// lands while the menu is open; if it ever stopped landing there it would still
+	// land the moment the loop returns.
+	[self _qa95WatchLanguage];
+	NSLog(@"p95: reported");
+}
+
+// The active buffer's language, as the model spells it ("normal", "cpp", "cmake").
+static NSString *_qa95NSStringFromW(const wchar_t *w)
+{
+	if (!w)
+		return @"(none)";
+	// wchar_t is UTF-32 here, so the bytes are the string (the pattern
+	// NppPrinter.mm's helper establishes).
+	NSData *d = [NSData dataWithBytes:w length:std::wcslen(w) * sizeof(wchar_t)];
+	return [[NSString alloc] initWithData:d encoding:NSUTF32LittleEndianStringEncoding]
+	       ?: @"(unreadable)";
+}
+
+- (NSString *)_qa95LanguageName
+{
+	const BufferID b = [self.viewManager.editView getCurrentBufferID];
+	Buffer *buf = MainFileManager.getBufferByID(b);
+	if (!buf)
+		return @"(no buffer)";
+	const Lang *l = nppGetLangFromID(buf->getLangType());
+	return _qa95NSStringFromW(l ? l->getLangName() : L"(unknown)");
+}
+
+- (void)_qa95WatchLanguage
+{
+	__block NSString *last = nil;
+	// The timer is never invalidated — it has to keep answering while the modal
+	// tracking loop pumps — so it must not be what keeps the delegate alive.
+	__weak AppDelegate *weakSelf = self;
+	[NSTimer scheduledTimerWithTimeInterval:0.2 repeats:YES block:^(NSTimer *timer)
+	{
+		(void)timer;
+		AppDelegate *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		const NSString *name = [strongSelf _qa95LanguageName];
+		if ([name isEqualToString:last])
+			return;
+		last = [name copy];
+		NSLog(@"p95: lang=%@", name);
+	}];
 }
 
 // ---------------------------------------------------------------------------

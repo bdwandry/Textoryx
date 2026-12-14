@@ -93,6 +93,16 @@ dock_count() {
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
 
+# park_pointer — warp the hardware pointer to the desktop, outside this app's window.
+# The pointer is a shared resource and this phase reads it: `bands` posts a press
+# through the window while the popup's tracking loop polls [NSEvent mouseLocation], so
+# where the pointer is resting decides what is being measured. Measured 2026-12-14:
+# the step failed with the pointer left on the content area by another gate's harness
+# and passed in 7 s with it parked. Every launch parks, and every step parks on the
+# way out, so no run inherits somebody else's pointer. (qa/phase95's README keeps the
+# story; wclick's `park` says where it put it.)
+park_pointer() { python3 "$PORT/qa/phase54/wclick.py" park > /dev/null 2>&1; }
+
 # no_instances <what> — hard constraint: leave no instance of this build tree.
 no_instances() {
 	local what=$1 n
@@ -114,6 +124,9 @@ snapshot_real_tree() {
 # $WORK/<name>.log, ended with SIGTERM once its seam reports. Sets RUN_LOG.
 launch() {
 	local name=$1; shift
+	# Park on the way in, for the reason at park_pointer, and on the way out
+	# (end_instance), so no run inherits somebody else's pointer.
+	park_pointer
 	RUN_LOG=$WORK/$name.log
 	local cfg=$WORK/cfg-$name inst=$WORK/inst-$name
 	mkdir -p "$cfg" "$inst"
@@ -144,6 +157,7 @@ end_instance() {
 	kill -9 "$RUN_PID" 2>/dev/null
 	wait "$RUN_PID" 2>/dev/null
 	no_instances "$what"
+	park_pointer
 }
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,43 @@
+# qa/phase95 — the rows the two roads must write, field by field.
+#
+# Every value here is a measurement of the current build, and every one of them is
+# the owner's own road rather than a number the harness invented:
+#
+#   Language ▸ C ▸ C, ending in the language the buffer ends up with.
+#
+# The pins that are worth arguing about:
+#
+#   root-rows=27 child-rows=9   the shape of the reference's language table as the
+#                               Language menu renders it: 27 rows, of which the
+#                               letters are submenus ("KIXtart", "XML" and "YAML"
+#                               are single languages and stay flat), and 9 languages
+#                               under "C". If the language table changes, these move
+#                               and a person should look at why.
+#   row-index=4                 the "C" row's index in that menu.
+#   same-child=1                the submenu on screen is the one the pointer set out
+#                               for. Two windows would also be two windows if the
+#                               port closed the child and opened somebody else's.
+#   lost=0                      the claim this phase exists for: the submenu is still
+#                               on screen after the pointer moves toward it.
+#   language=c                  the selection took effect. "It stayed up" is worth
+#                               nothing if the row still cannot be clicked.
+#   shown=1 in the close section  the negative half: a row with no submenu closes the
+#                               child. A fix that only ever keeps submenus open has
+#                               not reproduced Windows, it has broken the menu.
+
+#section road
+begin ready=1 title=Language
+frame dumped-vs-server=1
+menu root-rows=27 row-index=4 sub=1
+submenu opened=1 child-rows=9 first-title=C
+stationary shown=2 same-child=1
+cross shown=2 lost=0
+cross-stayed shown=2 same-child=1
+select language=c from=normal popups=0
+
+#section close
+begin ready=1 title=Language
+frame dumped-vs-server=1
+hover shown=2
+next-row sub=1 shown=2 child-changed=1
+away-row row-title=KIXtart shown=1

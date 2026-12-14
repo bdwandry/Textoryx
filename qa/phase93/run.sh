@@ -164,6 +164,11 @@ no_instances() {
 	sleep 1
 }
 
+# park_pointer — warp the hardware pointer to the desktop, outside this app's window.
+# See qa/phase95's README: the pointer is shared, and a gate that warps it and walks
+# away leaves the next gate measuring wherever it was left.
+park_pointer() { python3 "$PORT/qa/phase54/wclick.py" park > /dev/null 2>&1; }
+
 snapshot_real_tree() {
 	( cd "$USERDIR_REAL" && { find plugins -type f -print
 		ls config.xml session.xml shortcuts.xml contextMenu.xml langs.xml stylers.xml \
@@ -176,6 +181,11 @@ snapshot_real_tree() {
 # $! the app's own pid rather than a subshell's.
 launch() {
 	local name=$1; shift
+	# The pointer is a shared resource and this phase's `click` step warps it with a
+	# real click. Park on the way in and on the way out (end_instance) so no run —
+	# here or in another gate — measures wherever the last one left it. qa/phase95's
+	# README keeps the measurement that made this a rule.
+	park_pointer
 	RUN_LOG=$WORK/$name.log
 	local cfg=$WORK/cfg-$name inst=$WORK/inst-$name
 	rm -rf "$cfg" "$inst"; mkdir -p "$cfg" "$inst"
@@ -216,6 +226,7 @@ end_instance() {
 	wait "$RUN_PID" 2>/dev/null
 	sleep 1
 	no_instances "$what"
+	park_pointer
 }
 
 # compare <section> <rows-file> <sentence> — the expected table's section against

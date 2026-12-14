@@ -344,6 +344,21 @@ enum {
 		[self _trackFromIndex:index];
 }
 
+// Phase 95 — where a title actually is, in screen coordinates, for the harness that
+// has to put a REAL pointer on it. The bar owns these rects: -_computeTitleRects
+// builds them, -drawRect: paints them and -_indexAtPoint: hit-tests them, so a
+// harness that measured its own idea of where "Language" sits would be clicking a
+// picture of the bar rather than the bar. An index past the end answers NSZeroRect
+// rather than reading past the vector.
+- (NSRect)titleScreenRectAtIndex:(NSUInteger)index
+{
+	if (index >= _titleRects.size())
+		return NSZeroRect;
+	NSRect r = _titleRects[index];
+	r = [self convertRect:r toView:nil];
+	return self.window ? [self.window convertRectToScreen:r] : r;
+}
+
 // Win32 mnemonic consumption for a menu title: "&&" is a literal '&', a single
 // '&' marks the access key and is dropped from the drawn text (the reference's
 // ModifyMenu stores the raw name and the system draws the underline; the bar

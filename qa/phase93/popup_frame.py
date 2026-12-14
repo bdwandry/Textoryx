@@ -54,6 +54,8 @@ cf.CFDictionaryGetValue.restype = ctypes.c_void_p
 cf.CFDictionaryGetValue.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 cf.CFNumberGetValue.restype = ctypes.c_bool
 cf.CFNumberGetValue.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
+cf.CFBooleanGetValue.restype = ctypes.c_bool
+cf.CFBooleanGetValue.argtypes = [ctypes.c_void_p]
 cg.CGWindowListCopyWindowInfo.restype = ctypes.c_void_p
 cg.CGWindowListCopyWindowInfo.argtypes = [ctypes.c_uint32, ctypes.c_uint]
 
@@ -106,8 +108,16 @@ def rect_of(bounds_dict):
     return None if any(v is None for v in out) else out
 
 
-# kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements
-WINDOWS = cg.CGWindowListCopyWindowInfo((1 << 16) | (1 << 12), 0)
+# kCGWindowListOptionAll, and the on-screen test is done here on the boolean.
+#
+# The name of kCGWindowListOptionOnScreenOnly is not what it returns: ordered-out
+# windows come back in it too, and their entries still carry a kCGWindowIsOnscreen key
+# whose value is FALSE. Testing that key for presence therefore reports a popup that
+# nobody can see — which is the mistake that made qa/phase95's first harness tell its
+# owner a submenu was still up when it had been closed (qa/phase95/README.md, lesson 1:
+# read the value, never "not None"). Here the same mistake would mean clicking a
+# popup that is not on screen: the step would then fail for the wrong reason.
+WINDOWS = cg.CGWindowListCopyWindowInfo(1 << 1, 0)
 LIVE = running_pids()
 for i in range(cf.CFArrayGetCount(WINDOWS)):
     d = cf.CFArrayGetValueAtIndex(WINDOWS, i)
@@ -116,6 +126,8 @@ for i in range(cf.CFArrayGetCount(WINDOWS)):
     if pid is None or int(pid) not in LIVE:
         continue
     if number(kv.get("kCGWindowLayer")) != POPUP_LAYER:
+        continue
+    if not cf.CFBooleanGetValue(kv.get("kCGWindowIsOnscreen")):
         continue
     b = kv.get("kCGWindowBounds")
     if not b:

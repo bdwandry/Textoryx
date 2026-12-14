@@ -115,6 +115,11 @@ NS_ASSUME_NONNULL_BEGIN
 // Programmatic open (QA screenshot hook) — runs the same tracking loop.
 - (void)openMenuAtIndex:(NSUInteger)index;
 
+// Phase 95 — the title's rect in SCREEN coordinates (Cocoa: bottom-left origin),
+// for a harness that must post a real pointer event at it. NSZeroRect for an index
+// past the end. The bar's own rects, not a re-derivation: see the implementation.
+- (NSRect)titleScreenRectAtIndex:(NSUInteger)index;
+
 // Windows menu bar height (96-dpi bar is 20px; 22 matches the macOS text
 // metrics used for the labels).
 + (CGFloat)barHeight;
