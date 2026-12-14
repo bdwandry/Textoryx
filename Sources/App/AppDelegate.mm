@@ -273,6 +273,7 @@ static NSString *NppW2NS(const std::wstring &w)
 // seam is started from a timer block and the call would otherwise not compile.
 - (void)_qa89Act;
 - (void)_qa90Act;
+- (void)_qa93Act:(NSString *)mode;
 // Redeclared readwrite for the owner; the public header (AppDelegate.h) keeps
 // it readonly for the dialog-ownership readers (NppOwnedDialog.mm).
 @property (nonatomic, strong, nullable) NSWindow *mainWindow;
@@ -2629,6 +2630,20 @@ private:
 			[weakSelf _qa90Act];
 		}];
 	}
+
+	// NPP_QA_PHASE93 (diagnostic, qa/phase93): the user's report of 2026-12-13
+	// 18:37 — File ▸ Open hard-crashed the app. Same timer reasoning as Phase 90
+	// above: the seam runs the panel code, which needs the launch to be over.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE93"] != nil)
+	{
+		NSString *qa93 = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE93"];
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa93Act:qa93];
+		}];
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -2727,6 +2742,67 @@ static NSWindow *_qa89NewlyVisibleAfter(NSSet<NSNumber *> *before)
 		if (w.isVisible && ![before containsObject:@(w.windowNumber)])
 			return w;
 	return nil;
+}
+
+// How many ORDINARY or FLOATING on-screen windows this pid has, from the
+// WindowServer's own list. Safe from any thread — CoreGraphics, no AppKit —
+// which is what makes it the probe for a process whose main thread is inside a
+// modal loop. Ordinary (0) and floating (8) is the answer, not "every window":
+// the port's own owner-drawn popup is layer 101 and stays in the on-screen list
+// after -orderOut: — the very window whose queued repaint is the defect — so
+// counting every window would say "a panel appeared" the moment a menu opened.
+// The Open panel is layer 8, the frame is layer 0.
+static int _qa93OnScreenWindowsForPid(int pid)
+{
+	const CFArrayRef list = CGWindowListCopyWindowInfo(
+		kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
+		kCGNullWindowID);
+	int n = 0;
+	if (list)
+	{
+		const CFIndex count = CFArrayGetCount(list);
+		for (CFIndex i = 0; i < count; ++i)
+		{
+			CFDictionaryRef d = (CFDictionaryRef)CFArrayGetValueAtIndex(list, i);
+			CFNumberRef owner = (CFNumberRef)CFDictionaryGetValue(
+				d, (__bridge const void *)@"kCGWindowOwnerPID");
+			CFNumberRef layer = (CFNumberRef)CFDictionaryGetValue(
+				d, (__bridge const void *)@"kCGWindowLayer");
+			int opid = 0, olevel = 0;
+			if (owner)
+				CFNumberGetValue(owner, kCFNumberIntType, &opid);
+			if (layer)
+				CFNumberGetValue(layer, kCFNumberIntType, &olevel);
+			if (opid == pid && (olevel == 0 || olevel == 8))
+				++n;
+		}
+		CFRelease(list);
+	}
+	return n;
+}
+
+// Watch this pid's ordinary and floating windows from a second thread and print
+// what follows a row's action: first that the Open panel came up, then, four
+// seconds later, that the process is still alive inside the panel's modal loop.
+// It has to be another thread and it has to be CoreGraphics: after the action the
+// main thread never returns from the panel, and a second thread may not touch
+// AppKit (see the three dismissed attempts in `panel` below). The second marker is
+// the claim — before the fix the process dies in the panel's first paint pass and
+// neither line is ever printed.
+static void _qa93WatchWindows(int pid, const char *what)
+{
+	[NSThread detachNewThreadWithBlock:^{
+		BOOL up = NO;
+		for (int i = 0; i < 2000 && !up; ++i)   // ~100 s: a human-scale click
+		{
+			up = _qa93OnScreenWindowsForPid(pid) >= 2;
+			[NSThread sleepForTimeInterval:0.05];
+		}
+		NSLog(@"p93: %@-panel-was-up=%d", @(what), (int)up);
+		[NSThread sleepForTimeInterval:4.0];
+		NSLog(@"p93: %@-app-still-alive=1 panel-still-up=%d", @(what),
+		      (int)(_qa93OnScreenWindowsForPid(pid) >= 2));
+	}];
 }
 
 // Post a key-down `delay` seconds from now, from a detached thread: the
@@ -3082,6 +3158,297 @@ static NSString *_qa90BandList(NSArray<NSNumber *> *ix)
 {
 	(void)note;
 	[self.dispatcher checkDocStatus];
+}
+
+// NPP_QA_PHASE93 (qa/phase93) — the user's report of 2026-12-13 18:37, with a
+// screenshot of the debugger: "The app just hard crashed when I click on
+// "File" --> Clicked "Open"". Four modes, each isolating one span of that road,
+// so a failure names the span that failed:
+//
+//   panel   the panel span of -[NppCommandDispatcher fileOpen]: +openPanel, the
+//           five properties, and the presentation. Presented non-modally, because
+//           a modal panel here cannot be dismissed by a harness (the three ways of
+//           trying it are recorded where the code is). This one never failed —
+//           measured — which is what proved the panel itself innocent.
+//   command -[NppCommandDispatcher nppInvoke:], the selector and target a menu row
+//           carries, sent straight: the row's action with no popup in front of it.
+//           The row is ? ▸ About, whose window is not modal, so the seam can report
+//           the result. This one never failed either — which is the point: the
+//           toolbar and the key-equivalent paths take this span, which is why they
+//           never showed the defect.
+//   click   the road as the user walked it — the File popup opened by the port's
+//           own -openMenuAtIndex: and the row reached by a REAL pointer click,
+//           which the harness posts onto the row's screen position (Quartz, from
+//           outside the process). THIS is the route that reproduces the defect,
+//           and the reason is a finding, not a detail: the pointer sitting on the
+//           popup makes the tracking loop queue a repaint of the level, and the
+//           teardown then empties that level out from under the queued repaint. The
+//           pre-fix run is in qa/phase93/README.md — the process dies inside
+//           -[NSOpenPanel runModal] within a second of the click (launcher status
+//           133, and EXC_BREAKPOINT at the throw under lldb, which is why the report
+//           named fileOpen), and the throw is -[NppMenuPopupController drawLevel:]
+//           indexing an emptied _levels.
+//   menu    the same road taken by the keyboard instead of the pointer: the
+//           popup's tracking loop, its teardown, the action dispatched after it,
+//           the panel's modal loop on top. Kept because it measures something the
+//           click cannot: it PASSES with the painter's guard removed, so the action
+//           and the panel are not the defect and the queued repaint is. Measured
+//           both ways on 2026-12-13. A harness that had stopped here would have
+//           called the bug fixed while it was still there.
+//   rows    the user's other worry — "I'm worred other menu items in the app bar
+//           will break". Four rows, four different menus, four different spans
+//           after the teardown: three that open a window (Settings ▸ Preferences,
+//           Search ▸ Find, ? ▸ About) and one that opens a panel (File ▸ Open).
+//           Every one of them shares the popup's paint path, so every one shared
+//           the defect; the step says which survived. Its File row takes the
+//           keyboard, so it is the span evidence, not the repro — see `click`.
+//
+// The row is chosen the way Phase 89 chooses one: the popup's type-ahead answers
+// as a row's mnemonic, and _qa89UniqueKeyIn finds the character that executes
+// exactly the wanted command. `click` is the exception — a pointer needs the row's
+// screen position, which is the popup's own frame from the window server plus the
+// port's row geometry (kPadV 2, kRowH 17), and it is the real click that
+// reproduces. The other modes stay keyboard-driven, which needs no Accessibility
+// grant: qa/phase90 gives the reasoning for that preference, and the click step
+// says plainly when the grant is missing rather than reporting a pass.
+//
+// The markers, since they are what a harness reads:
+//
+//   panel / command / rows' three window rows   printed by the seam itself, and
+//       each run ends with `p93: reported`.
+//   click, menu, and rows' File row             printed by an OBSERVER thread,
+//       because the row's action enters a modal panel and the main thread never
+//       returns to the seam. `<tag>-panel-was-up=1` is the action having run,
+//       `<tag>-app-still-alive=1 panel-still-up=1` four seconds later is the claim
+//       the report is about. The tag names the mode: `click-`, `menu-`, and
+//       `modal-` for the File row inside `rows`. Before the fix none of these lines
+//       appears: the process dies inside the panel's first paint pass, which is
+//       also why the user's 18:37 crash left no log of its own — the begin line was
+//       the last thing it said.
+- (void)_qa93Act:(NSString *)mode
+{
+	[NSApp activateIgnoringOtherApps:YES];
+	[self.mainWindow makeKeyAndOrderFront:nil];
+	const NSDate *qa93dl = [NSDate dateWithTimeIntervalSinceNow:12.0];
+	while (!NSApp.isActive && [qa93dl timeIntervalSinceNow] > 0)
+	{
+		NSEvent *ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+		                                 untilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]
+		                                    inMode:NSDefaultRunLoopMode
+		                                   dequeue:YES];
+		if (ev)
+			[NSApp sendEvent:ev];
+	}
+	NSLog(@"p93: begin mode=%@ active=%d", mode, (int)NSApp.isActive);
+	if (!NSApp.isActive)
+	{
+		NSLog(@"p93: reported (not active)");
+		return;
+	}
+
+	// The panel span, verbatim from -[NppCommandDispatcher fileOpen] (the
+	// CustomFileDialog port). Cancelled by -cancel: from a second thread: the
+	// panel is the shared one (+openPanel returns a singleton), and the stop has
+	// to land once its modal session is running, which the poll below waits for.
+	if ([mode isEqualToString:@"panel"])
+	{
+		NSOpenPanel *panel = [NSOpenPanel openPanel];
+		NSLog(@"p93: panel-created=%d", (int)(panel != nil));
+		panel.message = @"Open";
+		panel.prompt = @"Open";
+		panel.allowsMultipleSelection = YES;
+		panel.canChooseFiles = YES;
+		panel.canChooseDirectories = NO;
+		panel.allowsOtherFileTypes = YES;
+		NSLog(@"p93: panel-properties-set");
+		// Presented non-modally, and cancelled from the main queue once the seam
+		// has returned and the ordinary run loop is running again.
+		//
+		// Three ways of dismissing this were tried, and the record of why two of
+		// them are out is worth keeping:
+		//
+		//   -cancel: from a detached thread — throws. An AppKit panel answers to
+		//     the main thread only. The throw went to the port's crash handler, and
+		//     that is why the owner saw three "Unknown Exception" / "Recovery
+		//     initiating" / "Recovery success" boxes at 19:20 on 2026-12-13. Those
+		//     boxes are the product's real crash recovery (NppCrashRecovery.mm,
+		//     Phase 71, the port of the reference's crash recovery: "An exception
+		//     that we did not yet found its name is just caught" is its own
+		//     catch(...) wording, verbatim); the crash that provoked them was this
+		//     seam's, not the port's.
+		//   -cancel: from a main-queue block, with -runModal on the thread — inert.
+		//     -runModal owns the thread in NSModalPanelRunLoopMode and a default-mode
+		//     queue never runs: the panel sat on screen and nothing progressed, which
+		//     is what the owner's 19:29 screenshot shows.
+		//   Escape posted into the app event queue — inert for a panel. The popup's
+		//     tracking loop reads the queue raw (which is why Phase 89 dismisses a
+		//     popup that way), but a panel's modal loop takes key events through
+		//     AppKit's routing, which drops a synthetic event with no window number.
+		//
+		// So this mode measures the panel's construction and presentation, and says
+		// so; the MODAL span — the one the defect actually lived in, because that is
+		// the loop that serviced the dead popup's paint — is measured by `menu`
+		// below, which reaches it the way the user does.
+		__block BOOL qa93shown = NO;
+		[panel beginWithCompletionHandler:^(NSModalResponse r) {
+			NSLog(@"p93: panel-completion=%ld", (long)r);
+		}];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
+		               dispatch_get_main_queue(), ^{
+			NSOpenPanel *p = [NSOpenPanel openPanel];
+			qa93shown = p.isVisible;
+			[p cancel:nil];
+		});
+	}
+	// The row's action, without the popup: this is the span that survives the
+	// defect, which is why the toolbar and the key-equivalent paths never showed it.
+	// ? ▸ About is the row, not File ▸ Open, and deliberately so: the action is
+	// what is being measured here, and About's window is not modal, so the seam
+	// returns and says so. File ▸ Open's action blocks the thread inside the
+	// panel's modal loop — that span is `menu`'s, where it belongs.
+	else if ([mode isEqualToString:@"command"])
+	{
+		NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"About Notepad++"
+		                                              action:nil
+		                                       keyEquivalent:@""];
+		item.action = NSSelectorFromString(@"nppInvoke:");   // the row's own action
+		item.target = self.dispatcher;
+		item.tag = IDM_ABOUT;
+		NSSet<NSNumber *> *qa93before = _qa89VisibleWindows();
+		[NSApp sendAction:item.action to:item.target from:item];
+		_qa89Settle(0.5);
+		// The standard About panel's title is not "About" (AppKit composes it from
+		// the app's identity), so the window is found the way Phase 89 finds one:
+		// the diff of the visible-window set around the order.
+		NSWindow *about = _qa89NewlyVisibleAfter(qa93before);
+		NSLog(@"p93: command-action-returned about-spawned=%d", (int)(about != nil));
+		[about performClose:nil];
+	}
+	// The road as the user walked it: the File menu opened through the port's own
+	// tracking route, and the row reached by a REAL pointer click, which is what
+	// produces the condition the defect needs — the pointer sitting on the popup
+	// makes the tracking loop queue a repaint of the level, and the teardown then
+	// empties the level out from under that queued repaint. A keyboard route does
+	// not reproduce it: measured, the type-ahead route passes with the guard
+	// removed, which is the kind of thing a harness must find out about itself
+	// rather than be told. The click itself is posted by the harness (Quartz, from
+	// outside the process) onto the row's screen position; this mode only opens the
+	// menu and reports what followed, from the observer thread, because after the
+	// click the main thread belongs to the panel.
+	else if ([mode isEqualToString:@"click"])
+	{
+		NppMenuBarView *bar = self.menuBar;
+		const NSUInteger fileIdx = [bar.titles indexOfObject:@"File"];
+		if (fileIdx == NSNotFound)
+		{
+			NSLog(@"p93: reported (no File title)");
+			return;
+		}
+		_qa93WatchWindows(getpid(), "click");
+		[bar openMenuAtIndex:fileIdx];      // the harness clicks the row while this runs
+		_qa89Settle(1.0);
+		NSLog(@"p93: click-popup-closed");
+	}
+	// The whole road, and the road's only purpose is to die before the fix.
+	else if ([mode isEqualToString:@"menu"])
+	{
+		NppMenuBarView *bar = self.menuBar;
+		const NSUInteger fileIdx = [bar.titles indexOfObject:@"File"];
+		const unichar openKey = fileIdx != NSNotFound
+		                        ? _qa89UniqueKeyIn([self.dispatcher menuBarView:bar
+		                                                          menuForIndex:fileIdx],
+		                                           IDM_FILE_OPEN)
+		                        : 0;
+		NSLog(@"p93: menu file=%ld key=%C", (long)fileIdx, openKey);
+		if (fileIdx == NSNotFound || !openKey)
+		{
+			NSLog(@"p93: reported (no File menu or no unique key)");
+			return;
+		}
+		// Everything this mode claims is printed by the observer thread, and it
+		// has to be that way: once the row's action runs, the main thread belongs
+		// to the panel's modal loop and never comes back to this method — which is
+		// exactly the state the user is in when the app dies, and exactly why the
+		// report had no log to read. The observer must not touch AppKit — see the
+		// three dismissed attempts in `panel` above — so it asks the WindowServer
+		// (CoreGraphics) how many ordinary and floating windows this pid has. One
+		// is the frame; two is the Open panel, which can only mean the row's action
+		// ran. Then it waits, and says whether the process is still alive to say it:
+		// before the fix the process died inside the panel's first paint pass, so
+		// the second marker is the claim, measured rather than asserted.
+		_qa93WatchWindows(getpid(), "menu");
+		_qa89PostKeyAfterDelay(openKey, 0.5);
+		[bar openMenuAtIndex:fileIdx];      // never returns while the panel is up
+		_qa89Settle(1.0);
+		NSLog(@"p93: menu-popup-closed");
+	}
+	// One row per menu, each a different span after the teardown: the File row
+	// ends in a MODAL panel (the span the defect lived in) and the other three end
+	// in a window the seam can close and report on. The File row reports from the
+	// observer thread for the reason `menu` explains — its action never hands the
+	// main thread back.
+	else if ([mode isEqualToString:@"rows"])
+	{
+		// The modal row is LAST on purpose: its action never hands the main thread
+		// back (the panel's modal loop owns it from then on), so a row that ends in
+		// a panel would stop every row after it — a list that reports one row and
+		// calls it four is the kind of gate that tells you nothing.
+		const struct { const char *title; NSInteger cmd; BOOL modal; } rows[] = {
+			{ "Settings", IDM_SETTING_PREFERENCE, NO },
+			{ "Search",   IDM_SEARCH_FIND,        NO },
+			{ "?",        IDM_ABOUT,              NO },
+			{ "File",     IDM_FILE_OPEN,          YES },
+		};
+		NppMenuBarView *bar = self.menuBar;
+		for (size_t k = 0; k < sizeof(rows) / sizeof(rows[0]); ++k)
+		{
+			const char *title = rows[k].title;
+			const NSInteger cmd = rows[k].cmd;
+			const NSUInteger idx = [bar.titles indexOfObject:@(title)];
+			const unichar key = idx != NSNotFound
+			                    ? _qa89UniqueKeyIn([self.dispatcher menuBarView:bar
+			                                                     menuForIndex:idx], cmd)
+			                    : 0;
+			if (idx == NSNotFound || !key)
+			{
+				NSLog(@"p93: row=%s skipped no-title=%d no-key=%d", title,
+				      (int)(idx == NSNotFound), (int)(!key));
+				continue;
+			}
+			if (rows[k].modal)
+			{
+				// Said BEFORE the menu opens, so the row is in the log even when its
+				// action never hands the main thread back — which is the case here,
+				// and the reason the two markers that follow come from the observer.
+				NSLog(@"p93: row=%s cmd=%ld modal=1", title, (long)cmd);
+				_qa93WatchWindows(getpid(), "modal");
+				_qa89PostKeyAfterDelay(key, 0.5);
+				[bar openMenuAtIndex:idx];
+				_qa89Settle(1.0);
+				continue;
+			}
+			NSSet<NSNumber *> *before = _qa89VisibleWindows();
+			_qa89PostKeyAfterDelay(key, 0.5);
+			[bar openMenuAtIndex:idx];
+			_qa89Settle(0.5);
+			// Anything the row spawned is reported and closed, so the next row
+			// starts from the same window set the previous one started from.
+			NSWindow *spawned = _qa89NewlyVisibleAfter(before);
+			NSLog(@"p93: row=%s cmd=%ld spawned=%d app-alive=1", title,
+			      (long)cmd, (int)(spawned != nil));
+			while (spawned)
+			{
+				[spawned performClose:nil];
+				_qa89Settle(0.3);
+				spawned = _qa89NewlyVisibleAfter(before);
+			}
+		}
+	}
+	else
+	{
+		NSLog(@"p93: unknown mode %@", mode);
+	}
+	NSLog(@"p93: reported");
 }
 
 // ---------------------------------------------------------------------------

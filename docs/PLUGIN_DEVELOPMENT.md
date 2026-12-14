@@ -237,8 +237,8 @@ The port answers **104** of the reference's `NPPM_*` ids and relays the rest to 
 | `NPPN_BEFORESHUTDOWN` | `Sources/App/NppCommandDispatcher.mm:15788` |
 | `NPPN_BUFFERACTIVATED` | `Sources/App/NppViewManager.mm:760` |
 | `NPPN_CANCELSHUTDOWN` | `Sources/App/NppCommandDispatcher.mm:15862` |
-| `NPPN_CMDLINEPLUGINMSG` | `Sources/App/AppDelegate.mm:1119` |
-| `NPPN_DARKMODECHANGED` | `Sources/App/AppDelegate.mm:19785` |
+| `NPPN_CMDLINEPLUGINMSG` | `Sources/App/AppDelegate.mm:1120` |
+| `NPPN_DARKMODECHANGED` | `Sources/App/AppDelegate.mm:20151` |
 | `NPPN_DOCORDERCHANGED` | `Sources/App/NppCommandDispatcher.mm:16777` |
 | `NPPN_FILEBEFORECLOSE` | `Sources/App/NppViewManager.mm:814` |
 | `NPPN_FILEBEFOREDELETE` | `Sources/App/NppCommandDispatcher.mm:13566` |
@@ -255,15 +255,15 @@ The port answers **104** of the reference's `NPPM_*` ids and relays the rest to 
 | `NPPN_FILERENAMED` | `Sources/App/NppCommandDispatcher.mm:13642` |
 | `NPPN_FILESAVED` | `Sources/App/NppCommandDispatcher.mm:7520` |
 | `NPPN_GLOBALMODIFIED` | `Sources/App/NppCommandDispatcher.mm:2196` |
-| `NPPN_LANGCHANGED` | `Sources/App/AppDelegate.mm:674` |
+| `NPPN_LANGCHANGED` | `Sources/App/AppDelegate.mm:675` |
 | `NPPN_NATIVELANGCHANGED` | `Sources/App/NppCommandDispatcher.mm:18586` |
-| `NPPN_READONLYCHANGED` | `Sources/App/AppDelegate.mm:627` |
-| `NPPN_READY` | `Sources/App/AppDelegate.mm:2119` |
+| `NPPN_READONLYCHANGED` | `Sources/App/AppDelegate.mm:628` |
+| `NPPN_READY` | `Sources/App/AppDelegate.mm:2120` |
 | `NPPN_SHORTCUTREMAPPED` | `Sources/App/NppShortcutMapperDialog.mm:197` |
 | `NPPN_SHUTDOWN` | `Sources/App/NppCommandDispatcher.mm:15878` |
 | `NPPN_SNAPSHOTDIRTYFILELOADED` | `Sources/App/NppCommandDispatcher.mm:6836` |
-| `NPPN_TBMODIFICATION` | `Sources/App/AppDelegate.mm:1242` |
-| `NPPN_TOOLBARICONSETCHANGED` | `Sources/App/AppDelegate.mm:19492` |
+| `NPPN_TBMODIFICATION` | `Sources/App/AppDelegate.mm:1243` |
+| `NPPN_TOOLBARICONSETCHANGED` | `Sources/App/AppDelegate.mm:19858` |
 | `NPPN_WORDSTYLESUPDATED` | `Sources/App/NppCommandDispatcher.mm:2351` |
 
 **31 of the reference's 32 codes fire in this port**, read out of the code that posts them: every `NppPluginsNotify(...)` / `notifyPlugins:...` outside a self-test block. The ones that do not fire here are `NPPN_EXTERNALLEXERBUFFER` — see `docs/PLUGIN_API.md` §7.8 for why each is unreachable on this port. A plugin that gates on `NPPN_READY` before asking the host anything is correct on both products.

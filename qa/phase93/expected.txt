@@ -1,0 +1,89 @@
+# qa/phase93/expected.txt — the p93: table the seams must print.
+#
+# One row per claim, `key=value` pairs exactly as logged, grouped into the steps
+# that read them by `#section <name>` lines. A section's rows are compared in
+# order against the rows that step's run wrote; every field is a claim. The
+# seams' closing `p93: reported` line is not a row here — the step waits for it
+# before it reads anything, so its absence already fails the step, and a table
+# that repeats a precondition as a measurement is how a gate starts to lie. Every
+# token of every row is a `key=value` pair, and the comparison drops anything that
+# is not one: a bare word in this table would be a claim nothing checks, which is
+# the other way a gate starts to lie.
+#
+# The defect these rows hold shut is one line in -[NppMenuPopupController
+# drawLevel:]: `_levels[(NSUInteger)i]` on an array the popup's own teardown has
+# just emptied. The teardown is right (the menu is over), the queued repaint is
+# right (AppKit repaints what it was told to), and the painter had no answer for
+# "draw level 0 of a menu that no longer exists". Before the guard the row is an
+# NSRangeException from -[__NSArrayM objectAtIndexedSubscript:], thrown inside
+# AppKit's draw pass, and the process dies — measured on a build without the guard:
+# gone within a second of the click, launcher status 133, EXC_BREAKPOINT at the throw
+# under lldb, which is why the report said "hard crash" and named
+# -[NppCommandDispatcher fileOpen] while the Open panel was innocent.
+#
+#   click — the user's exact road, end to end, walked the way the user walked it:
+#   the File menu opened through the port's own tracking route and the row reached
+#   by a REAL pointer click, then the action, then the panel's modal loop.
+#
+#     panel-was-up    the row's ACTION ran: a second ordinary/floating window is
+#                 on screen for this pid, which only the Open panel can mean. It
+#                 is read by an observer thread from the WindowServer, because
+#                 from here on the main thread belongs to the panel's modal loop
+#                 and never returns — the same state the user is in, which is why
+#                 the report had no log of its own.
+#     app-still-alive four seconds later, still inside that modal loop, the
+#                 process is alive to say so. THIS is the claim of the report.
+#                 Before the fix the run prints `p93: begin` and nothing else.
+#
+#   open — the same road taken by the keyboard instead of the pointer, plus the
+#   row it chose. Kept because it says something the click row cannot: the defect
+#   is NOT in the action or the panel, since this road passes with the guard
+#   removed. Measured 2026-12-13: the type-ahead route closes the popup without
+#   queueing a repaint of it, so it never reaches the dead painter. A harness that
+#   had stopped at this road would have declared the bug fixed while it was still
+#   there, which is why the click road is the one that holds the claim.
+#
+#     file / key  the seam found the File title and the type-ahead character that
+#                 executes exactly IDM_FILE_OPEN in the live menu (mnemonic, with
+#                 the first-character fallback the popup itself uses)
+#
+#   panel — the panel span of fileOpen alone (openPanel, the five properties, the
+#   presentation). It never failed, and that is what proved the panel innocent:
+#   the same code, driven without the popup's teardown race, opens and closes.
+#
+#     created / properties-set   the panel was built and its five properties set
+#
+#   command — the selector and target a menu row carries, sent straight: the
+#   toolbar's and the key-equivalent's span, with no popup in front of it. It
+#   never failed, which is why those paths never showed the defect.
+#
+#     about-spawned  the action ran and a window appeared
+
+#section click
+begin mode=click active=1
+click-panel-was-up=1
+click-app-still-alive=1 panel-still-up=1
+
+#section open
+begin mode=menu active=1
+file=0 key=O
+menu-panel-was-up=1
+menu-app-still-alive=1 panel-still-up=1
+
+#section panel
+begin mode=panel active=1
+panel-created=1
+panel-properties-set
+
+#section command
+begin mode=command active=1
+command-action-returned about-spawned=1
+
+#section rows
+begin mode=rows active=1
+row=Settings cmd=48011 spawned=1 app-alive=1
+row=Search cmd=43001 spawned=1 app-alive=1
+row=? cmd=47000 spawned=1 app-alive=1
+row=File cmd=41002 modal=1
+modal-panel-was-up=1
+modal-app-still-alive=1 panel-still-up=1

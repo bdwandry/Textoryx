@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,075,504 bytes, sha256 `6a78149c6dc803e2924edac16dee948e…`, built 2026-12-13 18:10 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,818,444 bytes, sha256 `438ddeed57bbdffad13a288d93c4ea05…`, built 2026-12-13 18:10 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,213,839 bytes, sha256 `1ce740b43dd74237edc4f5d0cabfcd57…`, built 2026-12-13 20:57 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,915,426 bytes, sha256 `b1b6c3d877f7b41973e58c832a250fe5…`, built 2026-12-13 20:57 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 17:34; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 21:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -137,8 +137,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase90` | Phase 90 — the menu bar draws one highlight box, on the title the user is on | itself |
 | `qa/phase91` | Phase 91 — the launch console says nothing but the port's own lines | itself |
 | `qa/phase92` | Phase 92 — the console Xcode shows, measured instead of assumed | itself |
+| `qa/phase93` | Phase 93 — File ▸ Open came back; the popup that had carried the row did not | itself |
 
-**26 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**27 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -490,7 +491,8 @@ it again whenever the reference moves.
    value for every input (Phase 87), the float that quietly un-parented the panel it
    moved (Phase 88), the highlight box that no state question could see (Phase 90), the
    cursors whose absence printed nothing to the one file descriptor every harness read
-   (Phase 91), the console that only a debugger can show (Phase 92).
+   (Phase 91), the console that only a debugger can show (Phase 92), and the menu whose
+   teardown left a queued repaint with nothing to draw (`qa/phase93`).
 
    And an instrument can be wrong about itself. Ten harnesses launched the self-test
    with whatever directory they were invoked from, and `NppSelfTest.cpp` opens
@@ -501,6 +503,21 @@ it again whenever the reference moves.
    found it by tripping over it twice, in its own step and then in `qa/phase81`; the
    launches now `cd` to the port root. If a number depends on where the person running
    it stood, it is a number about the harness.
+
+   The same is true of the road the harness walks. `qa/phase93`'s first version drove
+   File ▸ Open with the keyboard and passed — against a build with the defect put back
+   in, it still passed, because type-ahead closes a popup without queueing a repaint of
+   it and the defect needs that repaint. Only a real pointer click reproduces it, so the
+   gate posts one, and the keyboard road stayed as the evidence that the Open panel and
+   the row's action are not the cause. Four things in that harness would have made it
+   report a pass it had not measured, and all four are written down where the code is: a
+   **zombie answers `kill -0`**, so a dead process looked like a slow one; the window
+   server lists ordered-out windows and windows of processes that exited, so "a second
+   window appeared" needed a layer and a live-pid filter; `kCGWindowBounds` is a
+   dictionary of CFNumbers, not a `CGRect`; and a step that waits for the *first* marker
+   compares only the rows it happened to catch. A seam must also not touch AppKit from a
+   detached thread: the port's own crash recovery then puts three boxes on the owner's
+   screen, as it did here on 2026-12-13, correctly, because the harness had crashed.
 
 And one thing that is deliberately **not** a phase, because it needs an Apple developer
 account and a certificate rather than a code change: distribution — a Developer ID,

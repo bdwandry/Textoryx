@@ -1056,6 +1056,35 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 // ---------------------------------------------------------------------------
 - (void)drawLevel:(NSInteger)i
 {
+	// A popup that is gone has nothing left to paint. The teardown (-_trackMenu:…'s
+	// tail, and -_closeAll) orders the level windows out and empties _levels, but
+	// `orderOut:` does not clear a display flag the window already carries, and the
+	// level's host view keeps its `levelIndex` — so AppKit can ask a dead level to
+	// draw again, from its own pass, at any later moment it wants the window
+	// recomposed. That is the user's report of 2026-12-13 18:37: File ▸ Open, and
+	// the death is here on this line, not in the Open panel.
+	//
+	//   1. -[_trackMenu:…] tears down: orderOut: each level, `_levels removeAllObjects`.
+	//   2. It sends the chosen row's action (the deliberate order — see the comment
+	//      there: the parent must be back on top before an action spawns a window).
+	//   3. -[NppCommandDispatcher fileOpen] enters -[NSOpenPanel runModal].
+	//   4. The modal loop services the display the ordered-out popup still wants:
+	//      -[NppMenuPopupHostView drawRect:] → -drawLevel:0 → `_levels[0]` on an
+	//      empty array → `-[__NSArrayM objectAtIndexedSubscript:]` raises
+	//      NSRangeException → uncaught through AppKit's draw pass → the process
+	//      dies. Measured on a build without this guard: the launcher reports 133
+	//      (SIGTRAP) within a second of the click, and under lldb the stop is
+	//      EXC_BREAKPOINT at the throw — which is why the report said "hard crash"
+	//      and named fileOpen while the panel was fine.
+	//
+	// The panel itself is innocent — measured: the same panel code from the same
+	// build, driven without the popup's teardown race, opens and closes cleanly.
+	// Every owner-drawn popup shares this paint path — the thirteen menu-bar
+	// titles, the toolbar's two menus, the tab-strip and the tray popups — so the
+	// guard belongs here, at the one entry, and not at the File menu.
+	if (i < 0 || (NSUInteger)i >= _levels.count)
+		return;
+
 	NppMenuLevel *lvl = _levels[(NSUInteger)i];
 	const NSRect b = lvl.hostView.bounds;
 	const BOOL deepest = (NSUInteger)i == _levels.count - 1;
