@@ -475,11 +475,16 @@ for s in "${steps[@]}"; do
 done
 
 # The witnesses, again. A run that moved any of them is a failing run whatever the checks said.
-SESS_BEFORE=$(cat "$SESSION_BEFORE")
-SESS_AFTER=$(cat "$SESSION_AFTER")
 DOCK_AFTER=$(dock_count)
 snapshot_real_tree "$TREE_AFTER"
 md5 -q "$USERDIR_REAL/session.xml" > "$SESSION_AFTER" 2>/dev/null
+# Both digests are read only AFTER the after-snapshot is written. They were read before it
+# once, which made the line below compare this run's before-digest against a file the
+# PREVIOUS run had left behind — a check that could not see a change this run made, and
+# still printed "untouched" with a digest that was simply stale. Found on 2026-12-13 by
+# qa/phase94's run of this gate: the digest it printed was not the tree's current one.
+SESS_BEFORE=$(cat "$SESSION_BEFORE")
+SESS_AFTER=$(cat "$SESSION_AFTER")
 say ""
 if diff -q "$TREE_BEFORE" "$TREE_AFTER" >/dev/null 2>&1; then
 	say "user's settings tree: identical to before"

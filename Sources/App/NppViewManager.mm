@@ -410,7 +410,22 @@
 	if (_docMapViewSwitchedHook)
 		_docMapViewSwitchedHook();
 
-	// snapshot mode backupCurrentBuffer() — Phase 24 (factory default off).
+	// Notepad_plus.cpp:5067-5072 — snapshot mode's "Before switching off, synchronize
+	// backup file". Phase 24 left this as a comment on the note that the feature is
+	// "factory default off", and that note is wrong: NppGUI::_isSnapshotMode is factory
+	// ON (Parameters.h:871, NppAppDefaults.h:233), and the owner's own config.xml asks for
+	// a 3000 ms snapshotBackupTiming. Phase 94 restores it.
+	//
+	// The position is the reference's, after the swap above, so this reads the view being
+	// switched TO. That looks like the wrong buffer and is the reference's own split of the
+	// work: the outgoing one is synced by activateBuffer (Notepad_plus.cpp:5265-5272), which
+	// every caller of this method runs next. Both were missing; only one of them loses your
+	// text, and qa/phase94 measures which.
+	if (nppAppDefaults().isSnapshotMode())
+	{
+		// Before switching off, synchronize backup file
+		MainFileManager.backupCurrentBuffer();
+	}
 
 	[self _updateTabBarFocus];
 	[self notifyBufferActivated:[_pEditView getCurrentBufferID] view:[self currentView]];
@@ -668,6 +683,24 @@
 
 - (BOOL)activateBuffer:(BufferID)id whichOne:(int)whichOne force:(BOOL)force
 {
+	// Notepad_plus.cpp:5265-5272 — verbatim, and the call the owner's report of
+	// 2026-12-13 21:34 was really about: "restore whatever text I had in there. Even if I
+	// didn't actually save them to a specific file." That pre-caching is snapshot mode's
+	// backup file, and backupCurrentBuffer() writes only the CURRENT buffer — so this is
+	// the only thing that ever saves the text of a tab you switch away from. The 7 s timer
+	// (NppBigSwitch.cpp:1010) and the exit path (:2960) both see only the tab you are
+	// standing on. Measured without it, on four tabs holding a distinct text each: the
+	// session wrote four <File> entries but ONE backup file (the other three entries got an
+	// empty backupFilePath — getCurrentOpenedFiles still counts a document that has
+	// content, Notepad_plus.cpp:6615-6616), and the relaunch restored ONE tab. Three tabs
+	// of text were gone. qa/phase94's `spread` mode is that road.
+	bool isSnapshotMode = nppAppDefaults().isSnapshotMode();
+	if (isSnapshotMode)
+	{
+		// Before switching off, synchronize backup file
+		MainFileManager.backupCurrentBuffer();
+	}
+
 	Buffer * pBuf = MainFileManager.getBufferByID(id);
 	bool reload = pBuf->getNeedReload();
 	if (reload)

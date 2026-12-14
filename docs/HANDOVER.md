@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,213,839 bytes, sha256 `1ce740b43dd74237edc4f5d0cabfcd57…`, built 2026-12-13 20:57 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,915,426 bytes, sha256 `b1b6c3d877f7b41973e58c832a250fe5…`, built 2026-12-13 20:57 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,215,173 bytes, sha256 `5174c3411ae419d4a97707fdd6bf061f…`, built 2026-12-13 23:00 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,919,121 bytes, sha256 `f1bcd455b938994b20a09db7644e4e96…`, built 2026-12-13 23:01 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 21:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3457 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-13 22:57; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -138,8 +138,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase91` | Phase 91 — the launch console says nothing but the port's own lines | itself |
 | `qa/phase92` | Phase 92 — the console Xcode shows, measured instead of assumed | itself |
 | `qa/phase93` | Phase 93 — File ▸ Open came back; the popup that had carried the row did not | itself |
+| `qa/phase94` | Phase 94 — the text of a tab you left behind comes back | itself |
 
-**27 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**28 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **67 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -491,8 +492,10 @@ it again whenever the reference moves.
    value for every input (Phase 87), the float that quietly un-parented the panel it
    moved (Phase 88), the highlight box that no state question could see (Phase 90), the
    cursors whose absence printed nothing to the one file descriptor every harness read
-   (Phase 91), the console that only a debugger can show (Phase 92), and the menu whose
-   teardown left a queued repaint with nothing to draw (`qa/phase93`).
+   (Phase 91), the console that only a debugger can show (Phase 92), the menu whose
+   teardown left a queued repaint with nothing to draw (`qa/phase93`), and the four
+   places a tab stops being the one you are looking at, none of which wrote its backup
+   (`qa/phase94`).
 
    And an instrument can be wrong about itself. Ten harnesses launched the self-test
    with whatever directory they were invoked from, and `NppSelfTest.cpp` opens
@@ -518,6 +521,17 @@ it again whenever the reference moves.
    compares only the rows it happened to catch. A seam must also not touch AppKit from a
    detached thread: the port's own crash recovery then puts three boxes on the owner's
    screen, as it did here on 2026-12-13, correctly, because the harness had crashed.
+
+   Wider than the complaint is part of it too. `qa/phase94`'s report was "I make four
+   tabs, quit, and the text is gone" — and the road in that sentence **passes with the
+   defect in the tree**, because the text sits in the tab that is active when you quit,
+   which is the one tab the exit path can save. The bug was in the tabs you had switched
+   away from, and `backupCurrentBuffer()` only ever writes the one you are standing on:
+   the reference calls it from six places, and the port had wired the two that run on a
+   clock while missing the four that run on a click. So the gate owns a step the report
+   never described — a different text in every tab, walked in tab order — and that step
+   is the one that fails when the fix is removed. A harness that walks only the road the
+   user described measures the user's words, not the mechanism behind them.
 
 And one thing that is deliberately **not** a phase, because it needs an Apple developer
 account and a certificate rather than a code change: distribution — a Developer ID,

@@ -274,6 +274,7 @@ static NSString *NppW2NS(const std::wstring &w)
 - (void)_qa89Act;
 - (void)_qa90Act;
 - (void)_qa93Act:(NSString *)mode;
+- (void)_qa94Act:(NSString *)mode;
 // Redeclared readwrite for the owner; the public header (AppDelegate.h) keeps
 // it readonly for the dialog-ownership readers (NppOwnedDialog.mm).
 @property (nonatomic, strong, nullable) NSWindow *mainWindow;
@@ -2644,6 +2645,22 @@ private:
 			[weakSelf _qa93Act:qa93];
 		}];
 	}
+
+	// NPP_QA_PHASE94 (diagnostic, qa/phase94): the user's report of 2026-12-13
+	// 21:34 — new tabs and the text typed into them must come back after a quit and
+	// a relaunch. `make` walks the first half and quits the way ⌘Q does; `check`
+	// walks the second. The timer is the same reasoning as Phase 90 above: the tab
+	// and buffer model has to be the one a finished launch leaves behind.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE94"] != nil)
+	{
+		NSString *qa94 = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE94"];
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa94Act:qa94];
+		}];
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -3449,6 +3466,186 @@ static NSString *_qa90BandList(NSArray<NSNumber *> *ix)
 		NSLog(@"p93: unknown mode %@", mode);
 	}
 	NSLog(@"p93: reported");
+}
+
+// NPP_QA_PHASE94 (qa/phase94) — the owner's report of 2026-12-13 21:34: "when I open
+// the app and let say make 4 new empty tabs. Then close the program. Then re-open the
+// program. I would expect the same 4 tabs to be opened and restore whatever text I had
+// in there. Even if I didn't actually save them to a specific file. The normal windows
+// version does this just fine and does some sort of pre-caching or saving of a
+// document, even if I didn't actually save it. So can you fix this please."
+//
+// That "pre-caching" has a name in the reference: snapshot mode (NppGUI::_isSnapshotMode,
+// Parameters.h:871 — factory ON, NppAppDefaults.h:233 here). A document you never saved
+// is written to %USER%\backup\<name>@<timestamp> and remembered in session.xml's
+// backupFilePath, and the next launch reads its CONTENT from that backup file
+// (NppIO.cpp:2540-2547). The reference keeps that file in step with the document from
+// six places. The port had two of them — the 7 s timer (NppBigSwitch.cpp:1010) and the
+// exit path (:2960) — and was missing the four that run while you work:
+//
+//   Notepad_plus.cpp:5070        switchEditViewTo — before the edit view changes
+//   Notepad_plus.cpp:5271        activateBuffer   — before the buffer changes
+//   NppNotification.cpp:969/983  a click on the other view's tab bar
+//
+// The one that carries the owner's text is activateBuffer. backupCurrentBuffer() writes
+// only the CURRENT buffer, so nothing else ever saves the text of a tab you have left
+// behind: the timer sees only the tab you are on, and the exit path sees only the tab you
+// are on when you quit. Without the switch-time sync, a tab you typed in and then clicked
+// away from comes back EMPTY — which is what "restore whatever text I had in there"
+// describes. `spread` drives exactly that, and nothing else does.
+//
+// Two skips belong to the reference's design and are pinned here rather than "fixed": an
+// untitled document with NO content is never written to session.xml at all
+// (Notepad_plus.cpp:6615-6616, `if (buf->isUntitled() && buf->docLength() == 0)
+// continue;`) — so N empty tabs come back as none, on Windows too — and -nosession
+// switches the whole mechanism off (isSnapshotMode()'s third term). The reference's own
+// design note says an untitled document enters the backup system only once it is
+// modified: Buffer.cpp:1280, "when a untitled document starts being modified, a backup
+// file will be created".
+//
+// The modes are the owner's road, split where a quit has to be a separate launch:
+//
+//   make    the owner's road from the screenshot: three IDM_FILE_NEW after the boot
+//           document — four tabs, the fourth active — the text, then ⌘Q (NSApp
+//           terminate:), where the exit-time backup and the session write happen. The
+//           active tab is the one the exit path can save, so this mode passes even with
+//           the defect in the tree; it is here to pin that plain case, so that the
+//           finding reads as "the tabs you left behind" and not "session restore is
+//           broken".
+//   spread  four tabs, a DIFFERENT text in each, walked in tab order, no wait for the
+//           timer, then ⌘Q. This is the mode that fails with the defect.
+//   empty   four tabs, nothing typed in any of them, then ⌘Q. The other half of the
+//           report: the reference drops an untitled document with no content from the
+//           session (Notepad_plus.cpp:6615-6616), so four empty tabs come back as one
+//           fresh "new 1" — on Windows too. Pinned so it stays a decision and not a
+//           surprise.
+//   check   what the next launch restored: one line per tab with the facts that decide
+//           everything (name, content length, dirty and modified flags, whether it has a
+//           backup file), then one line per tab with its text — read by activating that
+//           tab, the way clicking it would.
+//
+// The text goes in through SCI_APPENDTEXT, which is what a keystroke becomes: the port's
+// own SCN_MODIFIED handler then sets the modified status the snapshot backup reads (that
+// handler's Phase-24 note), so a seam that wrote text some other way would be testing a
+// document the backup code does not recognise.
+//
+// Both reported strings are space-free on purpose — the name's spaces become "~" and the
+// texts are hyphen-joined. The harness compares key=value tokens, so a space would split
+// "new 4" into a claim about "new" and a stray token that nothing compares: the trap
+// Phase 93 recorded when `app-alive` turned out to be a claim nothing checked. The
+// backup path is reported as set/none for the same reason — the real one holds a space in
+// "Application Support" and another in "new 4".
+- (void)_qa94Act:(NSString *)mode
+{
+	[NSApp activateIgnoringOtherApps:YES];
+	[self.mainWindow makeKeyAndOrderFront:nil];
+	const NSDate *qa94dl = [NSDate dateWithTimeIntervalSinceNow:12.0];
+	while (!NSApp.isActive && [qa94dl timeIntervalSinceNow] > 0)
+	{
+		NSEvent *ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+		                                 untilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]
+		                                    inMode:NSDefaultRunLoopMode
+		                                   dequeue:YES];
+		if (ev)
+			[NSApp sendEvent:ev];
+	}
+	NppEditorView *edit = self.viewManager.editView;
+	NppDocTabModel *tab = [self.viewManager docTabForView:MAIN_VIEW];
+	NSLog(@"p94: begin mode=%@ active=%d tabs=%zu snapshot=%d remember=%d timing=%llu",
+	      mode, (int)NSApp.isActive, tab ? (size_t)tab->nbItem() : 0,
+	      (int)nppAppDefaults().isSnapshotMode(),
+	      (int)nppAppDefaults()._rememberLastSession,
+	      (unsigned long long)nppAppDefaults()._snapshotBackupTiming);
+	if (!NSApp.isActive || !edit || !tab)
+	{
+		NSLog(@"p94: reported (not ready)");
+		return;
+	}
+
+	// One line per tab. `len` decides whether getCurrentOpenedFiles writes the entry at
+	// all (an untitled document with no content is skipped, Notepad_plus.cpp:6615-6616);
+	// `backup` decides whether the next launch has any content to read; `dirty` and `mod`
+	// are what the snapshot backup and the close-time prompt look at — a tab the backup
+	// ran on leaves `mod` at 0, which is how "it was synced" is visible here.
+	void (^dump)(NSString *) = ^(NSString *when)
+	{
+		for (size_t i = 0; i < tab->nbItem(); ++i)
+		{
+			Buffer *b = MainFileManager.getBufferByID(tab->getBufferByIndex(i));
+			NSLog(@"p94: %@-tab%zu name=%@ len=%zu dirty=%d mod=%d untitled=%d backup=%@",
+			      when, i + 1,
+			      [NppW2NS(b->getFileName() ? b->getFileName() : L"")
+			          stringByReplacingOccurrencesOfString:@" " withString:@"~"],
+			      b->docLength(), (int)b->isDirty(), (int)b->isModified(),
+			      (int)b->isUntitled(), b->getBackupFileName().empty() ? @"none" : @"set");
+		}
+	};
+
+	// The active tab's text, in one token.
+	NSString *(^activeText)(void) = ^NSString *
+	{
+		const char *p = reinterpret_cast<const char *>([edit execute:SCI_GETCHARACTERPOINTER]);
+		const sptr_t len = [edit execute:SCI_GETLENGTH];
+		if (!p || len <= 0)
+			return @"-";
+		return [NSString stringWithUTF8String:std::string(p, (size_t)len).c_str()];
+	};
+
+	if ([mode isEqualToString:@"make"] || [mode isEqualToString:@"spread"]
+	    || [mode isEqualToString:@"empty"])
+	{
+		NSString *const tag = [mode isEqualToString:@"make"] ? @"make"
+		              : [mode isEqualToString:@"spread"] ? @"spread" : @"empty";
+		for (int i = 0; i < 3; ++i)
+			[self.dispatcher command:IDM_FILE_NEW];
+		if ([mode isEqualToString:@"make"])
+		{
+			// the owner's own text, from the screenshot
+			const char *text = "sdadsda";
+			[edit execute:SCI_APPENDTEXT withW:(sptr_t)strlen(text) withL:(sptr_t)text];
+		}
+		else if ([mode isEqualToString:@"spread"])
+		{
+			// One distinct text per tab, typed in tab order, each tab left behind for the
+			// next. Nothing waits for the snapshot timer (7000 ms, and the owner's own
+			// config.xml asks for 3000), so the only thing that can save a tab's text is
+			// the sync the reference runs before it switches off that tab.
+			for (size_t i = 0; i < tab->nbItem(); ++i)
+			{
+				[self.viewManager activateBuffer:tab->getBufferByIndex(i) whichOne:MAIN_VIEW];
+				char text[32];	// "text-in-tab-1", "-2", … — one per tab, 1-based
+				const int n = snprintf(text, sizeof(text), "text-in-tab-%zu", i + 1);
+				[edit execute:SCI_APPENDTEXT withW:(sptr_t)n withL:(sptr_t)text];
+				_qa89Settle(0.1);
+			}
+		}
+		_qa89Settle(0.5);
+		dump(tag);
+		NSLog(@"p94: %@-quitting", tag);
+		// The owner's ⌘Q. Everything the report is about happens inside this call: the
+		// snapshot backup of the current buffer, then the session.xml write.
+		[NSApp terminate:nil];
+		return;
+	}
+	else if ([mode isEqualToString:@"check"])
+	{
+		dump(@"check");
+		NSLog(@"p94: check-active-index=%zu", (size_t)tab->getCurrentTabIndex() + 1);
+		// Read every tab's text by activating it — what clicking the tab does, and the
+		// only way to see a document that is not on screen. A tab whose text was never
+		// backed up reads back empty here, which is the claim the gate holds.
+		for (size_t i = 0; i < tab->nbItem(); ++i)
+		{
+			[self.viewManager activateBuffer:tab->getBufferByIndex(i) whichOne:MAIN_VIEW];
+			_qa89Settle(0.1);
+			NSLog(@"p94: check-tab%zu-text=%@", i + 1, activeText());
+		}
+	}
+	else
+	{
+		NSLog(@"p94: unknown mode %@", mode);
+	}
+	NSLog(@"p94: reported");
 }
 
 // ---------------------------------------------------------------------------
@@ -20260,6 +20457,18 @@ public:
 	// read back later. Runs before switchEditViewTo, while _pEditView is still
 	// the view the click happened in.
 	[self.dispatcher documentPeekerSaveSnapshot];
+	// NppNotification.cpp:963-971 and :977-985 — a click that lands on the OTHER view's
+	// strip synchronizes the view being switched off before the switch happens. The
+	// reference gets two notifications here (NM_CLICK, then TCN_SELCHANGE) and this port
+	// gets one (AppKit has no such pair), so the reference's condition — the active view is
+	// not the clicked bar's own — is what "before the switch" means on this road. Phase 94;
+	// switchEditViewTo's own sync (Notepad_plus.cpp:5070) runs after the swap and so reads
+	// the view being switched TO, which is why the reference needs both.
+	if ([self.viewManager currentView] != iView && nppAppDefaults().isSnapshotMode())
+	{
+		// Before switching off, synchronize backup file
+		MainFileManager.backupCurrentBuffer();
+	}
 	[self.viewManager switchEditViewTo:iView];
 	if (changed && index != -1)
 	{

@@ -1,0 +1,76 @@
+# Phase-94 expected rows — what the two launches of each road must report.
+#
+# Written from the runs of 2026-12-13 22:20 on the fixed Debug bundle, not from what
+# the code says should happen. The roads are two launches over one sandbox settings
+# directory: the quitting launch (three IDM_FILE_NEW, the text, then ⌘Q) and the
+# relaunch that reads back what the session held.
+#
+# The columns are the ones that decide the outcome:
+#
+#   len      an untitled document with len=0 is never written to session.xml at all
+#            (Notepad_plus.cpp:6615-6616), so an empty tab is not restorable by design
+#   backup   whether the buffer has a snapshot backup file. This is the column the
+#            defect moved: without the switch-time sync it stays `none` for every tab
+#            you leave behind, and the next launch has nothing to read
+#   mod      the modified flag the snapshot backup reads. A tab the backup ran on
+#            leaves it at 0, so `mod=0 backup=set` is "synced", and
+#            `mod=1 backup=none` on the last row is the tab you are standing on — the
+#            exit path is what saves that one
+#   name     the display name, with its spaces written as `~`. The harness compares
+#            key=value tokens and a space would split "new 4" in half
+#   backup=  reported as set/none, never as a path: the real one holds a space in
+#            "Application Support" and another in "new 4@…"
+#
+# Without the fix (measured 22:08 on a build whose activateBuffer lacked the sync), the
+# spread road's quitting run reads `mod=1 backup=none` on ALL FOUR rows, its session
+# writes four <File> entries with three empty backupFilePath attributes and one backup
+# file, and its relaunch restores ONE tab — `check-tab1 name=new~4 … backup=set` and
+# nothing else. Three tabs of text gone, which is the report.
+
+#section spread-quit
+begin mode=spread active=1 tabs=1 snapshot=1 remember=1 timing=7000
+spread-tab1 name=new~1 len=13 dirty=1 mod=0 untitled=1 backup=set
+spread-tab2 name=new~2 len=13 dirty=1 mod=0 untitled=1 backup=set
+spread-tab3 name=new~3 len=13 dirty=1 mod=0 untitled=1 backup=set
+spread-tab4 name=new~4 len=13 dirty=1 mod=1 untitled=1 backup=none
+spread-quitting
+
+#section spread-back
+begin mode=check active=1 tabs=4 snapshot=1 remember=1 timing=7000
+check-tab1 name=new~1 len=13 dirty=1 mod=0 untitled=1 backup=set
+check-tab2 name=new~2 len=13 dirty=1 mod=0 untitled=1 backup=set
+check-tab3 name=new~3 len=13 dirty=1 mod=0 untitled=1 backup=set
+check-tab4 name=new~4 len=13 dirty=1 mod=0 untitled=1 backup=set
+check-active-index=4
+check-tab1-text=text-in-tab-1
+check-tab2-text=text-in-tab-2
+check-tab3-text=text-in-tab-3
+check-tab4-text=text-in-tab-4
+
+#section road-quit
+begin mode=make active=1 tabs=1 snapshot=1 remember=1 timing=7000
+make-tab1 name=new~1 len=0 dirty=0 mod=0 untitled=1 backup=none
+make-tab2 name=new~2 len=0 dirty=0 mod=0 untitled=1 backup=none
+make-tab3 name=new~3 len=0 dirty=0 mod=0 untitled=1 backup=none
+make-tab4 name=new~4 len=7 dirty=1 mod=1 untitled=1 backup=none
+make-quitting
+
+#section road-back
+begin mode=check active=1 tabs=1 snapshot=1 remember=1 timing=7000
+check-tab1 name=new~4 len=7 dirty=1 mod=0 untitled=1 backup=set
+check-active-index=1
+check-tab1-text=sdadsda
+
+#section empty-quit
+begin mode=empty active=1 tabs=1 snapshot=1 remember=1 timing=7000
+empty-tab1 name=new~1 len=0 dirty=0 mod=0 untitled=1 backup=none
+empty-tab2 name=new~2 len=0 dirty=0 mod=0 untitled=1 backup=none
+empty-tab3 name=new~3 len=0 dirty=0 mod=0 untitled=1 backup=none
+empty-tab4 name=new~4 len=0 dirty=0 mod=0 untitled=1 backup=none
+empty-quitting
+
+#section empty-back
+begin mode=check active=1 tabs=1 snapshot=1 remember=1 timing=7000
+check-tab1 name=new~1 len=0 dirty=0 mod=0 untitled=1 backup=none
+check-active-index=1
+check-tab1-text=-
