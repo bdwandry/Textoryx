@@ -27,10 +27,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,234 bytes, sha256 `ce2fbace4de47733d781ff3569637f20…`, built 2026-12-14 15:26 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,924,670 bytes, sha256 `67b7cf01f2f1a369ebb3eef1583b5a90…`, built 2026-12-14 15:26 |
+| `npp.8.9.9.1.Installer.arm64.dmg` | 6,178,238 bytes, sha256 `4493ba05d696ef7a994afc711af82ecc…`, built 2026-12-14 16:00 |
+| `npp.8.9.9.1.portable.arm64.zip` | 5,924,669 bytes, sha256 `6b67e33d1c37dd32b1e1d451a2fe2f19…`, built 2026-12-14 16:00 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 15:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 16:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*

@@ -191,19 +191,26 @@ void NppPluginsManager::clearPlugins()
 	// load. The reference never unloads anything — it has no clearPlugins() at all
 	// — so there _pluginsCommands can only ever grow and nothing in it can go
 	// stale; here the port added the unload and this list was left behind. Every
-	// entry is a RAW function pointer into the module being dlclose'd
-	// (`addInMenuFromPMIndex`'s `emplace_back`), so keeping them means
-	// runPluginCommand(i) calls
-	// freed memory, and that a second load appends to the stale rows instead of
-	// replacing them — which also shifts the flat indices the menu's cmdIDs
-	// (ID_PLUGINS_CMD + index) and the Shortcut Editor's rows are built from.
-	// Measured 2026-12-14: the Phase-67 self-test's unload-then-reload road died of
-	// exactly this, SIGBUS at an address inside the reloaded bundle's __DATA_CONST
-	// (DiagnosticReports/Notepad++-2026-12-14-123944.ips, lr in
+	// entry is a RAW function pointer into the module being dlclose'd — the
+	// `emplace_back` in addInMenuFromPMIndex — so keeping them means
+	// runPluginCommand(i) calls freed memory, and that a second load appends to the
+	// stale rows instead of replacing them, which also shifts the flat indices the
+	// menu's cmdIDs (ID_PLUGINS_CMD + index) and the Shortcut Editor's rows are
+	// built from. Measured 2026-12-14: the Phase-67 self-test's unload-then-reload
+	// road died of exactly this, SIGBUS at an address inside the reloaded bundle's
+	// __DATA_CONST (DiagnosticReports/Notepad++-2026-12-14-123944.ips, lr in
 	// runPluginCommand()); it had passed twenty runs first because dyld reused the
 	// old address and the stale pointer landed on equivalent code. A use-after-free
 	// that works by luck is still a use-after-free.
 	_pluginsCommands.clear();
+	// _menuInitialized is left alone, and that is a decision rather than an
+	// oversight. It gates the leading separator and Plugins Admin row of initMenu;
+	// no road reaches this with a manager anybody can still look at, because every
+	// clearPlugins() call site is a self-test or a seam on a borrowed manager and
+	// the boot manager is never unloaded. Whoever adds a reload the user can reach
+	// resets it with this list, or the reloaded menu loses its leading rows: the
+	// reference's _hPluginsMenu outlives every load, so its once-only guard never
+	// had to be undone.
 }
 
 // PluginsManager.cpp:317-575 — enumerate <dir> for the <Name>.bundle packages,

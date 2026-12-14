@@ -7914,6 +7914,28 @@ _loadErrors.clear();
 _pluginsCommands.clear();     // its entries are function pointers into those modules
 ```
 
+**What else the same omission reached, and what it did not.** `runPluginCommand` has two
+overloads and both read the flat list, so both had the exposure. The index form
+(`NppPluginsManager.cpp:582`) is what the menu and the suite call. The name-plus-id form
+(`NppPluginsManager.cpp:613`) matches on `_pluginName` and `_funcID`, and it is what
+`NPPM_MSGTOPLUGIN`'s delivery and `shortcuts.xml`'s `<PluginCommands>` rows reach for, so a
+plugin command bound to a keyboard shortcut was a second road to a stale pointer. Both are safe against the now-empty list rather
+than merely against the stale one: the index form returns on `i >= _pluginsCommands.size()` and
+again on a null `_pFunc`, and the name form iterates, so an empty list is zero iterations. The
+ten `clearPlugins()` call sites were each checked, not assumed: all ten are on stack-local
+managers (`mgr`, `seam`, `gateMgr`) that a self-test borrows and gives back, so the boot
+manager's list is never cleared and the shipping product has no road to the bug — which is why
+this was found by a suite run and not by a user.
+
+**`_menuInitialized` is deliberately not reset, and that is written in the code.** It gates the
+leading separator and Plugins Admin row of `initMenu`, mirroring the reference's
+`if (!_hPluginsMenu)` guard — and in the reference `_hPluginsMenu` is an `HMENU` that outlives
+every load, so the once-only guard never had to be undone by anything. Here the flag is per
+manager, and no road reaches `clearPlugins()` on a manager anybody can still look at, so the flag
+is never read again after it is set. The sentence matters more than the choice: it is the same
+question — *what does an unload own* — that this phase answers with one line, and the next person
+to add a reload the user can reach needs to know that the flag belongs to the answer.
+
 **The gate is three checks in the shipped suite**, at the road that crashed, and they were
 written before the fix so that the red was measured rather than asserted:
 
