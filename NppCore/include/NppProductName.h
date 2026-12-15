@@ -72,4 +72,4 @@ inline constexpr const wchar_t* NppLegacySettingsFolderName = L"Notepad++";
 // helper): the reference's item would have offered a Windows Notepad++
 // installer, and this one offers this product's own builds.
 inline constexpr const wchar_t* NppReleasesUrl =
-	L"https://github.com/bdwandry/notepad-plus-plus-macos/releases";
+	L"https://github.com/bdwandry/Textoryx/releases";

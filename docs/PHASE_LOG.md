@@ -8258,6 +8258,10 @@ the settings tree unchanged, no instance of this build tree left running.
 
 **Still true after the rename, and worth saying out loud.** `NppReleasesUrl` points
 at `github.com/bwandry/notepad-plus-plus-macos`, because that is the repository that
-exists; it changes when the repository is renamed. The copyright lines still read
+existed. The owner renamed it to `github.com/bdwandry/Textoryx` later the same day and
+the constant followed — one line, both configurations rebuilt, the packaged bundles
+re-verified against it. Correcting it was worth more than leaning on GitHub's redirect
+from the old name, because that redirect stops the day somebody registers it. The
+copyright lines still read
 "Notepad++ macOS port contributors", which is a statement of what the port is a port
 of, and the README says the same thing in the owner's own words.

@@ -138,6 +138,13 @@ def mode_identity(argv):
 		value = got[key]
 		if argv.settings_dir:
 			expected = expected.replace("%SETTINGS_DIR%", argv.settings_dir)
+		# `-` is how the table spells "there is nothing here" (see the kind=absent
+		# check below) — a trailing tab is what an empty third column actually is, and
+		# `git diff --check` is right that it should not be in a file. The comparison
+		# has to read the dash the same way the validator does, or the honest spelling
+		# of an absent row fails the run that writes it.
+		if expected == "-":
+			expected = ""
 		if value != expected:
 			bad("%s: the launch says %r, the table says %r" % (key, value, expected))
 			continue
