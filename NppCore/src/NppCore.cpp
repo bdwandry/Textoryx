@@ -3,6 +3,8 @@
 
 #include <sstream>
 
+#include "NppProductName.h"      // NppProductNameUtf8 — the name this product reports
+
 namespace NppCore
 {
 	Version version()
@@ -16,10 +18,17 @@ namespace NppCore
 		// resource.h:22 — `#define NOTEPAD_PLUS_VERSION L"Notepad++ v8.9.9.1"`.
 		// The reference builds that string from the same four numbers it puts in
 		// the file-version resource, so this is the same derivation, not a copy of
-		// the literal: change version() and every notation moves with it.
+		// the literal: change version() and every notation moves with it. The one
+		// difference is the name in front of the number — the reference names
+		// itself, this line names Textoryx (NppProductName.h), because the string
+		// is what the About dialog and the Debug Info dialog's first line show as
+		// the identity of the running program. The *number* stays the reference's:
+		// 8.9.9.1 is the release this port was made from, and docs/PACKAGING.md
+		// keeps the port's own milestone on a separate axis.
 		const Version v = version();
 		std::ostringstream oss;
-		oss << "Notepad++ v" << v.major << '.' << v.minor << '.' << v.patch << '.' << v.rev;
+		oss << NppProductNameUtf8 << " v" << v.major << '.' << v.minor << '.'
+		    << v.patch << '.' << v.rev;
 		return oss.str();
 	}
 

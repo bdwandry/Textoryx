@@ -10,7 +10,7 @@ Four families were in it:
 
 | records | the line |
 |---|---|
-| ~120 (222 in the unified log) | `CoreUI: -[CUICatalog initWithName:fromBundle:error:] unable to find a bundle 'NSBundle </…/build/Products/Release/Notepad++.app> (loaded)' with identifier 'org.notepadpp.macos'` |
+| ~120 (222 in the unified log) | `CoreUI: -[CUICatalog initWithName:fromBundle:error:] unable to find a bundle 'NSBundle </…/build/Products/Release/Textoryx.app> (loaded)' with identifier 'org.textoryx.macos'` |
 | 2 | `Wait cursor is invalid.` / `Reverse arrow cursor is invalid.` |
 | 36 | `NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: … Exit, ke='Command-F4', action: nppInvoke:>, but is only supported for system-provided menu items; will not be used` (18 distinct items, each written twice) |
 | 6-12 + 1 | `Unable to get remoteObjectProxy … com.apple.linkd.autoShortcut`, `Error registering app with AppIntents framework`, and `Unable to obtain a task name port right for pid 174` — the AppIntents count grows while the instance stays up, linkd retries |
@@ -92,7 +92,7 @@ places an accelerator reaches an `NSMenuItem`, and the dispatch side keeps it.
 
 * **AppIntents / `com.apple.linkd.autoShortcut` (12 records).** linkd's own
   record names the reason: `Failed to generate bundleIdentity: -Unable to get
-  teamId from org.notepadpp.macos`, then `Rejecting invalid client due to
+  teamId from org.textoryx.macos`, then `Rejecting invalid client due to
   requiresValidatedBundle`. The app is ad-hoc signed (`CODE_SIGN_IDENTITY "-"`,
   `TeamIdentifier: not set`), so the Shortcuts daemon refuses the registration
   AppKit attempts for every regular app. A 60-line control app — no menu, no
@@ -166,14 +166,22 @@ bundle Xcode runs.
   of the three fixed families appears, and that every stderr line matches a
   pattern the port prints on purpose. A fix that tidied only stderr would fail
   here, which is the point.
-* `art` — `Assets.car` is a catalog `assetutil` reads and carries the 7
+* `art` — `Assets.car` is a catalog `assetutil` reads and carries the 10
   `icon_` renditions; the two cursors are in the bundle root, are the vendor's
-  `@2x` pixels exactly, and are 64 px tagged 144 dpi. And the icon did not
-  change: the seven files the catalog is built from are the seven tiles
-  `AppIcon.icns` carries, byte for byte, and the `.icns` in the bundle is the one
-  in the tree. (`Assets.car` cannot be read back out — `assetutil --extract` does
+  `@2x` pixels exactly, and are 64 px tagged 144 dpi. And the bundle's two icon
+  artifacts are one artifact: the ten files the catalog is built from are the ten
+  tiles `AppIcon.icns` carries, byte for byte, and the `.icns` in the bundle is the
+  one in the tree. (`Assets.car` cannot be read back out — `assetutil --extract` does
   not exist on this macOS — so the claim is proven at its source instead, and the
   Info.plist still carries both `CFBundleIconFile` and `CFBundleIconName`.)
+
+  Ten, not the seven this step pinned when Phase 91 wrote it. Seven was the
+  Windows `.ico`'s ceiling — it stops at 256 px, so there were no 512/1024 tiles to
+  name — and Phase 97 replaced the art with the owner's 1170 px master, from which
+  the full macOS set exists. What the step proves is not *which* art is in the
+  bundle (that is the icon generators' and `qa/phase97`'s business, and a number
+  here would only have to move again); it proves that the icon Finder shows and the
+  icon the Dock shows are the same pixels, not two renderings of one design.
 * `suite` — 199 / 159 / 3460 pinned. Phase 91 strips a bit a menu cannot hold;
   the F-key rows still carry their `U+F70x` chord and the dispatch table keeps
   the bit, so the totals must not move.

@@ -3,7 +3,9 @@
 //
 // Access-key (mnemonic) positions for the owner-drawn menu chrome, extracted
 // from the authoritative Windows resources: Notepad_plus.rc IDR_M30_MENU +
-// menuCmdID.h (reference @ 289282a6e).
+// menuCmdID.h (reference @ 289282a6e). Titles are that resource's text with the
+// product-name rule applied (tools/product_name.py), which is what keys the
+// popup table below to the titles this product actually displays.
 //
 // The port stores menu titles with the Win32 '&' markers stripped (the same
 // labels Win32 itself displays), so the underline index arrives out-of-band:
@@ -153,7 +155,7 @@ static inline const std::map<std::string, int>& nppMnemonicByPopupTitle()
 		{ "Paste Special", 0 },
 		{ "Plugins", 0 },
 		{ "Project Panels", 3 },
-		{ "Read-Only in Notepad++", 5 },
+		{ "Read-Only in Textoryx", 5 },
 		{ "Run", 0 },
 		{ "Search", 0 },
 		{ "Settings", 2 },

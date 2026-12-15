@@ -4,7 +4,7 @@
 // calls documented in docs/PLATFORM_MAPPING.md:
 //
 //   * %APPDATA%\Notepad++ + CreateDirectory -> nppAppDefaults()._userPath
-//     (Tier-2, resolved App-side to ~/Library/Application Support/Notepad++)
+//     (Tier-2, resolved App-side to ~/Library/Application Support/Textoryx)
 //     + ::mkdir (Tier-2, same "create if missing" step as the ctor).
 //   * CopyFile(config.model.xml) bootstrap — Tier-4 dropped (installer
 //     template not in the source repo); the reference's own load-fail branch

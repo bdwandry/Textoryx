@@ -35,7 +35,7 @@ console-unexplained-plain-debug		0
 # on the port's quit-path wording, which is a seam marker that may be renamed.
 # `previews` is Xcode's debug-dylib injection: a run of
 # `[PreviewsAgentExecutorLibrary]` lines until Phase 92 set
-# ENABLE_DEBUG_DYLIB = NO, which also took Notepad++.debug.dylib and
+# ENABLE_DEBUG_DYLIB = NO, which also took Textoryx.debug.dylib and
 # __preview.dylib out of Contents/MacOS.
 console-unprefixed-attached-debug	0
 console-own-attached-debug		4

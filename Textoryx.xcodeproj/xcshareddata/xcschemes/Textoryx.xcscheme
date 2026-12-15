@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "F6EC5124869D2B9F8B1524A8"
-               BuildableName = "Notepad++.app"
-               BlueprintName = "NotepadPlusPlus"
-               ReferencedContainer = "container:NotepadPlusPlus.xcodeproj">
+               BlueprintIdentifier = "684C345DA9A80ECFAE31DE63"
+               BuildableName = "Textoryx.app"
+               BlueprintName = "Textoryx"
+               ReferencedContainer = "container:Textoryx.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,10 +33,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F6EC5124869D2B9F8B1524A8"
-            BuildableName = "Notepad++.app"
-            BlueprintName = "NotepadPlusPlus"
-            ReferencedContainer = "container:NotepadPlusPlus.xcodeproj">
+            BlueprintIdentifier = "684C345DA9A80ECFAE31DE63"
+            BuildableName = "Textoryx.app"
+            BlueprintName = "Textoryx"
+            ReferencedContainer = "container:Textoryx.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -58,10 +58,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F6EC5124869D2B9F8B1524A8"
-            BuildableName = "Notepad++.app"
-            BlueprintName = "NotepadPlusPlus"
-            ReferencedContainer = "container:NotepadPlusPlus.xcodeproj">
+            BlueprintIdentifier = "684C345DA9A80ECFAE31DE63"
+            BuildableName = "Textoryx.app"
+            BlueprintName = "Textoryx"
+            ReferencedContainer = "container:Textoryx.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -77,10 +77,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F6EC5124869D2B9F8B1524A8"
-            BuildableName = "Notepad++.app"
-            BlueprintName = "NotepadPlusPlus"
-            ReferencedContainer = "container:NotepadPlusPlus.xcodeproj">
+            BlueprintIdentifier = "684C345DA9A80ECFAE31DE63"
+            BuildableName = "Textoryx.app"
+            BlueprintName = "Textoryx"
+            ReferencedContainer = "container:Textoryx.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

@@ -1322,9 +1322,9 @@ static long searchFromCurrentSel(const NppPluginViewList &inWhichList, const std
 - (BOOL)confirmExitToContinue
 {
 	NSAlert *alert = [[NSAlert alloc] init];
-	[alert setMessageText:@"Notepad++ is about to exit"];
-	[alert setInformativeText:@"If you click YES, you will quit Notepad++ to continue the operations.\n"
-	                         "Notepad++ will be restarted after all the operations are terminated.\n"
+	[alert setMessageText:@"Textoryx is about to exit"];
+	[alert setInformativeText:@"If you click YES, you will quit Textoryx to continue the operations.\n"
+	                         "Textoryx will be restarted after all the operations are terminated.\n"
 	                         "Continue?"];
 	[alert addButtonWithTitle:@"Yes"];
 	[alert addButtonWithTitle:@"No"];

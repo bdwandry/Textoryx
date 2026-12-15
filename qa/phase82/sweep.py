@@ -64,7 +64,7 @@ LOGS = os.path.join(GOLDEN, "logs")
 # tree is left as they left it, a row that dirtied it is restored from the snapshot —
 # bytes and mtimes, `copy2` — before the row is failed, so one harness's leak does not
 # become nine harnesses' damage, and the next harness starts where the user did.
-USERDIR = os.path.expanduser("~/Library/Application Support/Notepad++")
+USERDIR = os.path.expanduser("~/Library/Application Support/Textoryx")
 TREE_FILES = ["config.xml", "session.xml", "shortcuts.xml", "contextMenu.xml",
               "langs.xml", "stylers.xml", "workspace.xml", "themes.xml",
               "borrowing.xml"]

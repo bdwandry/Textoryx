@@ -67,7 +67,7 @@
 		// The worker thread; the stream + timer both run here (the Windows
 		// thread waited on {monitoring-event, dirChanges handle} with a
 		// 250 ms timeout — the queue is the serial equivalent).
-		_queue = dispatch_queue_create("org.notepadpp.macos.filemonitor", DISPATCH_QUEUE_SERIAL);
+		_queue = dispatch_queue_create("org.textoryx.macos.filemonitor", DISPATCH_QUEUE_SERIAL);
 	}
 	return self;
 }

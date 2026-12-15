@@ -55,6 +55,8 @@
 #include "NppAppDefaults.h"  // nppAppDefaults() — _userPath/_nppPath (Phase 21/35)
 #include "NppCmdLine.h"
 #include "NppInstanceHandoff.h"
+#include "NppProductName.h"          // NppSettingsFolderName — the settings dir's leaf
+#import "NppSettingsMigration.h"     // the carry-over from the port's former name
 #include "Parameters.h"
 #include "NppCommon.h"
 #include "NppUpdater.h"    // Phase 71 — the auto-update roads (winmain.cpp:977-994/1061-1070)
@@ -271,7 +273,9 @@ int main(int argc, const char *argv[])
 		// -L before nativeLang.xml is read (winmain.cpp:825-829). Both flags are
 		// stored in NppParameters by nppParseCmdLine above.
 		//
-		// Tier-2 user dir: ~/Library/Application Support/Notepad++
+		// Tier-2 user dir: ~/Library/Application Support/Textoryx (the leaf is
+		// NppSettingsFolderName; the folder the port's former name left behind is
+		// copied forward just below, before anything reads the new one).
 		// (docs/PLATFORM_MAPPING.md). The config.model.xml CopyFile is Tier-4
 		// dropped (installer template). Phase 35: _nppPath (Windows getNppPath = the
 		// exe folder, where the installer ships langs.model.xml) maps to the bundle's
@@ -280,7 +284,15 @@ int main(int argc, const char *argv[])
 			NSString *appSupport = NSSearchPathForDirectoriesInDomains(
 				NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
 			nppAppDefaults()._userPath =
-				string2wstring(std::string([appSupport UTF8String])) + L"/Notepad++";
+				string2wstring(std::string([appSupport UTF8String])) + L"/" + NppSettingsFolderName;
+
+			// The one-time carry-over from the name this product carried before it
+			// was Textoryx: ~/Library/Application Support/Notepad++ becomes
+			// .../Textoryx, so config.xml, session.xml, the themes, the plugins and
+			// the bookmarks all come forward. It has to happen here — before load()
+			// reads config.xml, and before the session restore reads session.xml.
+			nppMigrateLegacySettingsDir(
+				!nppParameters.getCmdSettingsDir().empty());
 			nppAppDefaults()._nppPath =
 				string2wstring(std::string([[NSBundle mainBundle] resourcePath].UTF8String ?: ""));
 			// Phase 65 — the version the reference reads out of notepad++.exe's

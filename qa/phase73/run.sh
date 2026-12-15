@@ -43,8 +43,8 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 
 OUT="$PORT/qa/phase73"
 WORK=/tmp/p73-qa
@@ -52,7 +52,7 @@ PRISTINE=$WORK/pristine
 SEEDED=$WORK/seeded
 INSTDIR=$WORK/instance
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_REAL_BEFORE=/tmp/p73-tree-real-before.txt
 TREE_REAL_AFTER=/tmp/p73-tree-real-after.txt
 SESSION_BEFORE=/tmp/p73-session-before.md5
@@ -62,8 +62,8 @@ SESSION_AFTER=/tmp/p73-session-after.md5
 # anchored at argv[0]. Two hazards, both measured on 2026-12-10:
 #
 #   * unanchored, the pattern matches any process that merely *mentions* the bundle in
-#     its arguments. `pgrep -f "Contents/MacOS/Notepad"` answered a
-#     `python3 -c '...' --watch /Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside
+#     its arguments. `pgrep -f "Contents/MacOS/Textoryx"` answered a
+#     `python3 -c '...' --watch /Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside
 #     the real instance, so an unanchored `pkill -9` kills the user's editor, a
 #     `tail -f`, or a build script that names the bundle.
 #   * narrowed to the build tree, it misses a copy of this build that lives somewhere
@@ -73,8 +73,8 @@ SESSION_AFTER=/tmp/p73-session-after.md5
 #
 # It still cannot reach the user's CrossOver reference: that container's processes are
 # `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`, and none of their
-# command lines begins with a path ending in `Contents/MacOS/Notepad`.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+# command lines begins with a path ending in `Contents/MacOS/Textoryx`.
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 # The segment's harnesses, in the order their features come alive.
 HARNESS_STEPS=(p66 p67 p68 p70 p71 p72)
@@ -84,9 +84,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -176,7 +217,7 @@ run_suite() {
 		# `local got' would belong to the loop body, but zsh prints a bare `local x'
 		# that is re-declared while x already holds a value — so it is declared once,
 		# above, and assigned here.
-		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "suite/$name: no '$line:' line in $log"; continue; }
 		[[ $got == *"ALL"* ]] || bad "suite/$name: $got"
 		say "    $got"
@@ -233,11 +274,11 @@ step_launch() {
 	[[ -n $p ]] || bad "launch: the user-style launch did not start"
 	[[ $(count_instances) == 1 ]] || bad "launch: $(count_instances) instances answering one launch"
 	[[ $peak == $((base + 1)) ]] \
-		|| bad "launch: the user's Dock reached $peak for a baseline of $base — a launch owns exactly ONE Dock spot"
+		|| bad "launch: our tiles reached $peak for a baseline of $base — a launch owns exactly ONE tile"
 	if grep -q "self-test" "$o"; then
 		bad "launch: a plain launch ran the self-test suite — it must be opt-in (NPP_QA_SELFTEST=1)"
 	else
-		say "    no suite in the launch's own log, Dock peaked at $peak for a baseline of $base"
+		say "    no suite in the launch's own log, our tiles peaked at $peak for a baseline of $base"
 	fi
 	[[ -n $p ]] && kill -TERM "$p" 2>/dev/null
 	for i in $(seq 1 30); do
@@ -254,7 +295,7 @@ step_launch() {
 		sleep 1
 	done
 	[[ $(dock_count) == $base ]] \
-		|| bad "launch: the user's Dock is at $(dock_count), not the $base it started with — the launch left its tile behind"
+		|| bad "launch: our tiles are at $(dock_count), not the $base it started with — the launch left its tile behind"
 	say "    after quit: $(dock_count) items, back to the $base it started from"
 
 	say "--- B. the launch a developer asks for (NPP_QA_SELFTEST=1, no seam)"
@@ -267,7 +308,7 @@ step_launch() {
 	for i in 1 2 3; do
 		sleep 10
 		[[ $(dock_count) == $base ]] \
-			|| bad "launch/suite: the Dock moved to $(dock_count) while a suite launch ran — it must never have a tile (baseline $base)"
+			|| bad "launch/suite: our tiles moved to $(dock_count) while a suite launch ran — it must never have one (baseline $base)"
 	done
 	for i in $(seq 1 180); do
 		[[ $(grep -c "self-test: ALL" "$s") == 3 ]] && break
@@ -282,7 +323,7 @@ step_launch() {
 	done
 	kill -9 "$sp" 2>/dev/null
 	no_instances "launch/suite"
-	say "    suite ran, Dock held at $(dock_count) throughout (baseline $base)"
+	say "    suite ran, our tiles held at $(dock_count) throughout (baseline $base)"
 }
 
 # A harness step: run the phase's own script, take its exit code, and quote its own
@@ -316,7 +357,7 @@ if [[ ${1:-} == --list ]]; then
 	exit 0
 fi
 
-[[ -x "$BIN" ]] || { say "no built app at $BIN — build the Notepad++ scheme first"; exit 2; }
+[[ -x "$BIN" ]] || { say "no built app at $BIN — build the Textoryx scheme first"; exit 2; }
 # The suite's own working directory is part of its contract: NppSelfTest.cpp:1009 opens the
 # shipped Resources/localization/english.xml through a path RELATIVE TO THE CWD and skips the
 # 4 checks inside it when the open fails, so a launch from anywhere but the port root prints
@@ -336,7 +377,7 @@ DOCK_BEFORE=$(dock_count)
 
 say "user's settings tree (witness): $(wc -l < "$TREE_REAL_BEFORE" | tr -d ' ') file(s)"
 say "user's session.xml (witness): $(cat "$SESSION_BEFORE")"
-say "user's Dock (witness): $DOCK_BEFORE items"
+say "user's Dock (witness): $DOCK_BEFORE of our tiles"
 say "work dir: $WORK"
 say ""
 
@@ -357,7 +398,7 @@ for s in $STEPS; do
 		suite) step_suite ;;
 		*)     step_harness $s ;;
 	esac
-	say "    (Dock after $s: $(dock_count), started at $DOCK_BEFORE · config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
+	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
 done
 
 # ---------------------------------------------------------------------------
@@ -397,9 +438,9 @@ for i in $(seq 1 90); do
 done
 DOCK_AFTER=$(dock_count)
 if [[ $DOCK_AFTER == $DOCK_BEFORE ]]; then
-	say "user's Dock: $DOCK_AFTER items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $DOCK_AFTER of our tiles, exactly the $DOCK_BEFORE it started with"
 else
-	bad "the user's Dock holds $DOCK_AFTER items where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left an application tile behind."
+	bad "the Dock holds $DOCK_AFTER of our tiles where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left a tile behind (a tile named $(product_tile), or a blank one a killed instance left)."
 	say "    A tile is never taken back by killing the app that made it: the repair is"
 	say "    'killall Dock'. See AGENTS.md hard constraint 8 and qa/phase70's tile mode."
 fi

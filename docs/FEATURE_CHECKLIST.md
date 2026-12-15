@@ -19,8 +19,8 @@ the checklist.
 | of them commands | 581 |
 | distinct command numbers | 481 |
 | rows the port's launch reports | 621 |
-| **parity** (same command, same place, same label, same access key) | **568** |
-| delta (answered differently, reason on record) | 4 |
+| **parity** (same command, same place, same label, same access key) | **566** |
+| delta (answered differently, reason on record) | 6 |
 | refused (not offered, reason on record) | 0 |
 | **gap (nobody decided)** | **0** |
 | the &Language popup the boot removes | 101 |
@@ -40,8 +40,10 @@ row needs an entry and has none.
 
 | row | verdict | why |
 |---|---|---|
-| `?/Update Notepad++` (IDM_UPDATE_NPP) | delta | the reference keeps this row in the resource and DELETES it at menu-init time when there is no updater helper or disableNppAutoUpdate.xml forbids updating (Notepad_plus.cpp:572-581: DeleteMenu by command for the two rows, then DeleteMenu by position for the separator they leave behind). The port deletes the same three rows by the same rule (_buildHelpMenu), and on macOS there is no GUP helper, so NppGUI::_doesExistUpdater is false (main.mm:409) and both products show the 9-entry no-updater help menu. The command itself is ported (NppCommandDispatcher.mm `case IDM_UPDATE_NPP`), so a build that ships an updater gets the row back — and this row turns into parity, which the harness reports |
+| `Edit/Read-Only in Notepad++` (no id) | delta | the label names the application, and this application is Textoryx. The Textoryx rebrand renamed the row (NppProductName.h is the seam and the rule: a string that means 'this program' says Textoryx, a string that names the Windows program keeps its name); the command, the position, the mnemonic index and every child row are the reference's unchanged — the popup's three items keep their labels and their ids (IDM_EDIT_TOGGLEREADONLY, IDM_EDIT_SETREADONLYFORALLDOCS, IDM_EDIT_CLEARREADONLYFORALLDOCS) |
+| `?/Update Notepad++` (IDM_UPDATE_NPP) | delta | the reference keeps this row in the resource and DELETES it at menu-init time when there is no updater helper or disableNppAutoUpdate.xml forbids updating (Notepad_plus.cpp:572-581: DeleteMenu by command for the two rows, then DeleteMenu by position for the separator they leave behind). The port deletes the same three rows by the same rule (_buildHelpMenu), and on macOS there is no GUP helper, so NppGUI::_doesExistUpdater is false (main.mm:409) and both products show the 9-entry no-updater help menu. The command itself is ported (NppCommandDispatcher.mm `case IDM_UPDATE_NPP`), so a build that ships an updater gets the row back — and this row turns into parity, which the harness reports. The Textoryx rebrand adds two things to this row: its label says 'Update Textoryx' (the label names the application), and when there is no helper to launch the command opens this product's own releases page (NppReleasesUrl) instead of doing nothing — the reference's row would have offered a Windows Notepad++ installer |
 | `?/Set Updater Proxy...` (IDM_CONFUPDATERPROXY) | delta | the same delete as IDM_UPDATE_NPP above: the row is the updater's proxy page, and it goes with the updater. Ported as a command (NppCommandDispatcher.mm `case IDM_CONFUPDATERPROXY`, which opens the same proxy page the Settings dialog uses), hidden by the same reference rule |
+| `?/About Notepad++` (IDM_ABOUT) | delta | the label names the application, and this application is Textoryx. The Textoryx rebrand renamed the row (NppProductName.h is the seam and the rule: a string that means 'this program' says Textoryx, a string that names the Windows program keeps its name); the command, the position, the mnemonic index and every child row are the reference's unchanged, and so does the app menu's About row; the dialog it opens is the reference's AboutDlg dump, whose first line now reads 'Textoryx v8.9.9.1' with the same 8.9.9.1 the reference's file-version resource carries |
 | `▼` (no id) | delta | the resource appends three bare MENUITEMs after "&?" — "＋" (IDM_FILE_NEW), the "▼" popup and "✕" (IDM_FILE_CLOSE) — the first and last HELP-styled, which is what makes Windows right-justify them in the menu bar. The port draws the same three glyphs, right-aligned, in the in-window menu-bar view, and they dispatch the same commands; "▼" tracks a freshly built drop list rather than owning a persistent popup, so there is no NSMenu to report as its submenu. "＋" and "✕" match as plain parity (same glyph, same command, same place); only this popup row differs, in mechanism |
 | `▼/Recent Window` (IDM_DROPLIST_LIST) | delta | the resource's single GRAYED row is a placeholder for the whole popup, not an item anyone can click: the reference fills the list at TrackPopupMenu time with IDM_DROPLIST_MRU_FIRST + i (menuCmdID.h:662-664, dispatched at NppCommands.cpp:4417-4419), and the port builds the same list in dropListMenuForMenuBarView:. The port's dump carries IDM_DROPLIST_LIST on the glyph itself, so the command is present; the GRAYED placeholder row is not, because the port has no persistent menu to hold it |
 
@@ -56,7 +58,7 @@ shows both. This launch reports the layout the reference's own default
 | menu | resource rows | port rows | runtime rows | decided rows | in order? |
 |---|---|---|---|---|---|
 | File | 33 | 33 | 0 | 0 | yes |
-| Edit | 130 | 130 | 0 | 0 | yes |
+| Edit | 130 | 130 | 0 | 1 | yes |
 | Search | 78 | 78 | 0 | 0 | yes |
 | View | 103 | 103 | 0 | 0 | yes |
 | Encoding | 74 | 74 | 0 | 0 | yes |
@@ -68,7 +70,7 @@ shows both. This launch reports the layout the reference's own default
 | Run | 3 | 3 | 0 | 0 | yes |
 | Plugins | 1 | 3 | 1 | 0 | yes |
 | Window | 14 | 14 | 0 | 0 | yes |
-| ? | 12 | 9 | 0 | 2 | yes |
+| ? | 12 | 9 | 0 | 3 | yes |
 | ＋ | 0 | 0 | 0 | 0 | yes |
 | ▼ | 1 | 0 | 0 | 1 | yes |
 | ✕ | 0 | 0 | 0 | 0 | yes |
@@ -106,7 +108,7 @@ which is why the reference needs `purgeMenuItemString`); the port displays the l
 the way Windows displays it and carries the underline position out-of-band in
 `NppMenuMnemonics.h`, generated from the same resource. The dump reports the position
 each product *draws*, and the join compares it — so the access key is part of what
-`parity` means: the 568 rows that reached parity each matched
+`parity` means: the 566 rows that reached parity each matched
 its underlined letter, the live menu-bar titles and the `＋` / `✕` glyphs among them.
 
 ## The default keys
@@ -126,7 +128,7 @@ the tables' own row order.
 | `scintKeyDefs` | 100 | 70 | 6 | yes |
 
 Row for row: same key, same command, same Ctrl/Alt/Shift triple, same display
-name, same order. Every command id in them resolves to the same number in both
+name, same order, with 1 exception: 'Update Notepad++' becomes 'Update Textoryx' — the display name is the one column that names the application, and the application is Textoryx (NppCore/include/NppProductName.h). Every command id in them resolves to the same number in both
 products (470 distinct), and the 74 `VK_*` tokens the tables use
 are Microsoft's `winuser.h` numbers in the port's transcription
 (`WindowsVKCodes.h` + `keys.h`) — which is what lets a `shortcuts.xml` written by
@@ -154,7 +156,7 @@ or by hand:
 
 ```
 NPP_QA_P78_MENU_DUMP=/tmp/p78/menu-tree.tsv NPP_QA_NO_DOCK=1 \
-  'build/Products/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession
+  'build/Products/.../Textoryx' -settingsDir=/tmp/p78/cfg -nosession
 python3 qa/phase78/checklist.py idmap      # the two id spaces are the same numbers
 python3 qa/phase78/checklist.py ref        # the resource, parsed and resolved
 python3 qa/phase78/checklist.py join       # every row, with its verdict

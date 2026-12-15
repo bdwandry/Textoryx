@@ -3,7 +3,7 @@
 #
 #   port-help-menu-9.png    the shipped default — no helper in the bundle, so
 #                           _doesExistUpdater is false and the Help menu lost
-#                           'Update Notepad++', 'Set Updater Proxy...' and
+#                           'Update Textoryx', 'Set Updater Proxy...' and
 #                           their separator (the reference's three DeleteMenu
 #                           calls). The menu is the reference's nine rows.
 #   port-help-menu-12.png   the same bundle with a helper at
@@ -24,9 +24,11 @@
 # of producing a picture of nothing.
 #
 # Every process is addressed by its unix id, never by name: the user's own
-# Windows Notepad++ runs under CrossOver on this machine and is ALSO named
-# "Notepad++" to the accessibility API, so a `tell process "Notepad++"` here
-# could drive the user's app instead of the copy.
+# Windows Notepad++ runs under CrossOver on this machine and is named "Notepad++"
+# to the accessibility API. The Phase-97 rename gave the port its own name, so a
+# `tell process "Notepad++"` here no longer has a 50/50 chance of reaching the
+# copy — it reaches the user's app, every time, and reports success while doing
+# it. Where a probe cannot use a unix id it uses the port's bundle identifier.
 #
 # Everything runs from a copy under /tmp/p71-shots with its own -settingsDir
 # and NPP_QA_INSTANCE_DIR, so the user's config and instance lock are never
@@ -42,12 +44,12 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Textoryx.app"
 OUT="$PORT/qa/phase71"
 HERE="$PORT/qa/phase71"
 WORK=/tmp/p71-shots
 APP=$WORK/NppP71Shots.app
-BIN=$APP/Contents/MacOS/Notepad++
+BIN=$APP/Contents/MacOS/Textoryx
 RES=$APP/Contents/Resources
 CFG=$WORK/cfg
 INSTDIR=$WORK/inst
@@ -89,10 +91,10 @@ launch() {
 	fi
 	# hard constraint: never a second port instance
 	local n
-	n=$(pgrep -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ')
+	n=$(pgrep -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null | wc -l | tr -d ' ')
 	if [[ $n != 0 ]]; then
 		say "$n built instance(s) alive — killing them"
-		pkill -9 -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null
+		pkill -9 -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null
 		sleep 1
 	fi
 	env NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_SKIP_SELFTEST=1 NPP_QA_PHASE71="$qa" \
@@ -242,6 +244,6 @@ done
 cleanup
 sleep 1
 
-say "instances after: $(pgrep -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null | wc -l | tr -d ' ') built, $(pgrep -f 'p71-shots' 2>/dev/null | wc -l | tr -d ' ') from the copy"
+say "instances after: $(pgrep -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null | wc -l | tr -d ' ') built, $(pgrep -f 'p71-shots' 2>/dev/null | wc -l | tr -d ' ') from the copy"
 [[ ${KEEP:-0} == 1 ]] || rm -rf "$WORK"
 print -u2 -- "Phase 71 shots: $(ls -1 "$OUT"/*.png 2>/dev/null | wc -l | tr -d ' ') png under qa/phase71"

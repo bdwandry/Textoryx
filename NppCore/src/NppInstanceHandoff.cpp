@@ -495,7 +495,7 @@ std::wstring nppInstanceDir()
 
 	// The same folder the port's own <userPath> lives in, minus the Notepad++
 	// leaf: Sources/App/AppDelegate.mm builds <userPath> as
-	// "<Application Support>/Notepad++", and the port has no NSApplication
+	// "<Application Support>/Textoryx", and the port has no NSApplication
 	// here (main.mm calls this before the app is built), so the search is done
 	// through the platform's own C API.
 	const char* home = getenv("HOME");

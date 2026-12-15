@@ -39,8 +39,11 @@ namespace
 		{ "NAME_PART",         "File name without extension" },
 		{ "EXT_PART",          "File extension (with .)" },
 		{ "CURRENT_WORD",      "Selected word or word under caret" },
-		{ "NPP_DIRECTORY",     "notepad++.exe directory" },
-		{ "NPP_FULL_FILE_PATH","Full path of notepad++.exe" },
+		// The two rows that name a program name the program they describe: the
+		// reference's is its exe, this one is this app. The macro NAMES stay
+		// NPP_*, because they are the names a user's saved Run commands use.
+		{ "NPP_DIRECTORY",     "Textoryx directory" },
+		{ "NPP_FULL_FILE_PATH","Full path of Textoryx" },
 		{ "CURRENT_LINE",      "Line number of caret" },
 		{ "CURRENT_COLUMN",    "Column number of caret" },
 		{ "CURRENT_LINESTR",   "Current line text" },

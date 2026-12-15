@@ -65,6 +65,8 @@ BLESS = os.environ.get("NPP_QA_P80_BLESS") == "1"
 
 sys.path.insert(0, os.path.join(PORT, "qa", "phase78"))
 import checklist as p78			# noqa: E402
+sys.path.insert(0, os.path.join(PORT, "tools"))
+import product_name			# noqa: E402  — the one product-name table (NppProductName.h)
 
 # The documents that carry generated blocks, and the blocks each must carry. A block
 # named here and missing from the file is a failure in both directions: the file lost a
@@ -95,7 +97,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 97				# Phase 0 .. Phase 96. 84 was the count when the pipeline
+PHASE_COUNT = 98				# Phase 0 .. Phase 97. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
@@ -361,7 +363,14 @@ def checklist_rows():
 
 
 def command_labels():
-	"""{command id: (top-level menu, label)} — the first row the menu tree shows."""
+	"""{command id: (top-level menu, label)} — the first row the menu tree shows.
+
+	The label is the reference's, because the checklist is the reference's feature
+	surface, so it goes through the product-name rule on its way into a document: the
+	key tables describe what **this** application binds, and its About row says
+	`About Textoryx`. The rule keeps the five Help rows that name the upstream
+	project's own pages, because there the name is the destination's.
+	"""
 	out = {}
 	for cols in checklist_rows():
 		if cols[2] != "item" or not cols[5]:
@@ -369,7 +378,7 @@ def command_labels():
 		cmd = cols[5]
 		top = cols[3].split("/")[0] if "/" in cols[3] else ""
 		if cmd not in out:
-			out[cmd] = (top, cols[4])
+			out[cmd] = (top, product_name.rename(cols[4])[0])
 	return out
 
 
@@ -544,7 +553,7 @@ def gen_scintilla():
 	named = parse_named_keys()
 	rows, dis = p78.parse_key_table(KEYDEFS, "ScintillaKeyDefinition scintKeyDefs[]")
 	labels = command_labels()
-	b = ["| Windows chord | Mac | Scintilla message | Also a Notepad++ command |",
+	b = ["| Windows chord | Mac | Scintilla message | Also a Textoryx command |",
 	     "|---|---|---|---|"]
 	n = 0
 	for r in rows:
@@ -573,7 +582,7 @@ def gen_scintilla():
 	         "menu key equivalent: these rows are not menu items, they are the modifier "
 	         "state Scintilla is told to look for, so the same chord works whether it "
 	         "arrives as ⌘ or as ⌃ — which is what makes `Ctrl+Left` still word-wise on a "
-	         "Mac. A row whose *Also a Notepad++ command* column is filled is one the "
+	         "Mac. A row whose *Also a Textoryx command* column is filled is one the "
 	         "reference routes through a menu command as well, so both halves agree about "
 	         "what it does." % (n, dis))
 	return "\n".join(b) + "\n"
@@ -967,7 +976,7 @@ def gen_files():
 	         "it, less the %d translation packs. A file the port opens that this table "
 	         "does not explain fails the block, which is the only reason a list like this "
 	         "stays complete. Everything you edit lives in "
-	         "`~/Library/Application Support/Notepad++/` — the counterpart of Windows' "
+	         "`~/Library/Application Support/Textoryx/` — the counterpart of Windows' "
 	         "`%s` — and `-settingsDir=<path>` moves the whole tree, which is what every "
 	         "harness in `qa/` does to stay off your settings. The two markers at the top "
 	         "of the table are the exception and follow the reference: they are read from "
@@ -1188,8 +1197,10 @@ PROJECT_YML = os.path.join(PORT, "project.yml")
 # honestly: the plugin template exports it, and no host has ever called it.
 EXPORTS = [
 	("isUnicode", "must answer TRUE. The port is Unicode-only, and a plugin that answers "
-	               "FALSE is refused with the reference's own message, `This ANSI plugin "
-	               "is not compatible with your Unicode Notepad++`"),
+	               "FALSE is refused with the reference's rejection in this product's own "
+	               "name, `This ANSI plugin is not compatible with your Unicode "
+	               "Textoryx` — the sentence names the application doing the refusing "
+	               "(`NppProductName.h`)"),
 	("setInfo", "the host hands over `NppData` — the two editor handles and `_sendMessage`. "
 	            "Anything that needs the host happens here or later"),
 	("getName", "the name the Plugins menu's popup shows. It may differ from the module "
@@ -1409,7 +1420,7 @@ def plugin_dirs():
 def gen_layout():
 	root, conf = plugin_dirs()
 	b = ["```",
-	     "~/Library/Application Support/Notepad++/",
+	     "~/Library/Application Support/Textoryx/",
 	     "└── %s/                             NPPM_GETPLUGINHOMEPATH" % root,
 	     "    ├── <Name>.bundle/",
 	     "    │   ├── Contents/MacOS/<Name>    the dylib — the name must match the bundle's",
@@ -1752,6 +1763,11 @@ EXTERNAL_PATHS = {
 	"NppLexerStylerSeed.cpp": "created in Phase 36 and deleted again in Phase 37, as the "
 	                          "Phase-36 entry says two lines above the mention; the log "
 	                          "records what the build compiled at the time",
+	"tools/convert_app_icon.py": "the Phase-18 icon converter, deleted in Phase 97 when "
+	                             "the product was renamed and the icon became the "
+	                             "owner's own art; the Phase-18 entry and the Phase-88 "
+	                             "audit record the file the build had at the time, and "
+	                             "`tools/make_textoryx_icon.py` is what draws it now",
 }
 
 _FILE_INDEX = None

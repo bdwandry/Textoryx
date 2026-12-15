@@ -76,13 +76,17 @@ cross-checked against the app's own `help-menu count=` line in the same run.
 Two rules this script learned the hard way:
 
 - **every process is addressed by its unix id, never by name.** The user's own
-  Windows Notepad++ runs here under CrossOver and is *also* named `Notepad++`
-  to the accessibility API — `tell process "Notepad++"` can drive the user's
-  app instead of the copy.
+  Windows Notepad++ runs here under CrossOver and is named `Notepad++` to the
+  accessibility API. Until the Phase-97 rename the port answered to that same
+  name, so `tell process "Notepad++"` could drive the user's app instead of the
+  copy; since the rename it is a worse mistake rather than a subtler one, because
+  the name now matches ONLY the user's app — the probe would drive their document
+  and report success. Probes that must name the port name its bundle identifier
+  (`org.textoryx.macos`), which is nothing else's identity.
 - **the copy's window is parked at the right edge before a shot.** The user
   works on this machine, and a centred window means the crop captures whatever
   is centred: a system permission dialog belonging to the user's CrossOver
-  `Notepad++.app` sat exactly where the port's centred modal box appears and
+  `Textoryx.app` sat exactly where the port's centred modal box appears and
   covered it. The dialog is the user's to answer; the shots just stop standing
   in front of it.
 

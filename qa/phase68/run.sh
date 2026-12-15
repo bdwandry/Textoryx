@@ -37,14 +37,14 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 
 # The user's own tree is a witness from Phase 73 on (see qa/phase66/run.sh for the
 # full reason). The launches get -settingsDir=<sandbox>, so config.xml, session.xml
 # and the plugin root the host creates all live under /tmp/p68-qa, and the user's
 # tree is only read — before and after, to prove it never moved.
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 ROOT_REAL="$USERDIR_REAL/plugins"
 
 OUT="$PORT/qa/phase68"
@@ -203,13 +203,13 @@ shoot_dialog() {
 # the ask, and the pattern is always this build tree, never a bare "Notepad" glob —
 # the user's CrossOver Notepad++ answers to that name.
 kill_all() {
-	pkill -TERM -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+	pkill -TERM -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 	local i
 	for i in {1..20}; do
-		[[ -z $(pgrep -f "^[^ ]*/Contents/MacOS/Notepad") ]] && return 0
+		[[ -z $(pgrep -f "^[^ ]*/Contents/MacOS/Textoryx") ]] && return 0
 		sleep 0.5
 	done
-	pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+	pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 	sleep 1
 }
 
@@ -265,13 +265,13 @@ mode_selftest() {
 	sleep 1
 
 	local line
-	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 	say "    $line"
 	[[ $line == *"ALL"* ]] || bad "selftest: the editor suite did not pass — $line"
 	local nbad
 	nbad=$(grep -c "FAIL: p68:" "$log" 2>/dev/null)
 	[[ ${nbad:-0} == 0 ]] || bad "selftest: $nbad failing p68 check(s) in $log"
-	grep "self-test:" "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] /    /' >&2
+	grep "self-test:" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] /    /' >&2
 }
 
 # Road 1: the files the process was started with.
@@ -571,8 +571,8 @@ PY
 preflight() {
 	[[ -x "$BIN" ]] || { say "no built app at $BIN"; exit 2; }
 
-	if [[ -n $(pgrep -f "^[^ ]*/Contents/MacOS/Notepad") ]]; then
-		say "a Notepad++ instance from this build tree is already running — quit it first,"
+	if [[ -n $(pgrep -f "^[^ ]*/Contents/MacOS/Textoryx") ]]; then
+		say "a Textoryx instance from this build tree is already running — quit it first,"
 		say "or this harness would kill your session when it cleans up after a shot."
 		exit 2
 	fi

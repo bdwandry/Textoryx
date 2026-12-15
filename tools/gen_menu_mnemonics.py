@@ -8,6 +8,14 @@ script parses the authoritative source — the IDR_M30_MENU block of
 PowerEditor/src/Notepad_plus.rc, with the IDM_ constants resolved through
 PowerEditor/src/menuCmdID.h — and emits a header-only lookup table.
 
+The labels are written through `tools/product_name.py` first, so the table is
+keyed by the titles the port actually displays: the reference's
+`POPUP "Read-&Only in Notepad++"` is the row the port shows as "Read-Only in
+Textoryx", and a regenerated table that still said `Notepad++` would answer -1
+for that popup's access key. The rename happens before the index is computed, so
+the position is counted inside the label the user sees, which is the only label
+the renderer underlines.
+
 Windows mnemonic rule implemented here (menu resource semantics):
   * the first '&' not followed by another '&' selects the following character
     as the mnemonic; '&&' renders a literal '&';
@@ -23,6 +31,9 @@ import re
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import product_name
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -85,6 +96,16 @@ def parse_label(raw):
     return "".join(displayed), idx
 
 
+def rc_label(raw):
+    """One .rc quoted label -> the label this product displays.
+
+    The reference's text, with the product-name rule applied. Done before
+    `parse_label`, because the access-key index has to be counted in the label
+    the port renders, not in the one Windows renders.
+    """
+    return product_name.rename(raw)[0]
+
+
 def strip_quotes(s):
     """Unescape an already quote-stripped .rc label."""
     return s.strip().replace('\\"', '"').replace("\\n", "\n").replace("\\t", "\t")
@@ -117,7 +138,7 @@ def main():
     for s, depth in body:
         m = re.match(r'POPUP\s+"((?:[^"\\]|\\.)*)"', s)
         if m:
-            disp, idx = parse_label(strip_quotes(m.group(1)))
+            disp, idx = parse_label(rc_label(strip_quotes(m.group(1))))
             if idx is not None:
                 if disp in by_popup and by_popup[disp] != idx:
                     warnings.append("POPUP '%s' mnemonic conflict %d/%d" % (disp, by_popup[disp], idx))
@@ -137,7 +158,7 @@ def main():
             continue
         m = re.match(r'MENUITEM\s+"((?:[^"\\]|\\.)*)"\s*,\s*(\w+)', s)
         if m:
-            disp, idx = parse_label(strip_quotes(m.group(1)))
+            disp, idx = parse_label(rc_label(strip_quotes(m.group(1))))
             name = m.group(2)
             if name not in ids:
                 warnings.append("no cmdID for %s ('%s')" % (name, disp))
@@ -161,7 +182,9 @@ def main():
 //
 // Access-key (mnemonic) positions for the owner-drawn menu chrome, extracted
 // from the authoritative Windows resources: Notepad_plus.rc IDR_M30_MENU +
-// menuCmdID.h (reference @ %s).
+// menuCmdID.h (reference @ %s). Titles are that resource's text with the
+// product-name rule applied (tools/product_name.py), which is what keys the
+// popup table below to the titles this product actually displays.
 //
 // The port stores menu titles with the Win32 '&' markers stripped (the same
 // labels Win32 itself displays), so the underline index arrives out-of-band:

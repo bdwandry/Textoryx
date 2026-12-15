@@ -35,7 +35,7 @@
 #   It asks for the mach service com.apple.linkd.autoShortcut, and linkd answers
 #   with its own two records:
 #
-#     Failed to generate bundleIdentity: -Unable to get teamId from org.notepadpp.macos
+#     Failed to generate bundleIdentity: -Unable to get teamId from org.textoryx.macos
 #     Rejecting invalid client due to requiresValidatedBundle
 #
 #   because the bundle is signed ad-hoc: project.yml pins CODE_SIGN_STYLE Manual
@@ -91,7 +91,7 @@
 # A fourth family, found here and fixed here: a run of
 # `[PreviewsAgentExecutorLibrary] …` lines on every Debug launch under a
 # debugger. Xcode 15+ builds a Debug app as a stub whose code is injected at
-# launch, so Contents/MacOS carried Notepad++.debug.dylib and __preview.dylib
+# launch, so Contents/MacOS carried Textoryx.debug.dylib and __preview.dylib
 # beside the port's own binary. The app has no SwiftUI previews and nothing can
 # inject into it, so `ENABLE_DEBUG_DYLIB = NO` (project.yml) turns it off, and
 # the PREVIEWS family stays in this file pinned at 0 so that if the setting is
@@ -135,16 +135,16 @@
 # Env:    KEEP=1   leave /tmp/p92-qa in place
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-APP_REL="$PORT/build/Products/Release/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+APP_REL="$PORT/build/Products/Release/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="$PORT/qa/phase92"
 EXPECTED="$OUT/expected.txt"
 PROBE="$OUT/gate_probe.py"
 
 WORK=/tmp/p92-qa
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p92-tree-before.txt
 TREE_AFTER=/tmp/p92-tree-after.txt
 SESSION_BEFORE=/tmp/p92-session-before.md5
@@ -153,7 +153,7 @@ SESSION_AFTER=/tmp/p92-session-after.md5
 # The only pattern anything here may kill by: an instance's own executable path,
 # anchored at argv[0]. It cannot reach the CrossOver reference — those processes
 # are `winewrapper.exe`, `wineserver` and `Menu Helper`. See AGENTS.md.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 # How long a booting instance under a debugger is watched after it finishes
 # booting. The retry backoff AppIntents uses runs about 8 s after the first
@@ -186,12 +186,12 @@ LAUNCH_CWD=/private/tmp
 # Notepad++[16575:273878] ` normally and `2026-12-13 14:52:55.756217-0500
 # Notepad++[16588:274272] ` when a debugger is attached; the messages are the
 # same, so every measurement here strips the prefix and compares messages.
-MSG_PREFIX='^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+( ?[-+][0-9]{4})? Notepad\+\+\[[0-9]+:[0-9a-f]+\] '
+MSG_PREFIX='^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+( ?[-+][0-9]{4})? Textoryx\[[0-9]+:[0-9a-f]+\] '
 
 # Lines the port prints on purpose. The first three are the launch; the last is
 # the quit path, which a SIGTERM'd instance writes (Phase 21's seam marker).
 OWN=(
-	'^Notepad\+\+ v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
+	'^Textoryx v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
 	'^NppPluginsManager: [0-9]+ plugin\(s\) loaded from .*index record\(s\).*'
 	'^NppInstance: receiver listening \(.*\)$'
 	'^p21: applicationWillTerminate$'
@@ -227,9 +227,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -319,7 +360,7 @@ classify() {
 messages() {
 	local raw=$1 out=$2
 	grep -E "$MSG_PREFIX" "$raw" | tr -d '\r' \
-		| sed -E 's/^.*Notepad\+\+\[[0-9]+:[0-9a-f]+\] //' > "$out"
+		| sed -E 's/^.*Textoryx\[[0-9]+:[0-9a-f]+\] //' > "$out"
 }
 
 # ---------------------------------------------------------------------------
@@ -330,7 +371,7 @@ messages() {
 # exec the binary, read stderr. Writes $WORK/<label>.plain.
 boot_plain() {
 	local label=$1 app=$2
-	local bin="$app/Contents/MacOS/Notepad++"
+	local bin="$app/Contents/MacOS/Textoryx"
 	local cfg=$WORK/cfg-$label inst=$WORK/inst-$label raw=$WORK/$label.plain.raw
 	mkdir -p "$cfg" "$inst"; rm -f "$raw"
 	( cd "$LAUNCH_CWD" && exec env NPP_QA_NO_DOCK=1 NPP_QA_SKIP_SELFTEST=1 \
@@ -376,7 +417,7 @@ boot_plain() {
 #     mid-launch, and a row that depends on that measures nothing.
 boot_attached() {
 	local label=$1 app=$2 extra=("${@:3}")
-	local bin="$app/Contents/MacOS/Notepad++"
+	local bin="$app/Contents/MacOS/Textoryx"
 	local cfg=$WORK/cfg-$label inst=$WORK/inst-$label raw=$WORK/$label.attached.raw
 	mkdir -p "$cfg" "$inst"; rm -f "$raw"
 	( cd "$LAUNCH_CWD" && exec env NPP_QA_NO_DOCK=1 NPP_QA_SKIP_SELFTEST=1 \
@@ -460,7 +501,7 @@ console_of() {
 	# --- the plain launch ---------------------------------------------------
 	boot_plain "$label" "$app"
 	messages "$WORK/$label.plain.raw" "$WORK/$label.plain"
-	unprefixed=$(grep -c "Notepad++\[" "$WORK/$label.plain.raw")
+	unprefixed=$(grep -c "Textoryx\[" "$WORK/$label.plain.raw")
 	lost=$(( unprefixed - $(wc -l < "$WORK/$label.plain") ))
 	report "console-unprefixed-plain-$label" "$lost"
 	read -r o1 a1 p1 s1 u1 <<< "$(classify "plain/$label" "$WORK/$label.plain")"
@@ -472,7 +513,7 @@ console_of() {
 	# --- the launch under a debugger, i.e. the console the user reads --------
 	boot_attached "$label" "$app"
 	messages "$WORK/$label.attached.raw" "$WORK/$label.attached"
-	unprefixed=$(grep -c "Notepad++\[" "$WORK/$label.attached.raw")
+	unprefixed=$(grep -c "Textoryx\[" "$WORK/$label.attached.raw")
 	lost=$(( unprefixed - $(wc -l < "$WORK/$label.attached") ))
 	report "console-unprefixed-attached-$label" "$lost"
 	read -r o2 a2 p2 s2 u2 <<< "$(classify "attached/$label" "$WORK/$label.attached")"
@@ -498,7 +539,7 @@ step_console() {
 	say "--- console: the launch, read the way Xcode reads it"
 	[[ -x "$BIN" ]] || { bad "console: no Debug build at $BIN — run xcodebuild first"; return; }
 	console_of debug "$APP"
-	if [[ -x "$APP_REL/Contents/MacOS/Notepad++" ]]; then
+	if [[ -x "$APP_REL/Contents/MacOS/Textoryx" ]]; then
 		console_of release "$APP_REL"
 	else
 		say "    Release bundle not built — its rows are not measured"
@@ -547,7 +588,7 @@ step_reason() {
 
 	# linkd's own refusal, in the same run as the lines it explains
 	local refusal
-	refusal=$(grep -c "Unable to get teamId from org.notepadpp.macos" "$stream")
+	refusal=$(grep -c "Unable to get teamId from org.textoryx.macos" "$stream")
 	if (( refusal > 0 )); then
 		report "linkd-refusal-seen" 1
 		say "    linkd: $(grep -o 'Unable to get teamId from [A-Za-z0-9._-]*' "$stream" | head -1)"
@@ -631,7 +672,7 @@ step_suite() {
 
 	local line got
 	for line in "NppCore self-test" "NppBuffer self-test" "NppEditorView self-test"; do
-		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "suite: no '$line:' line in $log"; continue; }
 		[[ $got == *"ALL"* ]] || bad "suite: $got"
 		say "    $got"
@@ -680,7 +721,7 @@ TEAMID=$(codesign -dvv "$APP" 2>&1 | sed -nE 's/^TeamIdentifier=//p' | head -1 |
 [[ -n $TEAMID ]] || TEAMID=unsigned
 
 DOCK_BEFORE=$(dock_count)
-say "Dock before: $DOCK_BEFORE items"
+say "Dock before: $DOCK_BEFORE of our tiles"
 say "bundle under test: $(basename "$APP"), TeamIdentifier=$TEAMID → the AppIntents expectation is $(want_appintents)"
 
 mkdir -p "$OUT" "$WORK"
@@ -695,7 +736,7 @@ for s in $STEPS; do
 		reason)  step_reason ;;
 		suite)   step_suite ;;
 	esac
-	say "    (Dock after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
+	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
 done
 
 # ---------------------------------------------------------------------------
@@ -722,9 +763,9 @@ for i in $(seq 1 90); do
 	sleep 1
 done
 if [[ $(dock_count) == $DOCK_BEFORE ]]; then
-	say "user's Dock: $(dock_count) items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $(dock_count) of our tiles, exactly the $DOCK_BEFORE it started with ($(dock_total) in the Dock)"
 else
-	bad "the user's Dock holds $(dock_count) items where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left an application tile behind."
+	bad "the Dock holds $(dock_count) of our tiles where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left a tile behind (a tile named $(product_tile), or a blank one a killed instance left)."
 	say "    A tile is never taken back by killing the app that made it; the repair is"
 	say "    'killall Dock'. See AGENTS.md hard constraint 8."
 fi

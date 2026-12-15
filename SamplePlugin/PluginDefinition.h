@@ -55,7 +55,7 @@
 // plugin-to-plugin channel use the *module* name instead — the bundle's file
 // name, NppSamplePlugin.bundle (PluginsManager.cpp:836-849, :757-789). Keeping
 // the two different, like MIME Tools' module being mimeTools.dll, is on purpose.
-const wchar_t NPP_PLUGIN_NAME[] = L"Notepad++ Sample Plugin";
+const wchar_t NPP_PLUGIN_NAME[] = L"Textoryx Sample Plugin";
 
 // The version the Debug Info list shows comes from the bundle's
 // CFBundleShortVersionString (the reference reads the DLL's file-version

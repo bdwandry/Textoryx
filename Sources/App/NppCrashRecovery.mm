@@ -76,7 +76,7 @@ std::wstring recoveryDir()
 	std::wstring dir = n > 0 ? string2wstring(std::string(buf)) : std::wstring(L"/tmp");
 	if (!dir.empty() && dir.back() != L'/')
 		dir += L'/';
-	dir += L"Notepad++ RECOV";
+	dir += L"Textoryx RECOV";
 	return dir;
 }
 
@@ -90,7 +90,7 @@ void doExceptionBody()
 	// exception handler (reference comment, verbatim).
 	::NSSetUncaughtExceptionHandler(nil);
 
-	recoveryBox(L"Notepad++ will attempt to save any unsaved data. However, data loss is very likely.",
+	recoveryBox(L"Textoryx will attempt to save any unsaved data. However, data loss is very likely.",
 	            L"Recovery initiating", NO);	// MB_OK | MB_ICONINFORMATION
 
 	const std::wstring emergencySavedDir = recoveryDir();
@@ -99,12 +99,12 @@ void doExceptionBody()
 	if (res)
 	{
 		std::wstring displayText =
-			L"Notepad++ was able to successfully recover some unsaved documents, or nothing to be saved could be found.\r\nYou can find the results at :\r\n";
+			L"Textoryx was able to successfully recover some unsaved documents, or nothing to be saved could be found.\r\nYou can find the results at :\r\n";
 		displayText += emergencySavedDir;
 		recoveryBox(displayText.c_str(), L"Recovery success", NO);	// MB_OK | MB_ICONINFORMATION
 	}
 	else
-		recoveryBox(L"Unfortunately, Notepad++ was not able to save your work. We are sorry for any lost data.",
+		recoveryBox(L"Unfortunately, Textoryx was not able to save your work. We are sorry for any lost data.",
 		            L"Recovery failure", YES);	// MB_OK | MB_ICONERROR
 }
 

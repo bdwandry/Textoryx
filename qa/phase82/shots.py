@@ -19,7 +19,10 @@ THE THREE MEASUREMENTS PER PAIR
                  this is the number that has to be identical, and it is identical for
                  all eleven directly comparable pairs (the `comparable` flag says which
                  ones, and the rest are region crops of different extents, where a width
-                 delta means nothing).
+                 delta means nothing). It follows that the eight non-comparable pairs
+                 assert no reference-side extent: their own adjudication says the
+                 delta means nothing, and the one live reference capture among them is
+                 the owner's window at whatever size they left it. See REF_REPORTED.
     client area  the top of the client area, found the way Phase 75 finds it (the first
                  row that is the client's own fill and stays it). This is what makes a
                  410pt reference capture and a 385pt port capture the same dialog: the
@@ -369,7 +372,7 @@ PAIRS = [
 	     "`NppMenuPopupController`, which draws the Windows-light popup scheme "
 	     "(`#FFFFFF`/`#4F94F3`, 17px rows) the reference shows, because an NSMenu in a "
 	     "light window on a dark system would otherwise draw dark. The menu's own geometry "
-	     "is Phase 78's 568-row golden, not these crops",
+	     "is Phase 78's 566-row golden, not these crops",
 	     "docs/PORTING_MAP.md:116; Sources/App/NppMenuPopupController.mm"),
 	Pair("file-menu", "the File menu, open", "interlude",
 	     "qa/interlude-light-menu/ref-file-menu.png", "qa/interlude-light-menu/file-menu.png",
@@ -486,7 +489,7 @@ WORD_NOTES = {
 	             "the Recent Files list with its dates and sizes (`2026`, `kb`, `txt`, "
 	             "`markdown`), the status bar (`UTF-8`, `Col`, `Ln`, `Windows (CR LF)`) — "
 	             "and the port's crop is the popup alone, so the 40 words are the "
-	             "reference's window, not its menu. The popup's rows are Phase 78's 568-row "
+	             "reference's window, not its menu. The popup's rows are Phase 78's 566-row "
 	             "golden, which is the comparison with teeth",
 	"tab-band": "the port's half has the File popup open over the band (`New`, `Open …`, "
 	            "`Open Containing Folder`, `Reload from Disk`, `Save All`, …) and the "
@@ -524,6 +527,36 @@ PAIR_COLS = ["id", "phase", "comparable", "ref_w", "ref_h", "port_w", "port_h",
              "client_ref", "client_port", "words_ref", "words_port", "words_common",
              "noise_ref", "noise_port", "words_only_ref", "words_only_port",
              "list_rows_ref", "list_rows_port"]
+# The columns that describe the REFERENCE half's extent, and the counts derived
+# from it. They are asserted for a `comparable` pair — both halves are the same
+# dialog at the same 2x scale, so a width delta there is a defect and the golden is
+# the right thing to hold it against.
+#
+# They are reported, not asserted, for a pair marked `comparable: no`, and the
+# reason is in this file's own adjudication of the `main` pair: "the reference is
+# the CrossOver window as it happens to sit (860x503pt)". Pinning that number in a
+# golden did not pin the port's behaviour, it pinned the owner's window — and on
+# 2026-12-15 a 20 pt resize on their side failed the gate (`ref_w 1720->1680`,
+# taking `words_ref` and `words_common` with it, because a narrower window shows
+# fewer menu and status words). Their window is not the port's defect.
+#
+# What is still asserted on those pairs is everything about the port's own half
+# (`port_*`, `client_port`, `words_port`, …) plus `client_ref` — the reference's
+# title-bar inset in points, which is a property of the window system rather than of
+# the window's size, and which is exactly the column that fails if a capture is of
+# the wrong window. The file's own definition said it first: for a non-comparable
+# pair "a width delta means nothing".
+REF_REPORTED = ("ref_w", "ref_h", "words_ref", "words_common", "noise_ref",
+                "words_only_ref", "list_rows_ref")
+
+
+def asserted_cols(pair):
+    """The columns `measure` fails on for this pair; the rest are reported."""
+    if pair.comparable:
+        return list(PAIR_COLS)
+    return [c for c in PAIR_COLS if c not in REF_REPORTED]
+
+
 CURRENT_COLS = ["id", "state", "width_vs_ref", "width_vs_archived", "words_lost",
                 "words_gained", "words_gained_unattested", "list_rows_archived",
                 "list_rows_now", "ok"]
@@ -772,7 +805,14 @@ def cmd_measure(args):
                     "without the report" % p.id)
                 fails += 1
             continue
-        drift = [c for c in PAIR_COLS if g[c] != row[c]]
+        drift = [c for c in asserted_cols(p) if g[c] != row[c]]
+        if not p.comparable:
+            seen = [c for c in REF_REPORTED if g[c] != row[c]]
+            if seen:
+                say("  %-20s the reference half moved (%s) — reported, not asserted:"
+                    " the reference's extent is the owner's window, not the port's"
+                    " behaviour" % (p.id, ", ".join("%s %s->%s" % (c, g[c], row[c])
+                                                    for c in seen)))
         if drift and not args.bless:
             bad("%s: %s differ(s) from the golden: %s"
                 % (p.id, len(drift), ", ".join("%s %s->%s" % (c, g[c], row[c])
@@ -809,11 +849,11 @@ def end_instances():
     the witness after it found 3 instances still running.
 
     The pattern is anchored at argv[0] for the reason `tools/nppshot.py` gives: an
-    unanchored `pkill -f Contents/MacOS/Notepad` matches any process that merely names
+    unanchored `pkill -f Contents/MacOS/Textoryx` matches any process that merely names
     the bundle in its arguments, and killing the user's editor for making a screenshot
     is not a QA harness.
     """
-    subprocess.run(["pkill", "-9", "-f", r"^[^ ]*/Contents/MacOS/Notepad"],
+    subprocess.run(["pkill", "-9", "-f", r"^[^ ]*/Contents/MacOS/Textoryx"],
                    stderr=subprocess.DEVNULL)
     time.sleep(1)
 
@@ -838,7 +878,7 @@ def cmd_reshoot(args):
             fails += 1
     # The step's own teardown, run whether or not a state failed: what it leaves on the
     # machine is its own responsibility, not the next step's problem.
-    left = subprocess.run(["pgrep", "-f", r"^[^ ]*/Contents/MacOS/Notepad"],
+    left = subprocess.run(["pgrep", "-f", r"^[^ ]*/Contents/MacOS/Textoryx"],
                           capture_output=True, text=True).stdout.split()
     if left:
         say("  %d instance(s) of the build still alive after the last state (%s) — the "

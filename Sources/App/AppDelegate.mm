@@ -6,6 +6,8 @@
 // Scintilla view, status bar, dock panels) are ported in Phases 11-18.
 #import "AppDelegate.h"
 
+#import "NppProductName.h"   // the product's own name, settings folder, releases page
+
 #import "NppEditorView.h"    // Notepad++ editor view (macOS equiv. of ScintillaEditView)
 #import "NppViewManager.h"   // dual view machinery (macOS equiv. of Notepad_plus's)
 #import "NppMenuBarView.h"       // in-window Windows-style menu bar (Phase 11)
@@ -903,7 +905,7 @@ private:
 	// retired with the full port.)
 
 	[self.editor setString:
-		@"// Notepad++ for macOS — Phase 3 syntax highlighting demo\n"
+		@"// Textoryx — Phase 3 syntax highlighting demo\n"
 		 "#include <cstdio>\n"
 		 "\n"
 		 "int main(int argc, char **argv)\n"
@@ -953,8 +955,9 @@ private:
 					backing:NSBackingStoreBuffered
 					  defer:NO];
 
-	// Same title pattern as Windows: "<document> - Notepad++".
-	self.mainWindow.title = @"new 1 - Notepad++";
+	// Same title pattern as Windows: "<document> - <product>" (Notepad_plus.cpp:
+	// 4362-4397). The name is this product's — see updateWindowTitleFromBuffer.
+	self.mainWindow.title = @"new 1 - Textoryx";
 	[self.mainWindow center];
 
 	// Phase 70 — the two system commands the MinimizeToTray preference can take over
@@ -1023,7 +1026,7 @@ private:
 		NSString *appSupport = NSSearchPathForDirectoriesInDomains(
 			NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
 		nppAppDefaults()._userPath =
-			string2wstring(std::string([appSupport UTF8String])) + L"/Notepad++";
+			string2wstring(std::string([appSupport UTF8String])) + L"/" + NppSettingsFolderName;
 		nppAppDefaults()._nppPath =
 			string2wstring(std::string([[NSBundle mainBundle] resourcePath].UTF8String ?: ""));
 		// Phase 65 — the version the reference reads out of notepad++.exe's
@@ -1606,7 +1609,7 @@ private:
 	BufferID firstDoc = [self.editor attachDefaultDoc];
 	BufferID secondDoc = [self.subEditor attachDefaultDoc];
 	Buffer *firstBuf = FileManager::getInstance().getBufferByID(firstDoc);
-	[self updateWindowTitleFromBuffer:firstBuf]; // "new 1 - Notepad++"
+	[self updateWindowTitleFromBuffer:firstBuf]; // "new 1 - Textoryx"
 
 	// Phase 7: the 1:1 editor configuration — macOS port of the Windows
 	// ScintillaEditView::init() static block (ScintillaEditView.cpp:395-478)
@@ -1743,6 +1746,19 @@ private:
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.9 * NSEC_PER_SEC)),
 		               dispatch_get_main_queue(), ^{
 			[self _qa78DumpMenuTree];
+		});
+	}
+
+	// Phase 97 — qa/phase97 asks what this launch calls itself. Same timing rule as
+	// Phase 78's dump: after the boot, so the strings reported are the ones a person
+	// reads (the Language exclusion pass, the plugin section and the updater's
+	// delete-at-menu-init all run during the boot, and the Help popup's rows are the
+	// ones the rebrand left alone precisely so that pass could not disturb them).
+	if ([AppDelegate qa97IdentityDumpPath].length > 0)
+	{
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+		               dispatch_get_main_queue(), ^{
+			[self _qa97DumpIdentity];
 		});
 	}
 
@@ -3345,7 +3361,7 @@ static NSString *_qa90BandList(NSArray<NSNumber *> *ix)
 	// panel's modal loop — that span is `menu`'s, where it belongs.
 	else if ([mode isEqualToString:@"command"])
 	{
-		NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"About Notepad++"
+		NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"About Textoryx"
 		                                              action:nil
 		                                       keyEquivalent:@""];
 		item.action = NSSelectorFromString(@"nppInvoke:");   // the row's own action
@@ -4053,7 +4069,7 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 			NSLog(@"p77:loading-time\n%@", NSStringFromW(nppLoadingTimesText()));
 		else
 			[self.dispatcher messageBoxOk:NSStringFromW(nppLoadingTimesText())
-			                            title:@"Notepad++ loading time (hh:mm:ss.ms)"];
+			                            title:@"Textoryx loading time (hh:mm:ss.ms)"];
 	}
 
 	// :432-435 — `--help` runs IDM_CMDLINEARGUMENTS, i.e. the same dialog the "?"
@@ -4250,7 +4266,7 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 // (NSApp, then the app delegate), launching the app when it is not running — which is
 // the `"<exe>" "%1"` behaviour, including the part where Windows starts a process that
 // then hands the file to the instance that is already up.
-- (void)editWithNotepadPlusPlus:(NSPasteboard *)pboard
+- (void)editWithTextoryx:(NSPasteboard *)pboard
                        userData:(NSString *)userData
                           error:(NSString **)error
 {
@@ -4633,7 +4649,7 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 			&& [self.editor getCurrentBufferID] == liveBuf->getID()
 			&& FileManager::getInstance().getNbBuffers() == 3
 			&& liveBuf->isUntitled()
-			&& [self.mainWindow.title isEqualToString:@"new 1 - Notepad++"];
+			&& [self.mainWindow.title isEqualToString:@"new 1 - Textoryx"];
 		if (live8) st->passed++; else { st->failed++; [st->failures addObject:@"  FAIL: live editor backed by FileManager buffers (scratch + new 1 + new 2)"]; }
 
 		const BOOL live9 = liveBuf != nullptr
@@ -4897,7 +4913,7 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 			&& self.viewManager.docTab->nbItem() == 2
 			&& [self.editor getCurrentBuffer] != demoBuf
 			&& std::wcscmp([self.editor getCurrentBuffer]->getFileName(), L"new 2") == 0
-			&& [self.mainWindow.title isEqualToString:@"new 2 - Notepad++"];
+			&& [self.mainWindow.title isEqualToString:@"new 2 - Textoryx"];
 		if (cmd1) st->passed++; else { st->failed++; [st->failures addObject:@"  FAIL: IDM_FILE_NEW creates+loads+activates 'new 2' (number reuse)"]; }
 
 		// IDM_FILE_CLOSE: clean untitled closes without prompt; doClose
@@ -4906,7 +4922,7 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 		const BOOL cmd2 = FileManager::getInstance().getNbBuffers() == 2
 			&& self.viewManager.docTab->nbItem() == 1
 			&& [self.editor getCurrentBuffer] == demoBuf
-			&& [self.mainWindow.title isEqualToString:@"new 1 - Notepad++"];
+			&& [self.mainWindow.title isEqualToString:@"new 1 - Textoryx"];
 		if (cmd2) st->passed++; else { st->failed++; [st->failures addObject:@"  FAIL: IDM_FILE_CLOSE closes clean untitled + activates neighbour"]; }
 
 		// Closing the LAST clean untitled document leaves it open (Windows:
@@ -6764,7 +6780,11 @@ static std::wstring NppTitleBarAdd(void)
 	else
 		result += buf->getFullPathName();
 
-	result += L" - Notepad++";	// _pPublicInterface->getClassName()
+	// _pPublicInterface->getClassName() — on Windows that is the window class
+	// name, which is also what the title bar shows. Here it is the product's own
+	// name, so the seam is what the user reads (NppProductName.h).
+	result += L" - ";
+	result += NppProductName;
 
 	// getTitleBarAdd() — the --titleAdd= tail has no port seam yet (deferred
 	// CLI phase), so the reference's tbAdd block never fires here.
@@ -7221,7 +7241,7 @@ static std::wstring NppTitleBarAdd(void)
 	demoBuf->setUserReadOnly(false);
 	[disp validateMenuItem:roItem];
 	check(roChecked && roItem.state == NSControlStateValueOff,
-		@"Phase-15 context menu: Read-Only in Notepad++ checks the user R/O state");
+		@"Phase-15 context menu: Read-Only in Textoryx checks the user R/O state");
 
 	NSMenu *ctx2 = [disp tabContextMenu];
 	NSMenuItem *colour1 = NppMenuItemWithTag(ctx2, IDM_VIEW_TAB_COLOUR_1);
@@ -7313,12 +7333,16 @@ static std::wstring NppTitleBarAdd(void)
 
 	// ---- Startup part texts --------------------------------------------------
 	// DOC_TYPE = the C++ long name (getLangDesc); DOC_SIZE/CUR_POS/EOF/UNICODE/
-	// TYPING reflect the demo document (306 bytes, 11 lines, unix EOL, UTF-8).
+	// TYPING reflect the demo document (295 bytes, 11 lines, unix EOL, UTF-8).
+	// The byte count is the demo's own first line's wording: it names the product,
+	// and the Textoryx rebrand made that line 11 bytes shorter ("// Notepad++ for
+	// macOS —" → "// Textoryx —"). If the demo is ever reworded again, this is the
+	// number that moves.
 	check([[[self statusBar] partTextForPart:NppStatusPartDocType]
 		isEqualToString:@"C++ source file"],
 		@"Phase-16 status bar: DOC_TYPE = language long name (C++ source file)");
 	check([[[self statusBar] partTextForPart:NppStatusPartDocSize]
-		isEqualToString:@"length: 306    lines: 11"],
+		isEqualToString:@"length: 295    lines: 11"],
 		@"Phase-16 status bar: DOC_SIZE = length/lines with 4-space gap");
 	check([[[self statusBar] partTextForPart:NppStatusPartCurPos]
 		isEqualToString:@"Ln: 1    Col: 1    Pos: 1"],
@@ -8541,7 +8565,7 @@ static std::wstring NppTitleBarAdd(void)
 		p22Answer = 7;	// IDNO
 		[disp checkDocStatus];
 		check(boxes.count == 1
-		      && [boxes[0][0] containsString:@"lose the changes made in Notepad++"],
+		      && [boxes[0][0] containsString:@"lose the changes made in Textoryx"],
 		      @"p22: dirty + cdAutoUpdate still asks (lose-changes wording)");
 
 		// E — cdDisabled: the sweep is inert (content untouched, no box).
@@ -9176,7 +9200,7 @@ static std::wstring NppTitleBarAdd(void)
 // tree: _userPath (session.xml + backup/) and the config document (the
 // p21 params.load() redirection pattern — the quit tail's saveConfig_xml
 // must not touch the real config.xml) are redirected there, so the user's
-// ~/Library/Application Support/Notepad++ never sees test traffic. The
+// ~/Library/Application Support/Textoryx never sees test traffic. The
 // session prefs are pinned for the run (RememberLastSession off keeps the
 // startup loadLastSession + snapshot timer inert while the suite owns the
 // buffers) and restored via a final params.load() from the real dir. The
@@ -13191,7 +13215,7 @@ static std::wstring NppTitleBarAdd(void)
 		NppCmdLineArgsDialog *cl = disp.cmdLineArgsDialog;
 		check([cl.argsEdit.string isEqualToString:[NppCmdLineArgsDialog commandArgHelp]],
 		      @"p31: Command Line Arguments shows COMMAND_ARG_HELP verbatim");
-		check([cl.argsEdit.string containsString:@"-nosession: Launch Notepad++ without previous session"]
+		check([cl.argsEdit.string containsString:@"-nosession: Launch Textoryx without previous session"]
 		      && [cl.argsEdit.string containsString:@"-qSpeed1|2|3"]
 		      && [cl.argsEdit.string containsString:@"\r\n"],
 		      @"p31: the usage text keeps the Windows flag spellings + CRLF rows");
@@ -21293,11 +21317,11 @@ public:
 // are IDM_VIEW_* on the dispatcher).
 - (void)_installMinimalSystemMenuBar
 {
-	NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"Notepad++"];
+	NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"Textoryx"];
 
-	NSMenuItem *appItem = [mainMenu addItemWithTitle:@"Notepad++" action:nil keyEquivalent:@""];
-	NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Notepad++"];
-	[appMenu addItemWithTitle:@"Quit Notepad++"
+	NSMenuItem *appItem = [mainMenu addItemWithTitle:@"Textoryx" action:nil keyEquivalent:@""];
+	NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Textoryx"];
+	[appMenu addItemWithTitle:@"Quit Textoryx"
 					   action:@selector(terminate:)
 				keyEquivalent:@"q"];
 	appItem.submenu = appMenu;
@@ -21634,7 +21658,7 @@ static NSString *nppTrayPolicyName(NSApplicationActivationPolicy policy)
 		return;
 
 	const uint64_t ms = std::max<size_t>(1000, nppAppDefaults()._snapshotBackupTiming);
-	_snapshotQueue = dispatch_queue_create("org.notepadpp.macos.snapshot", DISPATCH_QUEUE_SERIAL);
+	_snapshotQueue = dispatch_queue_create("org.textoryx.macos.snapshot", DISPATCH_QUEUE_SERIAL);
 	_snapshotTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _snapshotQueue);
 	dispatch_source_set_timer(_snapshotTimer,
 	                          dispatch_time(DISPATCH_TIME_NOW, (int64_t)(ms * NSEC_PER_MSEC)),
@@ -22431,7 +22455,7 @@ static NppProgressPanel *g_qa28Progress = nil;
 		{
 			[disp command:IDM_TOOL_MD5_GENERATE];
 			NppHashFromTextDialog *h = [disp hashFromTextDialog:IDM_TOOL_MD5_GENERATE];
-			[h.textEdit setString:@"Notepad++ on macOS"];
+			[h.textEdit setString:@"Textoryx on macOS"];
 			[h generateHash];
 			NSLog(@"p31-qa: MD5 text dialog, digest=%@", h.resultEdit.string);
 		}
@@ -22829,7 +22853,7 @@ static NppProgressPanel *g_qa28Progress = nil;
 		{
 			buf->setLangType(L_TEXT);
 			ac->setLanguage(L_TEXT);
-			[ev setText:@"Notepad++ porting notes:\nthe completion engine completes\nwords from the current file: completion\ncompl"];
+			[ev setText:@"Textoryx porting notes:\nthe completion engine completes\nwords from the current file: completion\ncompl"];
 			[ev execute:SCI_GOTOPOS withW:(uptr_t)[ev getCurrentDocLen]];
 			ac->showWordComplete(false);
 		}
@@ -31606,7 +31630,7 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 		unsetenv("NPP_TEST_PLUGIN_MODE");
 		check(ansi.size() == 0, @"p63: a plugin answering isUnicode() == FALSE is refused");
 		check(ansi.loadErrors().size() == 2
-			&& ansi.loadErrors()[1] == L"This ANSI plugin is not compatible with your Unicode Notepad++.",
+			&& ansi.loadErrors()[1] == L"This ANSI plugin is not compatible with your Unicode Textoryx.",
 			@"p63: the ANSI rejection text is the reference's, verbatim (:142-143)");
 
 		setenv("NPP_TEST_PLUGIN_MODE", "empty-funcs", 1);
@@ -31660,7 +31684,7 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 			 [NSString stringWithUTF8String:wstring2string(text).c_str()]]);
 	};
 
-	rejectWith(L"This ANSI plugin is not compatible with your Unicode Notepad++.");
+	rejectWith(L"This ANSI plugin is not compatible with your Unicode Textoryx.");
 	setSym("isUnicode", reinterpret_cast<void *>(p63IsUnicode));
 	rejectWith(L"Missing \"setInfo\" function");
 	setSym("setInfo", reinterpret_cast<void *>(p63SetInfo));
@@ -32404,7 +32428,7 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 			nil, NO, @"a version match outside the interval",
 			[&](NppPluginViewList &rejected) {
 				const std::wstring want = L"Test Plugin's version  is not compatible to this "
-					L"version of Notepad++ (v" + nppVer + L").\r\n"
+					L"version of Textoryx (v" + nppVer + L").\r\n"
 					L"As a result the plugin cannot be loaded.";
 				check(rejected.getPluginInfoFromUiIndex(0)->_description == want,
 					@"p65: the Incompatible tab's text is the reference's verbatim warning (:353, :395-397)");
@@ -32421,13 +32445,13 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 		runGate(R"({"version":"1.0","npp-plugins":[{"folder-name":"NppTestPlugin","display-name":"Test Plugin",
 			"author":"A","description":"d","id":"i","version":"2.0","old-versions-compatibility":"[1.0,1.0][1.0,2.0]",
 			"repository":"https://example.invalid/t.zip","homepage":"https://example.invalid/t"}]})",
-			@"1.0", NO, @"an old package whose Notepad++ interval this is not",
+			@"1.0", NO, @"an old package whose Textoryx interval this is not",
 			[&](NppPluginViewList &rejected) {
 				// The "with solution" warning. Both versions print in toString()'s
 				// trailing-zero-free form: the package's 1.0 comes out as "1", the
 				// index's 2.0 as "2" (Common.cpp:2018-2052).
 				const std::wstring want = L"Test Plugin's version 1 is not compatible to this "
-					L"version of Notepad++ (v" + nppVer + L").\r\n"
+					L"version of Textoryx (v" + nppVer + L").\r\n"
 					L"As a result the plugin cannot be loaded.\r\n\r\n"
 					L"Go to Updates section and update your plugin to 2 for solving the compatibility issue.";
 				check(rejected.getPluginInfoFromUiIndex(0)->_description == want,
@@ -32438,7 +32462,7 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 		runGate(R"({"version":"1.0","npp-plugins":[{"folder-name":"NppTestPlugin","display-name":"Test Plugin",
 			"author":"A","description":"d","id":"i","version":"2.0","old-versions-compatibility":"[1.0,1.0][8.0,9.9]",
 			"repository":"https://example.invalid/t.zip","homepage":"https://example.invalid/t"}]})",
-			@"1.0", YES, @"an old package this Notepad++ still supports");
+			@"1.0", YES, @"an old package this Textoryx still supports");
 		// The same old package, but the index has no interval for it: the gate has
 		// no opinion, and "no opinion" means compatible.
 		runGate(R"({"version":"1.0","npp-plugins":[{"folder-name":"NppTestPlugin","display-name":"Test Plugin",
@@ -33335,7 +33359,7 @@ enum {
 	// ---- 1. What the loader took from the six exports -----------------------
 	check(mgr.size() == 1 && mgr.loadErrors().empty(),
 		@"p66: the example plugin loads through the real loader, alone and without a complaint");
-	check(pi._funcName == L"Notepad++ Sample Plugin",
+	check(pi._funcName == L"Textoryx Sample Plugin",
 		@"p66: the submenu's title is STEP 1's name, not the bundle's file name (:581)");
 	check(pi._nbFuncItem == 6,
 		@"p66: getFuncsArray answers the row count, and the separator row counts (:171 + STEP 2)");
@@ -33398,11 +33422,11 @@ enum {
 	check(plugMenu.numberOfItems == 3 + adminRows,
 		@"p66: the popup is the plugin's submenu, the separator, [the Plugins Admin row + separator], the rc's row");
 	NSMenuItem *popup = plugMenu.itemArray[0];
-	check([popup.title isEqualToString:@"Notepad++ Sample Plugin"]
+	check([popup.title isEqualToString:@"Textoryx Sample Plugin"]
 		&& popup.submenu.numberOfItems == 6,
 		@"p66: all six rows render, the separator included, under getName()'s title");
 
-	const char *wantRows[] = { "Hello Notepad++", "Hello (with dialog)", nullptr,
+	const char *wantRows[] = { "Hello Textoryx", "Hello (with dialog)", nullptr,
 	                           "Document Info", "Caret Watcher", "Write Config File" };
 	const NSInteger wantTags[] = { ID_PLUGINS_CMD, ID_PLUGINS_CMD + 1, 0,
 	                               ID_PLUGINS_CMD + 2, ID_PLUGINS_CMD + 3, ID_PLUGINS_CMD + 4 };
@@ -33455,7 +33479,7 @@ enum {
 	check(mainTab->nbItem() == docsBefore + 1,
 		@"p66: the template's hello() opens a document through NPPM_MENUCOMMAND IDM_FILE_NEW");
 	check([[self _textOfMainTab:static_cast<NSInteger>(mainTab->nbItem()) - 1]
-	       isEqualToString:@"Hello, Notepad++!"],
+	       isEqualToString:@"Hello, Textoryx!"],
 		@"p66: and writes it with SCI_SETTEXT through the current view's handle");
 	// The document is dirty, so closing it asks. The Phase-23 seam answers for the
 	// suite — "No" is the reference's IDNO, which discards (NppIO.cpp:963-972).
@@ -33472,7 +33496,7 @@ enum {
 	[sb setPartText:@"p66-sentinel" forPart:NppStatusPartDocType];
 	mgr.runPluginCommand(2);
 	NSString *docInfoText = [sb partTextForPart:NppStatusPartDocType];
-	check([docInfoText hasPrefix:@"NppSamplePlugin -"] && [docInfoText containsString:@"Notepad++ 8.991"],
+	check([docInfoText hasPrefix:@"NppSamplePlugin -"] && [docInfoText containsString:@"Textoryx 8.991"],
 		@"p66: NPPM_SETSTATUSBAR writes the plugin's summary into the part it names (:1878-1897)");
 	check([docInfoText containsString:@"lines,"] && [docInfoText containsString:@"chars,"],
 		@"p66: and the summary is real — SCI_GETLINECOUNT and SCI_GETTEXTLENGTH through the view handle");
@@ -34365,7 +34389,7 @@ enum {
 			// wrong reason.
 			const std::wstring box = nppLoadingTimesText();
 			NSArray<NSString *> *lines = [NSStringFromW(box) componentsSeparatedByString:@"\r\n"];
-			NSArray<NSString *> *labels = @[ @"Notepad++ initialization", @"Plugins loading",
+			NSArray<NSString *> *labels = @[ @"Textoryx initialization", @"Plugins loading",
 			                                 @"Last session loading", @"Command line params handling",
 			                                 @"Total loading time" ];
 			__block bool shaped = lines.count == labels.count;
@@ -34401,7 +34425,7 @@ enum {
 				[NSString stringWithFormat:@"p68: the -loadingTime box is the reference's five labelled lines in HH:MM:SS.mmm, joined for an NSTextField (%@) (Notepad_plus_Window.cpp:421-427)",
 				 [lines componentsJoinedByString:@" | "]]);
 			check([lines[4] hasPrefix:@"Total loading time:"]
-			      && [lines[0] hasPrefix:@"Notepad++ initialization:"],
+			      && [lines[0] hasPrefix:@"Textoryx initialization:"],
 				@"p68: the first line is what the three measured phases do not explain and the last is the sum (the same arithmetic, :421)");
 			// The accumulator's shape, checked through the one line that is a pure
 			// accumulator. The old form of this check added 0 ms and compared two whole
@@ -35733,13 +35757,13 @@ enum {
 		                    ? (NSDictionary *)services.firstObject : nil;
 		check([[(NSDictionary *)svc objectForKey:@"NSMenuItem"] objectForKey:@"default"] != nil
 		      && [[[(NSDictionary *)svc objectForKey:@"NSMenuItem"] objectForKey:@"default"]
-		          isEqualToString:@"Edit with Notepad++"],
-			@"p70: the verb's title is the reference's own string, verbatim — nppSetup.nsi writes that exact value as the verb's name, and the Win11 package's desktop5:DisplayName too");
-		check([[svc objectForKey:@"NSMessage"] isEqualToString:@"editWithNotepadPlusPlus"],
+		          isEqualToString:@"Edit with Textoryx"],
+			@"p70: the verb's title is the reference's shape with this product's name in it — nppSetup.nsi writes 'Edit with Notepad++' as its verb's name, and the Win11 package's desktop5:DisplayName says the same; Textoryx takes the shape and names itself");
+		check([[svc objectForKey:@"NSMessage"] isEqualToString:@"editWithTextoryx"],
 			@"p70: the message AppKit sends is the selector this class implements");
 		check([[svc objectForKey:@"NSSendFileTypes"] containsObject:@"public.item"],
 			@"p70: offered for every item type, which is the shell extension's desktop5:ItemType Type=\"*\"");
-		check([self respondsToSelector:NSSelectorFromString(@"editWithNotepadPlusPlus:userData:error:")],
+		check([self respondsToSelector:NSSelectorFromString(@"editWithTextoryx:userData:error:")],
 			@"p70: the four-argument form is the shape AppKit dispatches an NSServices NSMessage to on the responder chain");
 
 		// End to end, minus Launch Services: hand the handler the pasteboard the Services
@@ -35758,7 +35782,7 @@ enum {
 		[pb clearContents];
 		[pb writeObjects:@[ [NSURL fileURLWithPath:svcFile] ]];
 		NSString *err = nil;
-		[self editWithNotepadPlusPlus:pb userData:nil error:&err];
+		[self editWithTextoryx:pb userData:nil error:&err];
 		check(err == nil && FileManager::getInstance().getNbBuffers() == nbBefore + 1,
 			@"p70: the verb opens the selected file here, through openFileNamesViaCmdLinePath: — the reference's `\"<exe>\" \"%1\"` is a command line, so the pick must go through loadCommandlineParams, not a bare doOpen");
 		Buffer *verbBuf = [self.viewManager.editView getCurrentBuffer];
@@ -35771,7 +35795,7 @@ enum {
 		const size_t nbBeforeEmpty = FileManager::getInstance().getNbBuffers();
 		NSPasteboard *emptyPb = [NSPasteboard pasteboardWithUniqueName];
 		NSString *err2 = nil;
-		[self editWithNotepadPlusPlus:emptyPb userData:nil error:&err2];
+		[self editWithTextoryx:emptyPb userData:nil error:&err2];
 		check(err2.length != 0 && FileManager::getInstance().getNbBuffers() == nbBeforeEmpty,
 			@"p70: with nothing on the pasteboard the handler reports an error and opens nothing — the reference's verb is never offered without a selection either");
 		[[NSFileManager defaultManager] removeItemAtPath:dir error:nil];
@@ -36851,7 +36875,7 @@ enum {
 			if (it.tag == IDM_CONFUPDATERPROXY) hasProxy = YES;
 		}
 		check(!hasUpdate && !hasProxy,
-			@"p71: the rows that go are 'Update Notepad++' and 'Set Updater Proxy...'");
+			@"p71: the rows that go are 'Update Textoryx' and 'Set Updater Proxy...'");
 	}
 
 	// ---- 6. disableNppAutoUpdate.xml (Parameters.cpp:1933-1941) -------------
@@ -39557,6 +39581,181 @@ void qa78Walk(std::string &out, int menu, const NppMenuNode &node, int depth,
 		NSLog(@"p78-dump: writing %@ failed: %@", path, err.localizedDescription);
 	else
 		NSLog(@"p78-dump: wrote %zu bytes to %@", out.size(), path);
+}
+
+
+// ---------------------------------------------------------------------------
+// Phase 97 — what this launch calls itself (NPP_QA_P97_IDENTITY_DUMP=<file>)
+// ---------------------------------------------------------------------------
+
++ (nullable NSString *)qa97IdentityDumpPath
+{
+	return NSProcessInfo.processInfo.environment[@"NPP_QA_P97_IDENTITY_DUMP"];
+}
+
+namespace {
+
+// The label of the row that carries `cmd`, depth-first; the empty string when no
+// row does. The identity dump asks by command number rather than by position: a
+// position-based read would report "the product's name is wrong" for a row that
+// had merely shifted, and the rebrand moved nothing, so a move is a different bug
+// and deserves a different failure.
+std::wstring qa97LabelForCmd(const NppMenuNode &node, int cmd)
+{
+	for (int i = 0; i < node.itemCount(); ++i)
+	{
+		if (node.itemId(i) == cmd)
+			return node.itemString(i);
+		std::unique_ptr<NppMenuNode> sub = node.subMenu(i);
+		if (sub)
+		{
+			const std::wstring hit = qa97LabelForCmd(*sub, cmd);
+			if (!hit.empty())
+				return hit;
+		}
+	}
+	return std::wstring();
+}
+
+// The title of the POPUP that holds the row carrying `cmd`, at any depth. The
+// "Read-Only in Textoryx" row is a popup, so it has no command of its own to be
+// asked for — and its title is one of the two strings the rebrand changed in the
+// menu tree, which is why it is worth the extra walk.
+std::wstring qa97PopupForCmd(const NppMenuNode &node, int cmd)
+{
+	for (int i = 0; i < node.itemCount(); ++i)
+	{
+		std::unique_ptr<NppMenuNode> sub = node.subMenu(i);
+		if (!sub)
+			continue;
+		for (int k = 0; k < sub->itemCount(); ++k)
+		{
+			if (sub->itemId(k) == cmd)
+				return node.itemString(i);
+		}
+		const std::wstring deeper = qa97PopupForCmd(*sub, cmd);
+		if (!deeper.empty())
+			return deeper;
+	}
+	return std::wstring();
+}
+
+}   // namespace
+
+// One row per thing the product says its name in, and the seam next to it. The
+// harness (`qa/phase97`) owns the expectation; this method only reports, so no
+// string appears twice in the tree — the gate is the point where the two lists
+// meet.
+- (void)_qa97DumpIdentity
+{
+	NSString *path = [AppDelegate qa97IdentityDumpPath];
+	if (path.length == 0)
+		return;
+
+	std::string out;
+	out += "# npp-identity-dump\t1\n";
+
+	auto row = [&](const char *key, const std::string &value) {
+		out += key;
+		out += '\t';
+		out += value;
+		out += '\n';
+	};
+	auto rowW = [&](const char *key, const std::wstring &value) {
+		row(key, NppW2NS(value).UTF8String ?: "");
+	};
+	auto rowS = [&](const char *key, NSString *_Nullable value) {
+		row(key, value.UTF8String ?: "");
+	};
+
+	// The seam itself. Every other row is a fact about the product; these are the
+	// facts those other facts are supposed to agree with, so they are dumped from
+	// the same header the code reads rather than from what the code wrote.
+	rowW("seam-product-name", NppProductName);
+	row("seam-product-name-utf8", NppProductNameUtf8);
+	rowW("seam-settings-leaf", NppSettingsFolderName);
+
+	// The bundle, as Launch Services, the Finder and the Services menu read it.
+	NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+	rowS("bundle-name", info[@"CFBundleName"]);
+	rowS("bundle-display-name", info[@"CFBundleDisplayName"]);
+	rowS("bundle-executable", info[@"CFBundleExecutable"]);
+	rowS("bundle-identifier", info[@"CFBundleIdentifier"]);
+	rowS("bundle-icon-file", info[@"CFBundleIconFile"]);
+	rowS("bundle-copyright", info[@"NSHumanReadableCopyright"]);
+	for (NSDictionary *svc in (info[@"NSServices"] ?: @[]))
+	{
+		rowS("service-verb", svc[@"NSMenuItem"][@"default"]);
+		rowS("service-message", svc[@"NSMessage"]);
+		rowS("service-port", svc[@"NSPortName"]);
+		break;
+	}
+	for (NSDictionary *doc in (info[@"CFBundleDocumentTypes"] ?: @[]))
+	{
+		// The one document type whose name the product owns: the session file.
+		// The rest ("Text documents", "All types") name the file, not the app.
+		NSString *name = doc[@"CFBundleTypeName"];
+		if ([name rangeOfString:@"session" options:NSCaseInsensitiveSearch].location
+		    != NSNotFound)
+			rowS("document-type-session", name);
+	}
+
+	// The system menu bar. The bold slot is the process name, which macOS takes
+	// from the bundle; the Quit row is the one title the port writes itself.
+	if (NSMenuItem *appItem = NSApp.mainMenu.itemArray.firstObject)
+	{
+		rowS("system-menu-title", appItem.title);
+		for (NSMenuItem *item in appItem.submenu.itemArray)
+		{
+			if ([item.title hasPrefix:@"Quit"])
+				rowS("system-menu-quit", item.title);
+		}
+	}
+
+	// The title bar — the string the reference composes from the window class name
+	// (Notepad_plus.cpp:4362-4397) and this product composes from the seam.
+	rowS("window-title", self.mainWindow.title);
+
+	// The in-window menu bar: the 13 titles in order, then the rows the rebrand
+	// touched and the five that name the upstream project's own pages.
+	std::unique_ptr<NppMenuNode> root = nppMainMenuTree(self.dispatcher,
+	                                                    self.menuBar.titles);
+	std::string titles;
+	for (int i = 0; i < root->itemCount(); ++i)
+	{
+		if (i)
+			titles += ' ';
+		titles += NppW2NS(root->itemString(i)).UTF8String ?: "";
+	}
+	row("menu-bar-titles", titles);
+	rowW("menu-about", qa97LabelForCmd(*root, IDM_ABOUT));
+	rowW("menu-readonly-popup", qa97PopupForCmd(*root, IDM_EDIT_TOGGLEREADONLY));
+	// Empty when the row is not there at all — which is what the reference's own
+	// rule does to this row when no updater helper is installed
+	// (Notepad_plus.cpp:572-581), and the state every build here is in.
+	rowW("menu-update", qa97LabelForCmd(*root, IDM_UPDATE_NPP));
+	rowW("menu-home", qa97LabelForCmd(*root, IDM_HOMESWEETHOME));
+	rowW("menu-project", qa97LabelForCmd(*root, IDM_PROJECTPAGE));
+	rowW("menu-manual", qa97LabelForCmd(*root, IDM_ONLINEDOCUMENT));
+	rowW("menu-forum", qa97LabelForCmd(*root, IDM_FORUM));
+	rowW("menu-udl-collection",
+	     qa97LabelForCmd(*root, IDM_LANG_UDLCOLLECTION_PROJECT_SITE));
+
+	// The version line: the About dialog's first line and the Debug Info dialog's,
+	// derived from the same four numbers the reference puts in its file-version
+	// resource (NppCore.cpp's versionString()).
+	row("version-line", NppCore::versionString());
+
+	// The settings folder this launch settled on — the leaf of it is the seam's,
+	// unless -settingsDir= said otherwise (Parameters.cpp:1408-1424).
+	rowW("settings-dir", nppAppDefaults()._userPath);
+
+	NSError *err = nil;
+	NSString *text = [NSString stringWithUTF8String:out.c_str()];
+	if (![text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&err])
+		NSLog(@"p97-dump: writing %@ failed: %@", path, err.localizedDescription);
+	else
+		NSLog(@"p97-dump: wrote %zu bytes to %@", out.size(), path);
 }
 
 

@@ -114,7 +114,11 @@ then `getFuncsArray` — so the *calls* the plugin actually receives land as
 required:** the manager null-checks every pointer before use and *rejects* the
 plugin on a missing one — `Missing "setInfo" function`, `Missing "getName"
 function`, … — and a missing `isUnicode` (or one answering `FALSE`) is its
-"This ANSI plugin is not compatible with your Unicode Notepad++." (`:141-143`).
+"This ANSI plugin is not compatible with your Unicode Notepad++." (`:141-143`). The
+port records the same rejection with its own name in it —
+`This ANSI plugin is not compatible with your Unicode Textoryx.` — because the
+sentence names the application that refused, and that is this one
+(`NppCore/include/NppProductName.h`).
 `getFuncsArray` must also return a non-empty `FuncItem` array (`:171-172`).
 
 ---
@@ -612,7 +616,7 @@ places:
 
 The template's two demo commands behave as they do on Windows: `hello()` sends
 `IDM_FILE_NEW`, asks `NPPM_GETCURRENTSCINTILLA` which view is current and puts
-`Hello, Notepad++!` in it with `SCI_SETTEXT`; `helloDlg()` is the template's one
+`Hello, Textoryx!` in it with `SCI_SETTEXT`; `helloDlg()` is the template's one
 `MessageBox(NULL, …, MB_OK)`, which is the only line in the whole folder that
 cannot be portable C++ — it goes through a five-line `NSAlert` in the `.mm`
 (caption → `messageText`, text → `informativeText`, `MB_OK` → one **OK**).
@@ -630,7 +634,7 @@ from `commandCount()` — the rule that makes `addInMenuFromPMIndex` skip a row
 without a function (`PluginsManager.cpp:596-600`).
 
 Two naming facts worth copying deliberately: `getName()` answers
-`Notepad++ Sample Plugin` while the module is `NppSamplePlugin.bundle` — the
+`Textoryx Sample Plugin` while the module is `NppSamplePlugin.bundle` — the
 popup title comes from the name and Debug Info + `NPPM_MSGTOPLUGIN` from the
 module, and MIME Tools (`mimeTools.dll`) is the reference's own example of the two
 differing — and the version Debug Info shows is `CFBundleShortVersionString`, the
@@ -644,11 +648,11 @@ the app lists it as a dependency with `link: false, embed: false` — the build
 produces the package next to the `.app` without putting it *inside* the `.app`,
 which is what makes it installable by hand:
 
-    xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+    xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
       -configuration Debug -destination 'platform=macOS' \
       ENABLE_DEBUG_DYLIB=NO build
     cp -R build/Products/Debug/NppSamplePlugin.bundle \
-      "$HOME/Library/Application Support/Notepad++/plugins/"
+      "$HOME/Library/Application Support/Textoryx/plugins/"
 
 Xcode's `bundle` product type already lays the package out the way the loader
 scans for it — `<Name>.bundle/Contents/MacOS/<Name>` + `Info.plist` (§7.1) — so

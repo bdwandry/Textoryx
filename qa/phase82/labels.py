@@ -43,6 +43,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(PORT, "tools"))
+import product_name			# noqa: E402  — the one product-name rule (NppProductName.h)
 REF = "/Users/bwandrych/Desktop/notepad-plus-plus"
 GOLDEN = os.path.join(HERE, "golden")
 TSV = os.path.join(GOLDEN, "labels.tsv")
@@ -214,7 +216,7 @@ def join():
 	ports = port_controls()
 	rows = []
 	nomatch = notliteral = ambiguous = resized = 0
-	equal = 0
+	equal = renamed_n = 0
 	bad = []
 	for p in ports:
 		klasses = HELPERS[p["helper"]]
@@ -256,7 +258,25 @@ def join():
 				resized += 1
 				verdict = "resized"
 		else:
-			bad.append((p, want, hits[0][1]))
+			# The one difference that is not a defect: the product rename. Phase 97
+			# renamed the application, and four captions tell the reader to restart
+			# *it* — `Dialog Font (Need to restart Notepad++)` has to become
+			# `(Need to restart Textoryx)` or the dialog is telling someone to
+			# relaunch a different program. So the reference's caption goes through
+			# the same rule the rename used, and a caption that differs by exactly
+			# that substitution is the rename, in its own bucket rather than hidden
+			# among the equal ones: the count is pinned in `cmd_check`, so a fifth
+			# renamed caption needs someone to decide it, and a caption that went
+			# back to the resource's spelling stops being counted. Anything else is
+			# still a real difference, and the rule is two-sided — a caption that
+			# names the *upstream* program would not be renamed by it, so it lands
+			# here as a failure rather than passing for a rename.
+			renamed, n_sub, _kept = product_name.rename(want)
+			if renamed == got and n_sub:
+				verdict = "renamed"
+				renamed_n += 1
+			else:
+				bad.append((p, want, hits[0][1]))
 		rows.append({"helper": p["helper"], "x": str(p["rect"][0]), "y": str(p["rect"][1]),
 		             "w": str(p["rect"][2]), "h": str(p["rect"][3]),
 		             "rc_class": "/".join(klasses), "rc_caption": want or "(none)",
@@ -265,9 +285,17 @@ def join():
 	covered = sum(1 for (_klass, rect) in by_rect if rect in seen)
 	return rows, {"rc_files": n_rc, "rc_rects": len(by_rect),
 	             "port_controls": len(ports), "equal": equal, "resized": resized,
-	             "differ": len(bad), "ambiguous": ambiguous,
+	             "renamed": renamed_n, "differ": len(bad), "ambiguous": ambiguous,
 	             "not_literal": notliteral, "no_rect": nomatch,
 	             "covered": covered}, bad
+
+
+# The captions the product rename moved, pinned. Four, as of Phase 97: three
+# "(Need to restart …)" strings in the preference pages and one Administrator-mode
+# sentence in the File Association page. The number is the gate — a fifth renamed
+# caption means a caption was renamed that nobody adjudicated, and a third means one
+# quietly went back to the resource's spelling.
+EXPECT_RENAMED = 4
 
 
 def cmd_check(_args, quiet=False):
@@ -275,14 +303,26 @@ def cmd_check(_args, quiet=False):
 	if not quiet:
 		say("  %d reference .rc files, %d captioned rects; %d port captioned controls"
 		    % (s["rc_files"], s["rc_rects"], s["port_controls"]))
-		say("  %d captions equal (%d of them at a widened box), %d differ, %d ambiguous "
-		    "rects, %d titles that are not literals, %d port controls the resources have "
-		    "no rect for" % (s["equal"], s["resized"], s["differ"], s["ambiguous"],
-		                     s["not_literal"], s["no_rect"]))
+		say("  %d captions equal (%d of them at a widened box), %d renamed by the product "
+		    "rename, %d differ, %d ambiguous rects, %d titles that are not literals, %d "
+		    "port controls the resources have no rect for"
+		    % (s["equal"], s["resized"], s["renamed"], s["differ"], s["ambiguous"],
+		       s["not_literal"], s["no_rect"]))
+		if s["renamed"] != EXPECT_RENAMED:
+			say("  FAIL %d captions differ by the product name, and %d is what the "
+			    "rename decided: each one has to be a caption that means *this* "
+			    "application, and `%s` names the page that says so"
+			    % (s["renamed"], EXPECT_RENAMED, "NppCore/include/NppProductName.h"))
+			bad.append(({"helper": "renamed", "src": "the product-name rule"},
+			            "expected %d" % EXPECT_RENAMED,
+			            "got %d" % s["renamed"]))
 		say("  %d of the resources' %d captioned rects are drawn by one of the five "
 		    "helpers — the rest are dialogs the port builds another way, and the pixel "
 		    "checks cover those instead" % (s["covered"], s["rc_rects"]))
 		for p, want, where in bad:
+			if p["helper"] == "renamed":
+				say("  FAIL %s: %s, %s" % (p["src"], want, where))
+				continue
 			say("  FAIL %s at %s draws %r, but %s says %r"
 			    % (p["helper"], p["src"], p["literal"], where, want))
 		say("labels: %s" % ("FAIL (%d)" % len(bad) if bad else "PASS"))
@@ -317,18 +357,21 @@ def gen_report():
 	equal = sum(1 for r in rows if r["verdict"] == "equal")
 	resized = sum(1 for r in rows if r["verdict"] == "resized")
 	differs = [r for r in rows if r["verdict"] == "DIFFERS"]
+	renamed = [r for r in rows if r["verdict"] == "renamed"]
 	out = ["| helper | rect (DLU) | resource class | the resource says | the port draws |",
 	       "|---|---|---|---|---|"]
-	for r in differs:
-		out.append("| `%s` | %s,%s %sx%s | %s | %s | %s |"
+	for r in differs + renamed:
+		out.append("| `%s` | %s,%s %sx%s | %s | %s | %s%s |"
 		           % (r["helper"], r["x"], r["y"], r["w"], r["h"], r["rc_class"],
-		              r["rc_caption"], r["port_caption"]))
-	if not differs:
+		              r["rc_caption"], r["port_caption"],
+		              "" if r in differs else " *(the rename)*"))
+	if not differs and not renamed:
 		out.append("| — | — | — | every caption agrees | every caption agrees |")
 	out.append("")
 	out.append("**All %d captioned controls the port draws through its five dialog "
 	           "helpers join to a caption in the reference's resources at the same rect, "
-	           "and all %d agree: %d as written, %d at a widened box, %d differing.** The "
+	           "and every one of them is accounted for: %d as written, %d at a widened "
+	           "box, %d renamed with the product, %d differing.** The "
 	           "join is on the rect in dialog units, which both sides speak: the resource "
 	           "spells `GROUPBOX \"Multi-Editing\",id,11,3,290,59` and the port spells "
 	           "`groupBoxAtX:11 y:3 w:290 h:59 title:@\"Multi-Editing\"`. Three "
@@ -347,11 +390,22 @@ def gen_report():
 	           "by `qa/phase78`'s menu golden instead. **This is the check that found the "
 	           "one visual delta the port had left:** the outer group box of Preferences "
 	           "▸ Editing 2 drew no title, where `preference.rc:166` gives it "
-	           "`Non-Printing Characters`. It is drawn now, and the table above is empty "
+	           "`Non-Printing Characters`. It is drawn now, and no caption differs "
 	           "because of it — and the delta is visible in the archived screenshot pair, "
 	           "where the reference's `editing2` capture shows three words the port's did "
-	           "not."
-	           % (len(rows), len(rows), equal, resized, len(differs), s["covered"],
+	           "not. **The rows the table does show are the product rename, not a "
+	           "defect.** Four captions tell the reader to restart or exit the "
+	           "application, so Phase 97 renamed them — `(Need to restart Textoryx)` — "
+	           "and the join sends the resource's caption through the same rule "
+	           "(`tools/product_name.py`, the Python side of "
+	           "`NppCore/include/NppProductName.h`) and counts the row as *renamed* "
+	           "rather than hiding it among the equal ones. Four is pinned in this file: "
+	           "a fifth would be a caption somebody renamed without deciding it, and a "
+	           "caption that names the *upstream* program is not renamed by the rule at "
+	           "all, so it fails — which is the half a gate that only hunted stray "
+	           "`Notepad++` strings would have waved through."
+	           % (len(rows), equal, resized, len(renamed), len(differs),
+	              s["covered"],
 	              s["rc_rects"], s["rc_files"]))
 	return "\n".join(out) + "\n"
 

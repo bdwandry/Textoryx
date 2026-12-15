@@ -13,7 +13,7 @@
 | Path | Contents |
 |---|---|
 | `project.yml` | **Source of truth** for the Xcode project (targets, settings, sources) |
-| `NotepadPlusPlus.xcodeproj` | **Committed**, so a clone opens and builds; generated from `project.yml` — regenerate with `xcodegen generate` after editing `project.yml` or adding files, and commit the project in the same change |
+| `Textoryx.xcodeproj` | **Committed**, so a clone opens and builds; generated from `project.yml` — regenerate with `xcodegen generate` after editing `project.yml` or adding files, and commit the project in the same change |
 | `Sources/App/` | Objective-C++/AppKit application layer (`main.mm`, `AppDelegate`, UI) |
 | `NppCore/` | Platform-independent C++ static library (ported Notepad++ logic; **no `<windows.h>`, no AppKit**) |
 | `Vendor/scintilla/` | Scintilla 5.6.9 + Cocoa frontend, byte-identical copies (`VENDORED.md` records provenance) |
@@ -25,7 +25,7 @@
 ## Build
 
 The project file is committed, so a clone builds as it stands: open
-`NotepadPlusPlus.xcodeproj`, pick the **Notepad++** scheme, and press Build. The scheme's
+`Textoryx.xcodeproj`, pick the **Textoryx** scheme, and press Build. The scheme's
 default configuration is **Release**, so the Build button and ⌘R produce the shipping
 program: `NDEBUG`, optimized, `ENABLE_NS_ASSERTIONS = NO`, and the self-test suite out of
 reach (the road to it is `#if DEBUG`). Debug is the flip — Edit Scheme ▸ Run ▸ Build
@@ -39,11 +39,11 @@ project belongs in the same commit as the file it picked up.
 # `xcodegen generate` is only needed after editing project.yml or adding a source
 # file; the project file itself is committed, so a clone can start at xcodebuild.
 xcodegen generate
-xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
     -configuration Release -destination 'platform=macOS' build
 ```
 
-Product: `build/Products/<Configuration>/Notepad++.app`, always.
+Product: `build/Products/<Configuration>/Textoryx.app`, always.
 `project.yml` pins `SYMROOT` and `OBJROOT` there, so the Xcode Build button, `xcodebuild`
 and every harness write the same tree, and **Product ▸ Show Build Folder in Finder** opens
 a folder inside the repository rather than a hashed one under `~/Library`. `build/` is
@@ -52,13 +52,13 @@ index in `~/Library/Developer/Xcode/DerivedData`, as it does for every project; 
 not build products. Every harness names `-configuration Debug` explicitly — the suite is
 `#if DEBUG` — and `tools/package.py` reads its input from this same directory.
 
-Or simply open `NotepadPlusPlus.xcodeproj` in Xcode and press ⌘R.
+Or simply open `Textoryx.xcodeproj` in Xcode and press ⌘R.
 
 ### Targets
 
 | Target | Type | Purpose |
 |---|---|---|
-| `Notepad++` | app | The application (Objective-C++/AppKit shell + everything below) |
+| `Textoryx` | app | The application (Objective-C++/AppKit shell + everything below) |
 | `NppCore` | static lib | Ported platform-independent C++ logic |
 | `ScintillaLib` | static lib | Scintilla 5.6.9 core + Cocoa frontend |
 | `LexillaLib` | static lib | Lexilla 5.5.5 lexers (+ `winshim` for `LexUser.cxx`) |
@@ -69,8 +69,8 @@ needs `-framework Cocoa` (already in `OTHER_LDFLAGS`).
 ## Run
 
 ```sh
-open "…/Debug/Notepad++.app"            # or:
-"…/Debug/Notepad++.app/Contents/MacOS/Notepad++"   # console log visible inline
+open "…/Debug/Textoryx.app"            # or:
+"…/Debug/Textoryx.app/Contents/MacOS/Textoryx"   # console log visible inline
 ```
 
 On launch the app logs the `NppCore` self-test result (Phase 4+) and the
@@ -99,7 +99,7 @@ one that demands 0 without anyone editing a table.
 Two things a developer should know from the same measurement:
 
 * **Debug and Release now print the same thing.** Xcode 15+ builds a Debug app as a
-  stub whose code is injected at launch, which put `Notepad++.debug.dylib` and
+  stub whose code is injected at launch, which put `Textoryx.debug.dylib` and
   `__preview.dylib` in `Contents/MacOS` beside the port's own binary and announced the
   injection with a run of `[PreviewsAgentExecutorLibrary]` lines on every debugged boot.
   `ENABLE_DEBUG_DYLIB = NO` (`project.yml`) turns it off: the app has no SwiftUI
@@ -145,8 +145,8 @@ reproducible, every Release build dirties `qa/phase83/golden/release.tsv`,
 them if the build was only a test.
 
 Artifacts go to `build/pkg/<version>/` and are named the way the reference names
-its own (`nppSetup.nsi:42-46`): `npp.8.9.9.1.Installer.arm64.dmg` and
-`npp.8.9.9.1.portable.arm64.zip`. The version comes from `NppCore::version()`, the
+its own (`nppSetup.nsi:42-46`): `textoryx.8.9.9.1.Installer.arm64.dmg` and
+`textoryx.8.9.9.1.portable.arm64.zip`. The version comes from `NppCore::version()`, the
 same struct the About dialog and `NPPM_GETNPPVERSION` answer from, so the bundle,
 the file name and the application cannot disagree.
 
@@ -154,7 +154,7 @@ the file name and the application cannot disagree.
 |---|---|---|
 | identity | ad-hoc, from `CODE_SIGN_IDENTITY: "-"` | ad-hoc, or `NPP_SIGN_IDENTITY="Developer ID Application: …"` |
 | hardened runtime | off (`ENABLE_HARDENED_RUNTIME: NO`) | on (`--options runtime`) |
-| entitlements | none | `Resources/Notepad.entitlements` |
+| entitlements | none | `Resources/Textoryx.entitlements` |
 | who it is for | this machine, the debugger, and every `qa/phase*` harness | a user |
 
 The build tree stays unhardened on purpose: the Debug bundle's executable is a
@@ -285,9 +285,9 @@ Exit codes: `0` ok · `1` build failed · `2` no window within 20 s.
 | `CreateLexer` undefined | `LexillaLib` not linked, or calling `Lexilla::CreateLexer` — it is a global `extern "C"` symbol |
 | Link errors on Cocoa symbols | app target needs `-framework Cocoa` in `OTHER_LDFLAGS` |
 | Blank screenshot | grant Screen Recording to the terminal; confirm the app window exists in `console.log` |
-| Stale app in screenshots | kill leftover `Notepad++` processes: `pkill -x Notepad++` |
-| `Failed to parse entitlements: AMFIUnserializeXML` | the entitlements plist is malformed. An XML comment may not contain two hyphens in a row, which is why `Resources/Notepad.entitlements` writes flag names as descriptions; `plutil -lint` says so, and `tools/package.py plan` parses the file before it signs anything |
-| the staged Debug bundle dies with `Library not loaded: @rpath/Notepad++.debug.dylib` | Xcode's debug-dylib injection, which put that dylib beside the executable and made the hardened runtime's library validation refuse it. **Phase 92 removed the cause**: `ENABLE_DEBUG_DYLIB = NO` (`project.yml`), so `Contents/MacOS` holds one file and the failure has nothing left to load. On a tree from before that change, build without the runtime on; `qa/phase81`'s `plugins` step is the measurement of this |
+| Stale app in screenshots | kill leftover `Textoryx` processes: `pkill -x Textoryx` |
+| `Failed to parse entitlements: AMFIUnserializeXML` | the entitlements plist is malformed. An XML comment may not contain two hyphens in a row, which is why `Resources/Textoryx.entitlements` writes flag names as descriptions; `plutil -lint` says so, and `tools/package.py plan` parses the file before it signs anything |
+| the staged Debug bundle dies with `Library not loaded: @rpath/Textoryx.debug.dylib` | Xcode's debug-dylib injection, which put that dylib beside the executable and made the hardened runtime's library validation refuse it. **Phase 92 removed the cause**: `ENABLE_DEBUG_DYLIB = NO` (`project.yml`), so `Contents/MacOS` holds one file and the failure has nothing left to load. On a tree from before that change, build without the runtime on; `qa/phase81`'s `plugins` step is the measurement of this |
 | the launch stops, and a dialog asks to access files in your Desktop folder | the port reads its startup directory at load (`Parameters.cpp:374-378`) and macOS guards that read inside Desktop, Documents and Downloads. Move the checkout out of a guarded folder, or point the scheme's working directory elsewhere; see "What a launch is allowed to say" above |
 | `spctl --assess` answers `accepted` for an ad-hoc bundle | Gatekeeper is disabled on this machine (`override=security disabled` in the reason). The verdict is inconclusive, not green: `tools/package.py verify` says so rather than reporting a pass |
 | a bundle packed with `zip` fails verification after unpacking | pack with `ditto -c -k --sequesterRsrc --keepParent` — it is the archiver that preserves the permission bits and symlinks a code signature covers |

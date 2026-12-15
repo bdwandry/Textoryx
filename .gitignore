@@ -9,8 +9,8 @@
 #
 # Two consequences worth knowing before you clone and build:
 #
-#   * a clone opens in Xcode and builds. `NotepadPlusPlus.xcodeproj` is tracked, so
-#     the flow is: open the project, pick the `Notepad++` scheme, press Build (or ⌘R
+#   * a clone opens in Xcode and builds. `Textoryx.xcodeproj` is tracked, so
+#     the flow is: open the project, pick the `Textoryx` scheme, press Build (or ⌘R
 #     to run). Nothing has to be generated first. What does not change is that
 #     `project.yml` is the source of truth: its per-target `sources` globs are what
 #     pick up a new file, so adding or deleting a source means running

@@ -61,12 +61,12 @@ FX = os.environ.get("NPP_QA_P77_FX", "/tmp/p77-fx")
 WORK = os.environ.get("NPP_QA_P77_WORK", "/tmp/p77-perf")
 BIN = os.environ.get(
     "NPP_QA_P77_BIN",
-    os.path.join(ROOT, "build/Products/Release/Notepad++.app/Contents/MacOS/Notepad++"))
+    os.path.join(ROOT, "build/Products/Release/Textoryx.app/Contents/MacOS/Textoryx"))
 CGWINLIST = os.path.join(ROOT, "tools/cgwinlist")
 # Anchored at argv[0] for the reason run.sh's comment gives: unanchored, `pkill -f`
 # matches any command line that mentions the bundle path, and this must never kill the
 # user's editor or a `tail -f` for making a performance measurement.
-PATTERN = "^[^ ]*/Contents/MacOS/Notepad"
+PATTERN = "^[^ ]*/Contents/MacOS/Textoryx"
 
 READY_TIMEOUT = 240.0
 SETTLE = 1.5
@@ -77,7 +77,7 @@ SHAPES = ["-", "tiny.txt", "small.txt", "mid.txt", "big.txt", "manylines.txt",
 SESSION_COUNTS = [25, 200, 400]
 
 LOADING_KEYS = [
-    ("init", "Notepad++ initialization"),
+    ("init", "Textoryx initialization"),
     ("plugins", "Plugins loading"),
     ("session", "Last session loading"),
     ("cmdline", "Command line params handling"),
@@ -98,7 +98,7 @@ def require_clean_start():
     """Never measure next to a live instance: it would be counted, and killed."""
     out = subprocess.run(["pgrep", "-f", PATTERN], capture_output=True, text=True).stdout.split()
     if out:
-        fail(f"{len(out)} Notepad++ port instance(s) already running ({' '.join(out)}). "
+        fail(f"{len(out)} Textoryx port instance(s) already running ({' '.join(out)}). "
              "Quit them first — this harness would neither trust nor leave its own numbers.")
 
 
@@ -106,7 +106,7 @@ def require_release_bundle(path):
     if "Release" not in os.path.realpath(path):
         fail(f"{path} is not a Release bundle; a -O0 Debug build measures the wrong thing. "
              "Build it first:\n"
-             "  xcodebuild -project NotepadPlusPlus.xcodeproj -scheme 'Notepad++' "
+             "  xcodebuild -project Textoryx.xcodeproj -scheme Textoryx "
              "-configuration Release -destination 'platform=macOS' build")
     if not os.path.exists(path):
         fail(f"{path} does not exist — build the Release bundle first")
@@ -213,7 +213,7 @@ def measure_shape(shape, rounds):
         # instead of showing the box, so the same run that says how long the window took also
         # says which of the four boot phases that time went into.
         r = launch(["-loadingTime", "-nosession"] + ([path] if path else []), cfg, inst,
-                   os.path.basename(shape) if path else "Notepad++")
+                   os.path.basename(shape) if path else "Textoryx")
         if r is None:
             print(f"  TIMEOUT {shape}")
             return None
@@ -260,7 +260,7 @@ def measure_session(n, rounds):
     runs = []
     for _ in range(rounds):
         # the session.xml lives in cfg, so the cfg directory must survive the launch
-        r = launch(["-loadingTime"], cfg, inst, "Notepad++", fresh_cfg=False)
+        r = launch(["-loadingTime"], cfg, inst, "Textoryx", fresh_cfg=False)
         if r is None or "session" not in r["loading"]:
             print(f"  TIMEOUT session({n})")
             return None

@@ -80,7 +80,7 @@ action and the app all see exactly what a hand produces.
 | `premenushow` | the popup put up while the window is off screen comes down without taking the instance with it — the `applicationShouldTerminateAfterLastWindowClosed:` regression |
 | `menu` | the popup as a finger opens it: right mouse down → the rc's eight rows → Escape → "Activate" shows the window and keeps the icon → "Close Tray Icon" on a visible window removes the icon and does NOT quit (`NppCommands.cpp:4278`) |
 | `handoff` | a file handed to a hidden `-systemtray` instance comes back as a visible window with that document, icon still on the bar (`NppIO.cpp:491-500`) |
-| `services` | the Services menu knows "Edit with Notepad++" once, and the built bundle is what declared it (`NSMessage`, `NSPortName`, `public.file-url`, and the selector in the binary) — performed against a live sandboxed instance, and followed by an instance count that must still be 1 |
+| `services` | the Services menu knows "Edit with Textoryx" once, and the built bundle is what declared it (`NSMessage`, `NSPortName`, `public.file-url`, and the selector in the binary) — performed against a live sandboxed instance, and followed by an instance count that must still be 1 |
 | `tile` | the Dock, counted from the user's side: `23` before → `24` with the window up → `23` once the instance hides itself to the tray (process alive: that is `SW_HIDE`'s twin) → `23` after it is killed **while hidden**. The only mode that runs without `NPP_QA_NO_DOCK=1`, and the only one that ends its instance in the no-tile state, so it leaves nothing behind |
 
 ## What measuring this taught the port
@@ -133,7 +133,7 @@ Hard constraint 6 of `AGENTS.md`: at most one port instance is ever alive, and z
 the harness is done. `launch()` calls `one_at_a_time` before every launch, and a
 `trap ... EXIT INT TERM HUP` kills on every exit path — including an interrupted run, which
 is how a review once left a fleet of windows on the desktop. The kill pattern is always the
-build tree's output path (`DerivedData/Build/Products.*MacOS/Notepad`): it matches a
+build tree's output path (`DerivedData/Build/Products.*MacOS/Textoryx`): it matches a
 relative `./build/...` launch too, and it cannot match the CrossOver / Windows Notepad++.
 
 ## Usage
@@ -170,7 +170,7 @@ three roads that show a hidden instance's window again.
 * **Services delivery.** `NSPerformService` answers `YES` and the paths are handed over,
   and the running instance never logs `road=services` — measured both ways on 2026-12-09:
   with the app's Services port never opened (the pasteboard server says so outright:
-  *"Application org.notepadpp.macos never opened its Services port before the timeout"*,
+  *"Application org.textoryx.macos never opened its Services port before the timeout"*,
   for this bundle **and** for a control app built by hand) and with it open (the helper says
   nothing, and still nothing arrives). The boundary is the environment, not the port, so the
   mode asserts the registration and the suite (section 10) asserts the in-process half: the

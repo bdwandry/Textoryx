@@ -27,9 +27,11 @@
 # and a centred window means the shot crops whatever happens to be centred.
 #
 # Every process is addressed by its unix id, never by name — the user's own
-# Windows Notepad++ runs under CrossOver on this machine and is ALSO named
-# "Notepad++" to the accessibility API, so `tell process "Notepad++"` here
-# could drive the user's app instead of the port's.
+# Windows Notepad++ runs under CrossOver on this machine and is named "Notepad++"
+# to the accessibility API. Since the Phase-97 rename the port has a name of its
+# own, so `tell process "Notepad++"` here does not risk the user's app, it selects
+# it unambiguously: the failure is total rather than a coin flip. Where a probe
+# cannot use a unix id it uses the port's bundle identifier.
 #
 # Everything runs against a throwaway -settingsDir and NPP_QA_INSTANCE_DIR, and
 # every instance is SIGKILLed (no session save, no prompt). Nothing here prints
@@ -41,13 +43,13 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Textoryx.app"
 OUT="$PORT/qa/phase72"
 HERE="$PORT/qa/phase72"
 WORK=/tmp/p72-shots
 CFG=$WORK/cfg
 INSTDIR=$WORK/inst
-BIN=$SRC_APP/Contents/MacOS/Notepad++
+BIN=$SRC_APP/Contents/MacOS/Textoryx
 CLICKER=${TMPDIR:-/tmp}/p72-shots-clicker   # outside $WORK — launch() rebuilds $WORK
 PID=
 
@@ -76,7 +78,7 @@ cleanup() {
 		sleep 2
 	fi
 	[[ -n $PID ]] && kill -9 "$PID" 2>/dev/null
-	pkill -9 -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null
+	pkill -9 -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null
 	return 0
 }
 trap cleanup EXIT INT TERM HUP
@@ -84,7 +86,7 @@ trap cleanup EXIT INT TERM HUP
 # launch <qa-mode> — one instance against a fresh settings dir.
 launch() {
 	local qa=$1
-	pkill -9 -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null
+	pkill -9 -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null
 	sleep 1
 	rm -rf "$WORK"
 	mkdir -p "$CFG" "$INSTDIR"
@@ -262,5 +264,5 @@ fi
 cleanup; sleep 1
 
 [[ ${KEEP:-0} != 1 ]] && rm -rf "$WORK"
-pkill -9 -f '^[^ ]*/Contents/MacOS/Notepad' 2>/dev/null
-say "instances after: $(pgrep -f '^[^ ]*/Contents/MacOS/Notepad' | wc -l | tr -d ' ')"
+pkill -9 -f '^[^ ]*/Contents/MacOS/Textoryx' 2>/dev/null
+say "instances after: $(pgrep -f '^[^ ]*/Contents/MacOS/Textoryx' | wc -l | tr -d ' ')"

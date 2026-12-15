@@ -99,10 +99,10 @@ static bool isPluginCompatible(const std::wstring& folderName,
                                const NppVersion& nppVer)
 {
 	static const wchar_t* incompatibleWarning =
-		L"%s's version %s is not compatible to this version of Notepad++ (v%s).\r\n"
+		L"%s's version %s is not compatible to this version of Textoryx (v%s).\r\n"
 		L"As a result the plugin cannot be loaded.";
 	static const wchar_t* incompatibleWarningWithSolution =
-		L"%s's version %s is not compatible to this version of Notepad++ (v%s).\r\n"
+		L"%s's version %s is not compatible to this version of Textoryx (v%s).\r\n"
 		L"As a result the plugin cannot be loaded.\r\n\r\n"
 		L"Go to Updates section and update your plugin to %s for solving the compatibility issue.";
 
@@ -333,7 +333,7 @@ int NppPluginsManager::registerPlugin(void* hLib, const SymbolLookup& findSymbol
 	pi->_pFuncIsUnicode = reinterpret_cast<PFUNCISUNICODE>(findSymbol("isUnicode"));
 	if (!pi->_pFuncIsUnicode || !pi->_pFuncIsUnicode())
 	{
-		recordLoadFailure(moduleFileName, fullPath, L"This ANSI plugin is not compatible with your Unicode Notepad++.");
+		recordLoadFailure(moduleFileName, fullPath, L"This ANSI plugin is not compatible with your Unicode Textoryx.");
 		return -1;
 	}
 
@@ -399,7 +399,7 @@ int NppPluginsManager::registerPlugin(void* hLib, const SymbolLookup& findSymbol
 
 // The reference's USERMSG (PluginsManager.cpp:53-54), verbatim.
 static const wchar_t kUserMsg[] =
-	L" is not compatible with the current version of Notepad++.\n\n"
+	L" is not compatible with the current version of Textoryx.\n\n"
 	L"Do you want to remove this plugin from the plugins directory to prevent "
 	L"this message from the next launch?";
 

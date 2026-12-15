@@ -120,6 +120,6 @@ Every launch is a sandbox (its own `-settingsDir`, its own `NPP_QA_INSTANCE_DIR`
 `NPP_QA_NO_DOCK=1`, `NPP_QA_SKIP_SELFTEST=1`, `-nosession`), captures never activate or
 raise anything, and the user's settings tree, `session.xml` and Dock are witnessed before
 and after: a run that moves any of them fails even if every check above passed. The one
-pattern anything here kills is `^[^ ]*/Contents/MacOS/Notepad`, anchored at `argv[0]` so
+pattern anything here kills is `^[^ ]*/Contents/MacOS/Textoryx`, anchored at `argv[0]` so
 it cannot reach a process that merely names the bundle, and it cannot reach the CrossOver
 reference (`winewrapper.exe`, `wineserver`, `Menu Helper`).

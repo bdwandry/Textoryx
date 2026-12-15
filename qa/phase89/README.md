@@ -137,5 +137,5 @@ involved and none is created. The user's settings tree, `session.xml` and Dock a
 witnessed before and after, and a run that moves any of them fails even if every
 row compared. Nothing here reaches the network, and the only processes any step
 kills are ones whose executable path is this build tree's own
-(`^[^ ]*/Contents/MacOS/Notepad`), so the CrossOver reference is out of reach.
+(`^[^ ]*/Contents/MacOS/Textoryx`), so the CrossOver reference is out of reach.
 `KEEP=1` leaves `/tmp/p89-qa` behind.

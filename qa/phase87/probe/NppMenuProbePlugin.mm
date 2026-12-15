@@ -402,9 +402,10 @@ void cmdlineErrorNotify(void)
 // The loader's first question, and the reason every export below is inside
 // `extern "C"`: the loader looks the names up with dlsym, so a C++-mangled
 // isUnicode is simply not there, and the refusal it produces — "This ANSI plugin
-// is not compatible with your Unicode Notepad++" (NppPluginsManager.cpp:305-311,
-// the reference's own text) — is the reference's answer to a plugin that is not
-// Unicode. The probe is Unicode: every string it hands the host is wchar_t.
+// is not compatible with your Unicode Textoryx" (NppPluginsManager.cpp:336) — is
+// the reference's answer to a plugin that is not Unicode, in this product's own
+// name, because the sentence names the application that refused. The probe is
+// Unicode: every string it hands the host is wchar_t.
 BOOL isUnicode(void)
 {
 	return TRUE;

@@ -1540,7 +1540,7 @@ static const CGFloat kTipMaxWidth = 200.0 / 1.5;
 		// GROUPBOX "Dialog Font (Need to restart Notepad++)" 134,128,186,50 +
 		// the two RTEXT labels (45x8, right-aligned) and the two combos.
 		[self groupBoxAtX:134 y:128 w:186 h:50
-		            title:@"Dialog Font (Need to restart Notepad++)" centered:YES];
+		            title:@"Dialog Font (Need to restart Textoryx)" centered:YES];
 		[self labelAtX:140 y:143 w:45 h:8 title:@"Size:" rightAligned:YES];
 		_dialogFontSizeCombo = [self dropDownAtX:191 y:142 w:30 action:@selector(comboChanged:)];
 		[self registerControl:_dialogFontSizeCombo forId:NppPrefCtrlComboDialogFontSize];
@@ -1706,8 +1706,8 @@ static const CGFloat kTipMaxWidth = 200.0 / 1.5;
 				// NativeLangSpeaker::messageBox("Need2Restart2ShowMenuShortcuts",
 				// …, MB_OK | MB_APPLMODAL) — Tier-2: an app-modal NSAlert.
 				NSAlert *alert = [[NSAlert alloc] init];
-				[alert setMessageText:@"Notepad++ need to be restarted"];
-				[alert setInformativeText:@"Notepad++ needs to be restarted to show "
+				[alert setMessageText:@"Textoryx need to be restarted"];
+				[alert setInformativeText:@"Textoryx needs to be restarted to show "
 				                         "right menu shortcuts."];
 				[alert addButtonWithTitle:@"OK"];   // MB_OK
 				[alert runModal];
@@ -2242,8 +2242,8 @@ static NSString *const kVerticalEdgeTip =
 					// …, MB_OK | MB_APPLMODAL) (cpp:3223-3227) — Tier-2: the
 					// same text as an app-modal NSAlert.
 					NSAlert *alert = [[NSAlert alloc] init];
-					[alert setMessageText:@"Notepad++ needs to be relaunched"];
-					[alert setInformativeText:@"You have to restart Notepad++ to "
+					[alert setMessageText:@"Textoryx needs to be relaunched"];
+					[alert setInformativeText:@"You have to restart Textoryx to "
 					                          "enable Change History."];
 					[alert addButtonWithTitle:@"OK"];   // MB_OK
 					[alert runModal];
@@ -2280,8 +2280,8 @@ static NSString *const kVerticalEdgeTip =
 				if (!changeHistoryWarningHasBeenGiven)
 				{
 					NSAlert *alert = [[NSAlert alloc] init];
-					[alert setMessageText:@"Notepad++ needs to be relaunched"];
-					[alert setInformativeText:@"You have to restart Notepad++ to "
+					[alert setMessageText:@"Textoryx needs to be relaunched"];
+					[alert setInformativeText:@"You have to restart Textoryx to "
 					                          "enable Change History."];
 					[alert addButtonWithTitle:@"OK"];
 					[alert runModal];
@@ -8203,7 +8203,7 @@ struct NppPrintHFRowIds {
 
 		[self registerControl:
 			[self checkAtX:37 y:121 w:350 h:10
-			         title:@"Use Monospaced font in Find dialog (Need to restart Notepad++)"
+			         title:@"Use Monospaced font in Find dialog (Need to restart Textoryx)"
 			       action:@selector(checkChanged:)]
 		          forId:NppPrefCtrlCheckMonospacedFontFind];
 		_monospacedCheck = (NSButton *)[self controlForId:NppPrefCtrlCheckMonospacedFontFind];
@@ -8512,7 +8512,7 @@ struct NppPrintHFRowIds {
 		// IDD_STATIC_RESTARTNOTE 15,187,239,20.
 		[self registerControl:
 			[self labelAtX:15 y:187 w:239 h:20
-			            title:@"* The modification of this setting needs to restart Notepad++"
+			            title:@"* The modification of this setting needs to restart Textoryx"
 			       rightAligned:NO]
 		          forId:NppPrefCtrlMultiInstRestartNote];
 	}
@@ -8792,7 +8792,7 @@ static NSDate *NppBttfDate(void)
 
 				std::wstring warningMsg;
 				if (nppParams.isCloudPathChanged())
-					warningMsg = L"Please restart Notepad++ to take effect.";
+					warningMsg = L"Please restart Textoryx to take effect.";
 				_cloudWarning.stringValue = NppNSStringFromW(warningMsg);
 			}
 			else if (_withCloudRadio.state == NSControlStateValueOn)
@@ -8831,7 +8831,7 @@ static NSDate *NppBttfDate(void)
 
 	std::wstring warningMsg;
 	if (nppParams.isCloudPathChanged())
-		warningMsg = L"Please restart Notepad++ to take effect.";
+		warningMsg = L"Please restart Textoryx to take effect.";
 	_cloudWarning.stringValue = NppNSStringFromW(warningMsg);
 
 	_cloudPathEdit.stringValue = @"";
@@ -8863,7 +8863,7 @@ static NSDate *NppBttfDate(void)
 		return;
 
 	const std::wstring chosen = [disp folderBrowserWithTitle:
-		@"Select a folder from/to where Notepad++ reads/writes its settings"];
+		@"Select a folder from/to where Textoryx reads/writes its settings"];
 	if (chosen.empty())
 		return;
 
@@ -9266,7 +9266,7 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 		// "scintillaRenderingTechnology-tip").
 		_scTechCombo.toolTip =
 			@"May improve rendering of special characters or resolve some graphics "
-			@"issues, restart Notepad++ to apply the changes.";
+			@"issues, restart Textoryx to apply the changes.";
 		_autoUpdateLabel = [self labelAtX:15 y:111 w:84 h:10 title:@"Auto-updater:"
 		                     rightAligned:YES];
 		[self registerControl:_autoUpdateLabel forId:NppPrefCtrlAutoUpdateLabel];
@@ -9370,7 +9370,7 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 	}
 
 	[_autoUpdateCombo addItemsWithTitles:@[ @"Disable",
-		@"Enable on Notepad++ startup", @"Enable on Notepad++ exit" ]];
+		@"Enable on Textoryx startup", @"Enable on Textoryx exit" ]];
 	if (nppGUI._autoUpdateOpt._doAutoUpdate < NppGUI::autoupdate_disabled
 	    || nppGUI._autoUpdateOpt._doAutoUpdate > NppGUI::autoupdate_on_exit)
 		nppGUI._autoUpdateOpt._doAutoUpdate = NppGUI::autoupdate_on_startup;
@@ -9582,7 +9582,7 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 	if (nppGUI._isFawSymlinkAllowed && isFirstTime)
 	{
 		[self.owner.dispatcher messageBoxOk:
-			@"Enabling symlink loading in Folder as Workspace may cause Notepad++ "
+			@"Enabling symlink loading in Folder as Workspace may cause Textoryx "
 			@"to enter an infinite loop and freeze.\rThis can happen when directory "
 			@"symlinks resolve to parent folders or form circular references.\r"
 			@"Proceed only if you understand the risks."
@@ -9618,7 +9618,7 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 		// LTEXT 20,0,300,16 — the two-line Administrator notice, the page's
 		// first control and the one the non-elevated run leaves visible.
 		_adminMsgLabel = [self labelAtX:20 y:0 w:300 h:16
-		                          title:@"Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature."
+		                          title:@"Please exit Textoryx and relaunch Textoryx in Administrator mode to use this feature."
 		                   rightAligned:NO];
 		[self registerControl:_adminMsgLabel forId:NppPrefCtrlRegExtAdminMsgLabel];
 

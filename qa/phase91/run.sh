@@ -5,7 +5,7 @@
 # get all of these warnings and errors when the application launches. These
 # should not exist." The paste was ~250 lines: two AppIntents failures, two
 # cursor failures, a wall of `CoreUI: -[CUICatalog initWithName:fromBundle:error:]
-# unable to find a bundle … 'org.notepadpp.macos'` (about 120 copies), and the
+# unable to find a bundle … 'org.textoryx.macos'` (about 120 copies), and the
 # tail of the AppIntents retries.
 #
 # Three causes, three fixes, all of them the port's own:
@@ -60,7 +60,7 @@
 #
 #   * `com.apple.linkd.autoShortcut` / `Error registering app with AppIntents
 #     framework` (12 records). linkd's own line names the reason — `Failed to
-#     generate bundleIdentity: -Unable to get teamId from org.notepadpp.macos`,
+#     generate bundleIdentity: -Unable to get teamId from org.textoryx.macos`,
 #     then `Rejecting invalid client due to requiresValidatedBundle` — so the
 #     app is refused App Shortcuts registration because it is ad-hoc signed
 #     (CODE_SIGN_IDENTITY "-", TeamIdentifier not set). Every ad-hoc-signed app
@@ -84,11 +84,18 @@
 #             compiled catalog assetutil reads, and two cursors that are the
 #             vendor's own @2x pixels, 64 px tagged 144 dpi so NSImage sizes
 #             them at the 32 pt the code's hot spots assume. Plus the claim
-#             that the icon did not change: the seven files the catalog is
-#             built from are the seven tiles AppIcon.icns carries, byte for
-#             byte (Assets.car cannot be read back out on this macOS —
+#             that the bundle's two icon artifacts are one artifact: the ten
+#             PNGs the catalog is built from are the ten tiles AppIcon.icns
+#             carries, byte for byte, and the .icns in the bundle is the file in
+#             the repository (Assets.car cannot be read back out on this macOS —
 #             `assetutil --extract` does not exist — so the claim is proven at
-#             its source, and the .icns in the bundle is the one in the tree).
+#             its source). Ten, not the seven this step pinned until Phase 97:
+#             seven was the Windows ICO's ceiling, which stopped at 256 px, and
+#             the art the owner supplied is a 1170 px master, so the full macOS
+#             set down to 1024 exists now. What the step proves is not which art
+#             it is — that is the icon generators' and `qa/phase97`'s business —
+#             but that Finder's copy and the Dock's copy cannot disagree, being
+#             the same pixels twice.
 #
 #   suite     the three suites, totals pinned at 199 / 159 / 3460. Phase 91
 #             changes a mask the menu cannot hold, so a total that moved would
@@ -108,15 +115,15 @@
 # Env:    KEEP=1   leave /tmp/p91-qa in place
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-APP_REL="$PORT/build/Products/Release/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+APP_REL="$PORT/build/Products/Release/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="$PORT/qa/phase91"
 EXPECTED="$OUT/expected.txt"
 
 WORK=/tmp/p91-qa
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p91-tree-before.txt
 TREE_AFTER=/tmp/p91-tree-after.txt
 SESSION_BEFORE=/tmp/p91-session-before.md5
@@ -125,7 +132,7 @@ SESSION_AFTER=/tmp/p91-session-after.md5
 # The only pattern anything here may kill by: an instance's own executable path,
 # anchored at argv[0]. It cannot reach the CrossOver reference — those processes
 # are `winewrapper.exe`, `wineserver` and `Menu Helper`. See AGENTS.md.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 # The three families Phase 91 fixed, plus the two it documents. The stream
 # filter is deliberately wider than the assertions so a regression in a fixed
@@ -141,7 +148,7 @@ NOISE_FILTER='eventMessage CONTAINS "CUICatalog" OR eventMessage CONTAINS "curso
 # it is not launch noise — the paste the user reported has no shutdown lines.
 # Removing it would be a Phase-21 seam change, which is not this phase's to make.
 STDERR_OK=(
-	'^Notepad\+\+ v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
+	'^Textoryx v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
 	'^NppPluginsManager: [0-9]+ plugin\(s\) loaded from .*index record\(s\).*'
 	'^NppInstance: receiver listening \(.*\)$'
 	'^ApplePersistenceIgnoreState: .*'
@@ -154,9 +161,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -203,7 +251,7 @@ report() {
 # records we are looking for are what the process says while it starts.
 console_of() {
 	local label=$1 app=$2
-	local bin="$app/Contents/MacOS/Notepad++"
+	local bin="$app/Contents/MacOS/Textoryx"
 	local cfg=$WORK/cfg-$label inst=$WORK/inst-$label
 	local log=$WORK/$label.log stream=$WORK/$label.stream
 	mkdir -p "$cfg" "$inst"
@@ -244,7 +292,7 @@ console_of() {
 
 	# only this instance's records: the stream prints Process[pid:tid]
 	local ours=$WORK/$label.ours
-	grep -E "Notepad\+\+\[$pid:" "$stream" > "$ours" 2>/dev/null
+	grep -E "Textoryx\[$pid:" "$stream" > "$ours" 2>/dev/null
 	local n_cuic n_cursor n_keymask n_intents n_taskport
 	n_cuic=$(grep -c "CUICatalog" "$ours")
 	n_cursor=$(grep -c "cursor is invalid" "$ours")
@@ -259,7 +307,7 @@ console_of() {
 
 	# the two families Phase 91 does not claim, reported not asserted
 	say "    reported, not asserted: AppIntents/linkd $n_intents · task-name-port $n_taskport"
-	say "    (linkd: 'Unable to get teamId from org.notepadpp.macos' — ad-hoc signature;"
+	say "    (linkd: 'Unable to get teamId from org.textoryx.macos' — ad-hoc signature;"
 	say "     task-name-port: [com.apple.BaseBoard:Common], WindowServer pid 174, both ways)"
 
 	# stderr: every line one the port prints on purpose. The console prefix
@@ -268,7 +316,7 @@ console_of() {
 	# message that contains "] " of its own.
 	local n_bad=0 n_ok=0 line p ok
 	while IFS= read -r line; do
-		[[ $line == *"Notepad++["* ]] && line=${line#*"] "}
+		[[ $line == *"Textoryx["* ]] && line=${line#*"] "}
 		ok=0
 		for p in "${STDERR_OK[@]}"; do
 			[[ $line =~ $p ]] && { ok=1; break; }
@@ -287,7 +335,7 @@ step_console() {
 	say "--- console: the launch console, stderr and the process's own os_log"
 	[[ -x "$BIN" ]] || { bad "console: no Debug build at $BIN — run xcodebuild first"; return; }
 	console_of debug "$APP"
-	if [[ -x "$APP_REL/Contents/MacOS/Notepad++" ]]; then
+	if [[ -x "$APP_REL/Contents/MacOS/Textoryx" ]]; then
 		console_of release "$APP_REL"
 	else
 		say "    Release bundle not built — its rows are not measured"
@@ -303,10 +351,12 @@ step_art() {
 	local res="$APP/Contents/Resources"
 
 	# the catalog must be a real compiled one, not a file that happens to exist:
-	# assetutil reads its renditions back, and they are the 7 sizes the Windows
-	# ICO carries (16, 16@2x, 32, 32@2x, 128, 128@2x, 256 — the ICO stops at
-	# 256, so no 512/1024 exist to name). Counted through the icon_ names:
-	# actool adds two ZZZZPackedAsset records of its own to every catalog.
+	# assetutil reads its renditions back, and they are the 10 sizes the macOS
+	# icon set has (16 through 512, each at 1x and 2x). Until Phase 97 this was
+	# 7, because the Windows ICO the icon came from stopped at 256 px and there
+	# was no 512/1024 to name; the owner's art is a 1170 px master, so now there
+	# is. Counted through the icon_ names: actool adds two ZZZZPackedAsset
+	# records of its own to every catalog, and the pattern does not match them.
 	local n_assets
 	n_assets=$(assetutil --info "$res/Assets.car" 2>/dev/null | grep -cE '"RenditionName" : "icon_[0-9]+x[0-9]+(@2x)?\.png"')
 	report "assets-car-icon-renditions" "$n_assets"
@@ -353,12 +403,12 @@ PY
 
 	# The catalog must not have changed the application's icon. It cannot be
 	# read back out of Assets.car (`assetutil --extract` does not exist on this
-	# macOS), so the claim is proven at its source instead: the seven files the
-	# catalog is built from are the seven tiles AppIcon.icns carries, byte for
-	# byte, and the .icns in the bundle is the file in the repository. Finder and
-	# the Dock therefore draw the same art they drew before Phase 91 — through
-	# CFBundleIconName now, and through CFBundleIconFile before it, both of which
-	# the Info.plist still carries.
+	# macOS), so the claim is proven at its source instead: the ten files the
+	# catalog is built from are the ten tiles AppIcon.icns carries, byte for
+	# byte, and the .icns in the bundle is the file in the repository. So the icon
+	# Finder shows and the icon the Dock shows are the same pixels, not two
+	# renderings of one design — through CFBundleIconName, and through
+	# CFBundleIconFile too, both of which the Info.plist still carries.
 	local n_icon
 	rm -rf "$WORK/iconset"; mkdir -p "$WORK/iconset"
 	iconutil -c iconset "$res/AppIcon.icns" -o "$WORK/iconset/AppIcon.iconset" >/dev/null 2>&1
@@ -374,7 +424,7 @@ for n in names:
         ok += 1
     else:
         print("differs or missing", n)
-print(ok if ok == len(names) == 7 else 0)
+print(ok if ok == len(names) == 10 else 0)
 PY
 )
 	report "icon-renditions-from-icns" "${n_icon:-0}"
@@ -382,7 +432,8 @@ PY
 	n_icns=0
 	[[ $(md5 -q "$res/AppIcon.icns") == $(md5 -q "$PORT/Resources/AppIcon.icns") ]] && n_icns=1
 	report "icns-unchanged-in-bundle" "$n_icns"
-	say "    the catalog is the .icns's own tiles, so the icon a user sees is unchanged"
+	say "    the catalog is the .icns's own tiles: the icon Finder shows and the"
+	say "    icon the Dock shows are the same pixels, not two renderings of a design"
 }
 
 # ---------------------------------------------------------------------------
@@ -414,7 +465,7 @@ step_suite() {
 
 	local line got
 	for line in "NppCore self-test" "NppBuffer self-test" "NppEditorView self-test"; do
-		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "suite: no '$line:' line in $log"; continue; }
 		[[ $got == *"ALL"* ]] || bad "suite: $got"
 		say "    $got"
@@ -463,13 +514,13 @@ for s in $STEPS; do
 done
 
 if [[ -n $(pgrep -f "$PORT_PATTERN") ]]; then
-	say "a Notepad++ instance from this build tree is already running — quit it first,"
+	say "a Textoryx instance from this build tree is already running — quit it first,"
 	say "or this harness would kill your session when it cleans up after a step."
 	exit 2
 fi
 
 DOCK_BEFORE=$(dock_count)
-say "Dock before: $DOCK_BEFORE items"
+say "Dock before: $DOCK_BEFORE of our tiles"
 
 mkdir -p "$OUT"
 snapshot_real_tree "$TREE_BEFORE"
@@ -483,7 +534,7 @@ for s in $STEPS; do
 		art)     step_art ;;
 		suite)   step_suite ;;
 	esac
-	say "    (Dock after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
+	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
 done
 
 # ---------------------------------------------------------------------------
@@ -510,9 +561,9 @@ for i in $(seq 1 90); do
 	sleep 1
 done
 if [[ $(dock_count) == $DOCK_BEFORE ]]; then
-	say "user's Dock: $(dock_count) items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $(dock_count) of our tiles, exactly the $DOCK_BEFORE it started with ($(dock_total) in the Dock)"
 else
-	bad "the user's Dock holds $(dock_count) items where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left an application tile behind."
+	bad "the Dock holds $(dock_count) of our tiles where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left a tile behind (a tile named $(product_tile), or a blank one a killed instance left)."
 	say "    A tile is never taken back by killing the app that made it; the repair is"
 	say "    'killall Dock'. See AGENTS.md hard constraint 8."
 fi

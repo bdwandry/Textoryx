@@ -62,14 +62,14 @@
 # Env:    KEEP=1   leave /tmp/p90-qa in place (the sandbox and the logs)
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="$PORT/qa/phase90"
 EXPECTED="$OUT/expected.txt"
 
 WORK=/tmp/p90-qa
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p90-tree-before.txt
 TREE_AFTER=/tmp/p90-tree-after.txt
 SESSION_BEFORE=/tmp/p90-session-before.md5
@@ -78,7 +78,7 @@ SESSION_AFTER=/tmp/p90-session-after.md5
 # The only pattern anything here may kill by: an instance's own executable path,
 # anchored at argv[0]. It cannot reach the CrossOver reference — those processes
 # are `winewrapper.exe`, `wineserver` and `Menu Helper`. See AGENTS.md.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 ALL_STEPS=(bands suite)
 
@@ -86,9 +86,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -256,7 +297,7 @@ step_suite() {
 
 	local line got
 	for line in "NppCore self-test" "NppBuffer self-test" "NppEditorView self-test"; do
-		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "$line:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "suite: no '$line:' line in $log"; continue; }
 		[[ $got == *"ALL"* ]] || bad "suite: $got"
 		say "    $got"
@@ -304,13 +345,13 @@ for s in $STEPS; do
 done
 
 if [[ -n $(pgrep -f "$PORT_PATTERN") ]]; then
-	say "a Notepad++ instance from this build tree is already running — quit it first,"
+	say "a Textoryx instance from this build tree is already running — quit it first,"
 	say "or this harness would kill your session when it cleans up after a step."
 	exit 2
 fi
 
 DOCK_BEFORE=$(dock_count)
-say "Dock before: $DOCK_BEFORE items"
+say "Dock before: $DOCK_BEFORE of our tiles"
 
 mkdir -p "$OUT"
 snapshot_real_tree "$TREE_BEFORE"
@@ -323,7 +364,7 @@ for s in $STEPS; do
 		bands)   step_bands ;;
 		suite)    step_suite ;;
 	esac
-	say "    (Dock after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
+	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
 done
 
 # ---------------------------------------------------------------------------
@@ -350,9 +391,9 @@ for i in $(seq 1 90); do
 	sleep 1
 done
 if [[ $(dock_count) == $DOCK_BEFORE ]]; then
-	say "user's Dock: $(dock_count) items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $(dock_count) of our tiles, exactly the $DOCK_BEFORE it started with ($(dock_total) in the Dock)"
 else
-	bad "the user's Dock holds $(dock_count) items where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left an application tile behind."
+	bad "the Dock holds $(dock_count) of our tiles where it started with $DOCK_BEFORE, and did not settle in 90 s — a run left a tile behind (a tile named $(product_tile), or a blank one a killed instance left)."
 	say "    A tile is never taken back by killing the app that made it; the repair is"
 	say "    'killall Dock'. See AGENTS.md hard constraint 8."
 fi

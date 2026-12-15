@@ -14,7 +14,7 @@ and the harness that should have caught them was reading the wrong surface.
 ## Why ninety-one phases of harnesses reported a clean boot
 
 Every harness in this repository does the same thing: run
-`Contents/MacOS/Notepad++` and read its stderr. Xcode does not do that. It
+`Contents/MacOS/Textoryx` and read its stderr. Xcode does not do that. It
 attaches a debugger, and **while a debugger is attached, os_log records are
 mirrored onto the process's stderr**. Records from Apple frameworks therefore
 exist in one console and not the other, and `qa/` was reading the quiet one.
@@ -36,7 +36,7 @@ unreproducible: it was reproducible, just not on the surface being read.
 | 4 | `Notepad++ v8.9.9.1 — NppCore linked, C++ ABI OK`, `NppPluginsManager: N plugin(s) loaded …`, `NppInstance: receiver listening (…)`, and the quit-path marker | **the port's own** — kept, deliberately: they are the four lines that say a boot happened, and four other harnesses grep for them |
 | 9 | `[Connection] Unable to get remoteObjectProxy …` ×4, `[Connection] Unable to re-register with Process Instance Registry …` ×3, `[Connection] Will NOT re-try to establish the connection`, `[Application] Error registering app with AppIntents framework: …` | **AppIntents**, and not removable without a signing identity — see below |
 | 1, sometimes | `[Common] Unable to obtain a task name port right for pid 174: (os/kern) failure (0x5)` | **BaseBoard**, about a system process (pid 174 is not the port). Reported, not pinned: it appeared in 1 of 3 runs |
-| a run, Debug only | `[PreviewsAgentExecutorLibrary] Looking up debug dylib install name` … `Found debug dylib install name string \`@rpath/Notepad++.debug.dylib\`` … `Debug dylib handle: 0x6f738a20` … | **Xcode's debug-dylib injection** — **fixed**, see below. Its line count is deliberately not pinned; the row that is pinned says **0** |
+| a run, Debug only | `[PreviewsAgentExecutorLibrary] Looking up debug dylib install name` … `Found debug dylib install name string \`@rpath/Textoryx.debug.dylib\`` … `Debug dylib handle: 0x6f738a20` … | **Xcode's debug-dylib injection** — **fixed**, see below. Its line count is deliberately not pinned; the row that is pinned says **0** |
 
 The 9 AppIntents lines are deterministic: 9 lines, 4 distinct shapes, in every
 run, on both configurations. `console` pins the count *and* the shape count,
@@ -46,10 +46,10 @@ because a fifth shape would mean a different failure wearing the same clothes.
 
 Xcode 15+ turns the debug dylib on by default for app targets. It rebuilds the
 product as a stub whose real code is injected at launch, so
-`Notepad++.app/Contents/MacOS` carried three files instead of one:
+`Textoryx.app/Contents/MacOS` carried three files instead of one:
 
 ```
-before Phase 92:   Notepad++   Notepad++.debug.dylib   __preview.dylib
+before Phase 92:   Notepad++   Textoryx.debug.dylib   __preview.dylib
 after  Phase 92:   Notepad++
 ```
 
@@ -81,7 +81,7 @@ connection is created (`reason`):
 linkd answers it, in the same run, with its own two records:
 
 ```
-Failed to generate bundleIdentity: -Unable to get teamId from org.notepadpp.macos
+Failed to generate bundleIdentity: -Unable to get teamId from org.textoryx.macos
 Rejecting invalid client due to requiresValidatedBundle
 ```
 
@@ -198,7 +198,7 @@ the expression parser.
 
 | | before | after |
 |---|---|---|
-| files in `Contents/MacOS` (Debug) | 3 — `Notepad++`, `Notepad++.debug.dylib`, `__preview.dylib` | **1** — `Notepad++` |
+| files in `Contents/MacOS` (Debug) | 3 — `Notepad++`, `Textoryx.debug.dylib`, `__preview.dylib` | **1** — `Notepad++` |
 | `[PreviewsAgentExecutorLibrary]` lines, Debug under a debugger | a run of them, named only as "lines in no family" until Phase 92 gave them one | **0**, pinned, on both configurations |
 | console lines, either bundle, no debugger | 4 | **4** |
 | console lines in no family | — | **0**, both bundles, both surfaces |

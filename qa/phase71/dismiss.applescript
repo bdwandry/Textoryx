@@ -8,8 +8,11 @@
 -- shell loops.
 on run
 	tell application "System Events"
-		if not (exists process "Notepad++") then return "noprocess"
-		tell process "Notepad++"
+		-- The port by bundle identifier, never by process name — the reason and the
+		-- gate are in qa/phase70/state.applescript, and in qa/phase97's `strings`.
+		set portId to "org.textoryx.macos"
+		if not (exists (first process whose bundle identifier is portId)) then return "noprocess"
+		tell (first process whose bundle identifier is portId)
 			repeat with w in windows
 				try
 					if exists (button "OK" of w) then

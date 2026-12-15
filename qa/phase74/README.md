@@ -39,7 +39,7 @@ id; `blank` — `empty.ico` is an empty 16×16 and the view draws nothing; `colo
 Re-reading the count is deliberate: a `--verify` that stopped comparing anything would
 otherwise pass by printing nothing.
 
-**`bundle`** looks inside `Notepad++.app/Contents/Resources` and asks four questions.
+**`bundle`** looks inside `Textoryx.app/Contents/Resources` and asks four questions.
 Art gets there in two shapes — a lone `foo.png` stays a png, `foo.png` + `foo@2x.png` are
 merged into one multi-rep `foo.tiff` — so the walk collects *names*, not files:
 

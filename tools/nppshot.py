@@ -83,7 +83,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BIN = os.path.join(ROOT, "build", "Products", "Debug",
-                   "Notepad++.app", "Contents", "MacOS", "Notepad++")
+                   "Textoryx.app", "Contents", "MacOS", "Textoryx")
 WINLIST_SRC = os.path.join(HERE, "cgwinlist.m")
 WINLIST = os.path.join(HERE, "cgwinlist")
 
@@ -94,13 +94,13 @@ REF_OWNER = "Notepad++"
 
 # An instance's own executable path, anchored at argv[0]: the one thing that says "an
 # instance of this build" and nothing else. Unanchored it is unsafe — `pkill -f` matches
-# the whole command line, so `Contents/MacOS/Notepad` also matches a process that merely
+# the whole command line, so `Contents/MacOS/Textoryx` also matches a process that merely
 # names the bundle in its arguments (measured 2026-12-10: a `python3 -c ... --watch
-# /Users/x/Notepad++.app/Contents/MacOS/Notepad++` was returned beside the real
+# /Users/x/Textoryx.app/Contents/MacOS/Textoryx` was returned beside the real
 # instance). Narrowed to the build tree it is blind, because Launch Services can start a
 # copy of the app from anywhere. It still cannot match the CrossOver reference, whose
 # processes are `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`.
-PORT_PATTERN = "^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN = "^[^ ]*/Contents/MacOS/Textoryx"
 
 SCALE = 2			# device px per macOS point on the display this was built on
 

@@ -63,6 +63,7 @@ Usage:
 """
 
 import os
+import re
 import subprocess
 import sys
 
@@ -331,7 +332,59 @@ def line_number_margin_width(margin_pt, digits=LN_MIN_DIGITS):
 # lines: 1' and 'La: 1 Cal 1 Pos: 1' but the port's into seven separate boxes, so
 # comparing box sets would compare Vision's segmentation, not the application's.
 # The EOL part's needle is deliberately not asserted here — see the note in main().
-STATUS_PARTS = (("doc type", ("normal text file",)), ("length", ("length:",)),
+# The doc-status part is the one Notepad_plus.cpp's SetParts lets ABSORB the window's
+# width, so its tail is the first thing a narrower window clips: the owner's reference
+# at 840pt reads `Normal text f`, and the capture at 860pt read the same. The head is
+# the half that names the language, so the head is what is matched.
+DOC_TYPE_HEADS = (("normal text", "Normal text file"), ("c++ source", "C++ source file"))
+
+# Vision's digit confusions, folded INSIDE a number only: the same capture reads
+# `length: O` for `length: 0`. A whole-string fold would corrupt the words around it
+# (`lines` into `1ines`), so the fold is applied to the token its label names.
+VISION_DIGITS = str.maketrans("OoIl", "0011")
+NUM_FIELDS = re.compile(r"(length|lines):\s*([0-9OolI]+)")
+
+
+def doc_status(words):
+    """The three status parts that describe the DOCUMENT, as values.
+
+    Returns {"doc_type", "length", "lines", "notes"} — the first three a string or
+    None, and `notes` recording every forgiveness the reader needed, so a reader can
+    see what was forgiven and disagree. That is the whole style of this harness: a
+    gate that reads generously has to say so out loud.
+
+    ONE reading rule, in one place. Three copies used to read these three parts —
+    `status_parts`, the "opens empty" check below, and qa/phase75/bootdoc.py — each
+    with its own literal, and on 2026-12-15 the reference's own bar read
+    `Normal text f length: O lines: 1`: one merged box, because Vision joins adjacent
+    parts of a bar it considers a single line of text; its first part clipped to `f`;
+    and the zero turned into a letter O. All three reported a defect in a status bar
+    that was correct, and the phase's headline check went red over a READING. The
+    literals were not wrong — they were the reading of one capture at one window size,
+    written down as though they were the application.
+    """
+    text = " ".join(w["text"] for w in words).lower()
+    notes = []
+    out = {"doc_type": None, "length": None, "lines": None, "notes": notes}
+    for label, token in NUM_FIELDS.findall(text):
+        value = token.translate(VISION_DIGITS)
+        if value != token:
+            notes.append("%s read as %r, folded to %r — Vision's digit confusion, "
+                         "not the application's" % (label, token, value))
+        if out[label] is None:
+            out[label] = value
+    for head, full in DOC_TYPE_HEADS:
+        if head in text:
+            out["doc_type"] = head
+            if full.lower() not in text:
+                notes.append("doc type read as %r from its head: the capture never shows "
+                             "the full %r, because the doc-status part is the one "
+                             "SetParts lets absorb the window's width" % (head, full))
+            break
+    return out
+
+
+STATUS_PARTS = (("doc type", ("normal text", "c++ source")), ("length", ("length:",)),
                 ("lines", ("lines:",)), ("Ln", ("ln:", "la: 1")), ("Col", ("col:", "cal 1")),
                 ("Pos", ("pos:",)), ("code page", ("utf-8",)), ("INS/OVR", ("ins",)))
 
@@ -375,7 +428,18 @@ MENU_WORDS = {"file": "file", "eile": "file", "edit": "edit", "search": "search"
               "view": "view", "encoding": "encoding", "language": "language",
               "settings": "settings", "tools": "tools", "macro": "macro",
               "run": "run", "bun": "run", "plugins": "plugins", "window": "window",
-              "windows": "window", "?": "?"}
+              "windows": "window", "tgols": "tools", "?": "?"}
+
+# `tgols` was added on 2026-12-15, and it is worth being exact about why, because the
+# conclusion before it was wrong and expensive. The reference's menu row reads
+# `Language Settings Tgols Macro Bun Plugins Window`: Vision reads the reference's
+# Tools as `Tgols`, exactly as it reads Run as `Bun` and File as `Eile`. Without the
+# entry the check reported "only in the port: tools" — a top-level menu the port had
+# supposedly invented — and the obvious next step, widening the owner's CrossOver
+# window to see whether the menu was clipped, changed nothing, because the menu was
+# never missing. The table's rule is that a misreading on EITHER side is a reading
+# problem; an entry only for the misreadings the first author happened to see makes
+# the check fail the day a window moves 20pt.
 
 
 def menu_labels(png, y0, y1):
@@ -574,15 +638,20 @@ def main(argv):
 
     print("\n--- the document the window opens with (this phase's first finding)")
     for tag, words in (("reference", rwords), ("port", pwords)):
-        low = " ".join(w["text"] for w in words).lower()
+        d = doc_status(words)
         keys = ("normal text file", "length: 0", "lines: 1")
-        good = all(k in low for k in keys)
+        got = (d["doc_type"], d["length"], d["lines"])
+        good = got == ("normal text", "0", "1")
         if not good:
             rep.fails.append(f"{tag} opens empty")
         print(f"  {'OK          ' if good else 'FAIL        '} {tag}'s status bar says"
               f" '{' / '.join(keys)}'")
+        for n in d["notes"]:
+            print(f"               reader: {n}")
         if not good:
-            print(f"               got: {' / '.join(sorted({w['text'] for w in words}))[:200]}")
+            print(f"               read: doc type {d['doc_type']!r}, length "
+                  f"{d['length']!r}, lines {d['lines']!r}")
+            print(f"               raw: {' / '.join(sorted({w['text'] for w in words}))[:200]}")
     print("               the reference opens FileManager::newEmptyDocument()'s empty \"new 1\""
           " in L_TEXT\n               (Buffer.cpp:1882-1896, NewDocDefaultSettings::_lang at"
           " Parameters.h:501), which is\n               exactly what its status bar describes."

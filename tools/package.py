@@ -24,10 +24,15 @@ shortcut to `/Applications`, nothing else. So the artifact set here is the
 reference's, with the two kinds that have no macOS counterpart dropped and named
 as such:
 
-    npp.8.9.9.1.Installer.arm64.dmg    the installer's counterpart — the artifact
-                                       a user downloads and installs from
-    npp.8.9.9.1.portable.arm64.zip     the portable package's counterpart, and
-                                       the format notarization is delivered in
+    textoryx.8.9.9.1.Installer.arm64.dmg   the installer's counterpart — the
+                                           artifact a user downloads and
+                                           installs from
+    textoryx.8.9.9.1.portable.arm64.zip    the portable package's counterpart,
+                                           and the format notarization is
+                                           delivered in
+
+The stem is the port's own (`ARTIFACT_STEM`), not the reference's `npp`: the two
+artifacts above are Textoryx's, named by the reference's scheme.
 
 Signing is where the two platforms differ most, and the difference is not a
 command-line flag. Windows signs a *file*: Authenticode puts a signature inside
@@ -66,13 +71,17 @@ import tempfile
 
 PORT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REFERENCE = os.path.abspath(os.path.join(PORT, "..", "notepad-plus-plus"))
-ENTITLEMENTS = os.path.join(PORT, "Resources", "Notepad.entitlements")
-PRODUCT = "Notepad++"
+ENTITLEMENTS = os.path.join(PORT, "Resources", "Textoryx.entitlements")
+PRODUCT = "Textoryx"
 VOLICON = None  # a volume icon needs a bundle-scoped icns; see docs/PACKAGING.md
 
-# The reference's artifact naming (installer/nppSetup.nsi:42-46 and
-# packageAll.bat:176-206): `npp.<version>.<kind>.<arch>.<ext>`.
-ARTIFACT_STEM = "npp"
+# The artifact stem. The reference's naming (installer/nppSetup.nsi:42-46 and
+# packageAll.bat:176-206) is `npp.<version>.<kind>.<arch>.<ext>`, and the stem is
+# its own product's name. The port keeps the scheme and uses its own stem, so the
+# files on a download page say which product they are: textoryx.8.9.9.1.Installer
+# .arm64.dmg next to npp.8.9.9.1.Installer.x64.exe, rather than two files that
+# both claim to be Notepad++'s installer.
+ARTIFACT_STEM = "textoryx"
 KINDS = {
 	"dmg": "Installer",
 	"zip": "portable",
@@ -215,6 +224,13 @@ class Plan:
 			"bundle_id": self.bundle_id,
 			"arch": self.arch,
 			"volume_name": self.volume,
+			# The two names a gate needs in order to check the other names. The
+			# reference's scheme is `<stem>.<version>.<kind>.<arch>.<ext>`
+			# (installer/nppSetup.nsi:42-46, packageAll.bat:176-206), and `qa/phase81`
+			# and `qa/phase83` both prove the files on disk match it — so they ask the
+			# plan what the stem is instead of each carrying its own copy of it.
+			"product": PRODUCT,
+			"artifact_stem": ARTIFACT_STEM,
 			"entitlements": os.path.relpath(self.entitlements, PORT),
 			"artifacts": {
 				"dmg": {"path": self.dmg, "kind": KINDS["dmg"],
@@ -553,7 +569,7 @@ def main(argv):
 	p.add_argument("--out", help="the output directory (default build/pkg/<version>)")
 	p.add_argument("--target", help="verify/inspect this bundle instead of the staged one")
 	p.add_argument("--notarize", action="store_true", help="really submit to Apple")
-	p.add_argument("--keychain-profile", default="notepadpp-macos",
+	p.add_argument("--keychain-profile", default="textoryx-macos",
 	               help="xcrun notarytool keychain profile")
 	p.add_argument("--json", action="store_true", help="machine-readable output")
 	args = p.parse_args(argv)

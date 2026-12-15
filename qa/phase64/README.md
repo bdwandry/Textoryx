@@ -7,7 +7,7 @@ is SIGKILLed after the shot.
 
 Unlike the other screenshot hooks this one has **no temp-tree redirect**: the
 shot has to show the plugin root the boot scan really reads
-(`~/Library/Application Support/Notepad++/plugins`), so the fixture is staged
+(`~/Library/Application Support/Textoryx/plugins`), so the fixture is staged
 there for the run and removed afterwards. The suite never touches that root —
 it stages its own copy under `$TMPDIR/npp-p64-host`.
 
@@ -15,10 +15,10 @@ it stages its own copy under `$TMPDIR/npp-p64-host`.
 
     # the fixture in the real plugin root, then the two shots
     cp -R build/Products/Debug/NppTestPlugin.bundle \
-          "$HOME/Library/Application Support/Notepad++/plugins/"
+          "$HOME/Library/Application Support/Textoryx/plugins/"
     NPP_QA_PHASE64=menu    .../Notepad++ &      # the whole popup
     NPP_QA_PHASE64=submenu .../Notepad++ &      # the plugin's own popup
-    rm -rf "$HOME/Library/Application Support/Notepad++/plugins/NppTestPlugin.bundle"
+    rm -rf "$HOME/Library/Application Support/Textoryx/plugins/NppTestPlugin.bundle"
 
 `submenu` also logs the popup's own window frame (`p64-qa-window:`) from a
 worker queue while the main thread is blocked in `popUpMenuPositioningItem:`,

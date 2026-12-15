@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-	Notepad.entitlements — what the packaged application asks the operating
+	Textoryx.entitlements — what the packaged application asks the operating
 	system for (Phase 81, docs/PACKAGING.md).
 
 	An entitlements file is a macOS-only device, so the first thing to say is what
@@ -29,7 +29,7 @@
 	    using %APPDATA%" mode (doLocalConf.xml), runs whatever the user puts in the
 	    Run menu, and hands paths from the shell back to itself. A sandbox would
 	    remove all four, and the port's own settings tree
-	    (~/Library/Application Support/Notepad++, docs/PLATFORM_MAPPING.md "Settings
+	    (~/Library/Application Support/Textoryx, docs/PLATFORM_MAPPING.md "Settings
 	    location") is outside the container a sandbox would give it.
 	  * com.apple.security.network.client and network.server, absent. Those keys
 	    only mean anything to a sandboxed app. The port's one network call (the

@@ -130,7 +130,7 @@ installed into), its own `NPP_QA_INSTANCE_DIR`, `NPP_QA_NO_DOCK=1`,
 settings tree, `session.xml` and Dock are witnessed before and after and a run that
 moves any of them fails even if every row compared. Nothing here sends anything to the
 network. The only processes any step kills are ones whose executable path is this build
-tree's own (`^[^ ]*/Contents/MacOS/Notepad`), so the CrossOver reference is out of
+tree's own (`^[^ ]*/Contents/MacOS/Textoryx`), so the CrossOver reference is out of
 reach. `KEEP=1` leaves `/tmp/p88-qa` behind.
 
 `run.sh` asks the loader's questions *before* launching: `nm -gU` for the six exports,

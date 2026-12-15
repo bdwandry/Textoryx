@@ -278,7 +278,7 @@ void commandMenuInit()
 	//            );
 	//
 	// The first two rows are the template's, unchanged in name and behaviour.
-	setCommand(kRowHello, L"Hello Notepad++", hello, nullptr, false);
+	setCommand(kRowHello, L"Hello Textoryx", hello, nullptr, false);
 	setCommand(kRowHelloDialog, L"Hello (with dialog)", helloDialog, nullptr, false);
 
 	// A separator row. setCommand refuses a NULL _pFunc the way the template
@@ -350,7 +350,7 @@ void hello()
 	if (view == nullptr)
 		return;
 
-	toView(view, SCI_SETTEXT, 0, reinterpret_cast<LPARAM>("Hello, Notepad++!"));
+	toView(view, SCI_SETTEXT, 0, reinterpret_cast<LPARAM>("Hello, Textoryx!"));
 }
 
 // The template's helloDlg(): MessageBox(NULL, TEXT("Hello, Notepad++!"),
@@ -359,7 +359,7 @@ void hello()
 // one button, same "blocks until dismissed".
 void helloDialog()
 {
-	showMessageDialog(L"Hello, Notepad++!", L"Notepad++ Sample Plugin");
+	showMessageDialog(L"Hello, Textoryx!", L"Textoryx Sample Plugin");
 }
 
 // Read the document and the host, and put the summary where the user sees it.
@@ -400,7 +400,7 @@ void documentInfo()
 	//     which is process-wide state the host owns, so the format strings stay
 	//     ASCII. The settings file below is narrow UTF-8 and keeps its em dash.
 	swprintf(text, sizeof(text) / sizeof(*text),
-	         L"NppSamplePlugin - %ls, %ld lines, %ld chars, Notepad++ %d.%d",
+	         L"NppSamplePlugin - %ls, %ld lines, %ld chars, Textoryx %d.%d",
 	         langName, static_cast<long>(lines), static_cast<long>(length), major, tail);
 
 	// The status bar is shared: Notepad++'s own refreshers rewrite every part at
@@ -586,7 +586,7 @@ void saveSettings()
 
 	const std::wstring home = hostDir(NPPM_GETPLUGINHOMEPATH);
 
-	fprintf(f, "# NppSamplePlugin — the Notepad++ macOS port's example plugin.\n");
+	fprintf(f, "# NppSamplePlugin — Textoryx's example plugin (a port of Notepad++'s template).\n");
 	fprintf(f, "# Written by the plugin into the folder NPPM_GETPLUGINSCONFIGDIR names.\n");
 	fprintf(f, "# config dir : %s\n", nppSampleToUtf8(dir).c_str());
 	fprintf(f, "# plugin home: %s\n", home.empty() ? "(unknown)" : nppSampleToUtf8(home).c_str());

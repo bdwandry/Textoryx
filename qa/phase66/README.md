@@ -46,21 +46,21 @@ write them into the user's `backup/` and `session.xml`.
 
 | Mode | Shot | What it pins |
 |---|---|---|
-| `menu` | `port-plugins-menu.png` | the Plugins popup's reference order with a real plugin in it: **`Notepad++ Sample Plugin ▸`**, separator, `Plugins Admin...`, separator, `Open Plugins Folder...` (`PluginsManager.cpp:596-601` + the two Settings items) |
+| `menu` | `port-plugins-menu.png` | the Plugins popup's reference order with a real plugin in it: **`Textoryx Sample Plugin ▸`**, separator, `Plugins Admin...`, separator, `Open Plugins Folder...` (`PluginsManager.cpp:596-601` + the two Settings items) |
 | `submenu` | `port-submenu.png` | the five rows in table order, the separator after the template's two demo commands, and **⌥⇧⌘D / ⌥⇧⌘C / ⌥⇧⌘W** as native key equivalents — the accelerators only appear because the shortcuts chapter's re-run seam no longer drops `_pluginCommands` (`Parameters.cpp:1675-1729`, `PluginsManager.cpp:596-600`) |
-| `hello` | `port-hello.png` | the template's `hello()`: a new document, `Hello, Notepad++!` through `SCI_SETTEXT` on the view `NPPM_GETCURRENTSCINTILLA` names, and the host's own caret part still in place (the plugin did not touch the bar) |
-| `docinfo` | `port-docinfo.png` | `&Document Info`'s summary in `STATUSBAR_DOC_TYPE`: `NppSamplePlugin - C++, 24 lines, 127 chars, Notepad++ 8.991` — the language name, `SCI_GETLINECOUNT`, the byte count and `NPPM_GETNPPVERSION` |
+| `hello` | `port-hello.png` | the template's `hello()`: a new document, `Hello, Textoryx!` through `SCI_SETTEXT` on the view `NPPM_GETCURRENTSCINTILLA` names, and the host's own caret part still in place (the plugin did not touch the bar) |
+| `docinfo` | `port-docinfo.png` | `&Document Info`'s summary in `STATUSBAR_DOC_TYPE`: `NppSamplePlugin - C++, 24 lines, 127 chars, Textoryx 8.991` — the language name, `SCI_GETLINECOUNT`, the byte count and `NPPM_GETNPPVERSION` |
 | `watch` | `port-watch.png` | `&Caret Watcher` on: the `SCI_MARKERDEFINE`/`SCI_SETMARGINMASKN` pair (`marginMask=1835010`, marker 2 shown) and the `SCN_UPDATEUI` readout `NppSamplePlugin - Ln 1, Col 1` in the caret part — **on top of** the host's `Ln: 1 Col: 1 Pos: 1`, which is the reference's `WM_NOTIFY` tail order (`NppBigSwitch.cpp:2468-2481`, `NppNotification.cpp:499-502`) |
 | `watchcheck` | `port-watchcheck.png` | the same submenu with the tick drawn by `NPPM_SETMENUITEMCHECK` (`Caret Watcher[22003][x]`) |
-| `dialog` | `port-dialog.png` | `Hello (with dialog)` — the one platform call, `MessageBox(NULL, text, caption, MB_OK)` → `NSAlert`: the app icon, the caption as the bold line (`Notepad++ Sample Plugin`), the text as the body (`Hello, Notepad++!`) and `MB_OK` as the single **OK**. `runModal` blocks the hook, so the shot is taken over the live box and the runner ends the instance with `kill -9` — the same way the popup modes end theirs |
+| `dialog` | `port-dialog.png` | `Hello (with dialog)` — the one platform call, `MessageBox(NULL, text, caption, MB_OK)` → `NSAlert`: the app icon, the caption as the bold line (`Textoryx Sample Plugin`), the text as the body (`Hello, Textoryx!`) and `MB_OK` as the single **OK**. `runModal` blocks the hook, so the shot is taken over the live box and the runner ends the instance with `kill -9` — the same way the popup modes end theirs |
 | `config` | `port-config.png` | `&Write Config File` with the watcher off: the two-call `NPPM_GETPLUGINSCONFIGDIR` answered with the real folder, and the status line naming it — `wrote NppSamplePlugin.ini (run 1) to …/plugins/Config` |
 | `watchconfig` | `port-watchconfig.png` | the same command with the watcher on — `runs` incremented to 2 and `watcher=1`, i.e. both keys written from a state the plugin did not create |
 | `restored` | `port-restored-check.png` | a **fresh launch** with nothing but the `.ini` on disk: the `Caret Watcher` row comes back ticked, because `setInfo` → `loadSettings()` → `_init2Check` is the reference's restore path |
 
 ## The row dump every mode logs
 
-    p66-qa: mode=submenu plugins=1 items=5 rows= Notepad++ Sample Plugin[0] /
-      Hello Notepad++[22000] / Hello (with dialog)[22001] / | /
+    p66-qa: mode=submenu plugins=1 items=5 rows= Textoryx Sample Plugin[0] /
+      Hello Textoryx[22000] / Hello (with dialog)[22001] / | /
       Document Info[22002]⌥⇧⌘D / Caret Watcher[22003][x]⌥⇧⌘C /
       Write Config File[22004]⌥⇧⌘W | Plugins Admin...[48015] |
       Open Plugins Folder...[48014]
@@ -80,8 +80,8 @@ the host:
 
     # NppSamplePlugin — the Notepad++ macOS port's example plugin.
     # Written by the plugin into the folder NPPM_GETPLUGINSCONFIGDIR names.
-    # config dir : /Users/<user>/Library/Application Support/Notepad++/plugins/Config
-    # plugin home: /Users/<user>/Library/Application Support/Notepad++/plugins
+    # config dir : /Users/<user>/Library/Application Support/Textoryx/plugins/Config
+    # plugin home: /Users/<user>/Library/Application Support/Textoryx/plugins
     runs=2
     watcher=1
 

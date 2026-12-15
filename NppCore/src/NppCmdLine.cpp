@@ -28,6 +28,7 @@
 
 #include "FileNameStringSplitter.h"   // NPP_MAX_PATH
 #include "NppCommon.h"                // nppGetFullPathName, stringToLower, stringReplace, string2wstring
+#include "NppProductName.h"           // NppProductName — the name the loading-time box gives
 
 // The three Win32 string helpers the reference's code is written with. The
 // port's core deliberately does not define them process-wide — the opt-in
@@ -826,7 +827,9 @@ std::wstring nppLoadingTimesText()
 		total - g_pluginsLoadingTime - g_sessionLoadingTime - g_cmdlineParamsLoadingTime;
 
 	std::wstring text;
-	text += L"Notepad++ initialization: " + hhmmss(nppInitTime) + L"\r\n";
+	// The reference's first line names itself ("Notepad++ initialization:"); this
+	// product names itself, through the seam (NppProductName.h).
+	text += std::wstring(NppProductName) + L" initialization: " + hhmmss(nppInitTime) + L"\r\n";
 	text += L"Plugins loading: " + hhmmss(g_pluginsLoadingTime) + L"\r\n";
 	text += L"Last session loading: " + hhmmss(g_sessionLoadingTime) + L"\r\n";
 	text += L"Command line params handling: " + hhmmss(g_cmdlineParamsLoadingTime) + L"\r\n";

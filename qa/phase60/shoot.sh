@@ -10,8 +10,8 @@
 #   padRight/padDown widen the captured region so a popup that leaves the
 #   window's frame is still inside the shot (the Variables popup does).
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="${NPP_QA_PHASE60_OUT:-/tmp/p60-qa}"
 mkdir -p "$OUT"
 
@@ -19,7 +19,7 @@ idx="$1"; mode="$2"; name="$3"
 padR="${4:-0}"; padD="${5:-0}"
 log="/tmp/p60_${mode}.log"
 rm -f "$log"
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 sleep 1
 
 NPP_QA_PHASE60="$mode" "$BIN" > "$log" 2>&1 &
@@ -63,5 +63,5 @@ echo "mode=$mode bounds=$bounds region=$region"
 screencapture -x -R"$region" "$OUT/${idx}-${name}.png"
 grep -o 'p60-qa:.*' "$log" | tail -2
 kill -9 $pid 2>/dev/null
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 sleep 1

@@ -52,15 +52,15 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Textoryx.app"
 
-USERDIR="$HOME/Library/Application Support/Notepad++"
+USERDIR="$HOME/Library/Application Support/Textoryx"
 
 OUT="$PORT/qa/phase71"
 HERE="$PORT/qa/phase71"
 WORK=/tmp/p71-qa
 APP=$WORK/NppP71.app
-BIN=$APP/Contents/MacOS/Notepad++
+BIN=$APP/Contents/MacOS/Textoryx
 RES=$APP/Contents/Resources
 STUB=$RES/updater/gup
 LOGDIR=$WORK/logs
@@ -70,7 +70,7 @@ STUBLOG=$WORK/stub-argv.txt
 # The crash road's dumps: confstr(_CS_DARWIN_USER_TEMP_DIR) + "Notepad++
 # RECOV" — the same path the port computes (getconf answers the darwin temp
 # dir with its trailing slash).
-RECOV="$(getconf DARWIN_USER_TEMP_DIR)Notepad++ RECOV"
+RECOV="$(getconf DARWIN_USER_TEMP_DIR)Textoryx RECOV"
 SIGDIR="$(getconf DARWIN_USER_TEMP_DIR)npp-p71-sigterm"
 
 TREE_BEFORE=/tmp/p71-tree-before.txt
@@ -87,7 +87,7 @@ fail=0
 # script is done. Two patterns: the build tree (p70's) and this harness's own
 # bundle copy under /tmp/p71-qa. Neither pattern can ever match the
 # CrossOver bottle's notepad++.exe.
-PORT_PATTERNS=('^[^ ]*/Contents/MacOS/Notepad' '^[^ ]*p71-qa/NppP71.app/Contents/MacOS/Notepad')
+PORT_PATTERNS=('^[^ ]*/Contents/MacOS/Textoryx' '^[^ ]*p71-qa/NppP71.app/Contents/MacOS/Textoryx')
 
 count_instances() {
 	local n=0 p
@@ -285,7 +285,7 @@ mode_selftest() {
 	# elsewhere reports 195.
 	( cd "$PORT" && exec env PWD="$PORT" NPP_QA_SELFTEST=1 \
 		NPP_QA_INSTANCE_DIR="$INSTDIR" NPP_QA_NO_DOCK=1 \
-		"$SRC_APP/Contents/MacOS/Notepad++" -settingsDir="$cfg" -nosession ) > "$log" 2>&1 &
+		"$SRC_APP/Contents/MacOS/Textoryx" -settingsDir="$cfg" -nosession ) > "$log" 2>&1 &
 	local pid=$!
 	# The editor suite is the last of the three; NppCore/NppBuffer print their
 	# lines first, so wait for the editor's own summary, not any "self-test:".
@@ -299,13 +299,13 @@ mode_selftest() {
 	# same way — see stop_pid.
 	stop_pid "$pid"
 	local line
-	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 	say "    $line"
 	[[ $line == *"ALL"* ]] || bad "selftest: the editor suite did not pass — $line"
 	local nbad
 	nbad=$(grep -c "FAIL: p71:" "$log" 2>/dev/null)
 	[[ ${nbad:-0} == 0 ]] || bad "selftest: $nbad failing p71 check(s) in $log"
-	grep "self-test:" "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] /    /' >&2
+	grep "self-test:" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] /    /' >&2
 }
 
 # menu9 — no helper (the shipped default): _doesExistUpdater stays false and
@@ -350,7 +350,7 @@ mode_menu12() {
 	line=$(grep -o "p71-qa: help-menu count=[0-9]*.*" "$log" | tail -1)
 	say "    $line"
 	[[ $line == "p71-qa: help-menu count=12 "* ]] || bad "menu12: the Help menu is not the twelve-row one — $line"
-	[[ $line == *"id47006"* ]] || bad "menu12: 'Update Notepad++' (IDM_UPDATE_NPP=47006) is missing — $line"
+	[[ $line == *"id47006"* ]] || bad "menu12: 'Update Textoryx' (IDM_UPDATE_NPP=47006) is missing — $line"
 	[[ $line == *"id47009"* ]] || bad "menu12: 'Set Updater Proxy...' (IDM_CONFUPDATERPROXY=47009) is missing — $line"
 
 	launch "$log" state

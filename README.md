@@ -1,7 +1,7 @@
-# Notepad++ for macOS
+# Textoryx
 
-A native macOS recreation of Notepad++, written in Objective-C++ and AppKit against the original
-C++ source — not a wrapper, an emulator or a Wine bottle. What it is for: to resemble the Windows
+A native macOS editor, and a 1:1 recreation of Notepad++ — written in Objective-C++ and AppKit
+against the original C++ source, not a wrapper, an emulator or a Wine bottle. What it is for: to resemble the Windows
 program — the same windows, menus, keys, dialogs, config files and behaviour — so nobody has to
 relearn an editor. Where macOS genuinely refuses something, the difference is written down rather
 than faked ([`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md)).
@@ -33,10 +33,10 @@ written by hand.
 | [`AGENTS.md`](AGENTS.md) | Project rules: read-only host constraint, documentation-during-development rule, phase workflow |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | **Start here to use it.** The window, the menus, the files, what differs from Windows, and what is not implemented yet |
 | [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md) | **Generated.** Every default key: the Mac chord, the Windows chord it comes from, and the nine keys macOS would not let the port take |
-| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 97-phase pipeline (Phase 0 → Phase 96), **all 97 ✅**, with a log of every completed phase |
+| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 98-phase pipeline (Phase 0 → Phase 97), **all 98 ✅**, with a log of every completed phase |
 | [`docs/PORTING_MAP.md`](docs/PORTING_MAP.md) | Full audit of the Windows source: module inventory, dependencies, and which phase ports each module |
 | [`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md) | Windows mechanism → macOS equivalent map (message loop, registry, plugins, printing, …) |
-| [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 699 menu rows, 568 parity, 4 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |
+| [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 699 menu rows, 566 parity, 6 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |
 | [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) | The plugin system: the six-export ABI, the `NPPM_*`/`NPPN_*` channels, and the port's `.bundle` design (loader, host, index, the worked example) |
 | [`docs/PLUGIN_DEVELOPMENT.md`](docs/PLUGIN_DEVELOPMENT.md) | Writing a new plugin for this port: the layout, the six exports, the build target, installing, debugging, and what will not work |
 | [`docs/PLUGIN_MIGRATION.md`](docs/PLUGIN_MIGRATION.md) | Migrating a Windows plugin to the port — what changes, what the compiler catches, and what has no answer here |
@@ -50,7 +50,7 @@ written by hand.
 ## Build & requirements
 
 - **Target:** macOS 15 Sequoia (Apple Silicon).
-- **Open & build:** `NotepadPlusPlus.xcodeproj` in Xcode 16+, then ⌘R — the scheme defaults to
+- **Open & build:** `Textoryx.xcodeproj` in Xcode 16+, then ⌘R — the scheme defaults to
   **Release**, the shipping configuration; Debug is a flip in Edit Scheme. Full guide:
   [`docs/BUILD.md`](docs/BUILD.md).
 - **Same engines as the Windows build:** the *same* Scintilla editing engine (5.6.9, Cocoa

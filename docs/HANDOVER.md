@@ -1,5 +1,15 @@
 # HANDOVER.md — the port at the end of the pipeline
 
+**The product is Textoryx.** It was called "Notepad++ for macOS" until Phase 97
+renamed it on the owner's request, and the rename is the reason two names appear in
+this tree: **Textoryx** is the application — its bundle, its menu, its title bar, its
+settings folder, its artifacts — and **Notepad++** is the Windows program this is a
+port of, which keeps its name wherever a sentence is about it. The rule and every
+exception to it are written down once, in `NppCore/include/NppProductName.h`, and
+`qa/phase97` is the gate that keeps the two from being confused. Internal identifiers
+(`Npp*`, `NppCore`, `NPPM_*`, `IDM_*`, the file names) kept their names on purpose:
+renaming them would sever the `file:line` citations that make this port checkable.
+
 Phase 83. This document is for the person who gets the tree next and has never seen
 it: what the project is, how to build it, how to prove it still works, where every
 proof lives, what is *not* done, and what will hurt if you are not careful.
@@ -27,10 +37,10 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,084,803 bytes, sha256 `e16b626a62826893867d981e32872fb4…`, built 2026-12-14 20:48 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,830,229 bytes, sha256 `159688918e7e3b77e722f50b2f824ecb…`, built 2026-12-14 20:48 |
+| `textoryx.8.9.9.1.Installer.arm64.dmg` | 10,030,983 bytes, sha256 `3d7f9508e358c18ea4a018460927bfbe…`, built 2026-12-15 16:05 |
+| `textoryx.8.9.9.1.portable.arm64.zip` | 9,663,323 bytes, sha256 `26c142f8c75f00dc6977b6ea8e8651d1…`, built 2026-12-15 16:05 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 16:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-15 16:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -59,7 +69,7 @@ its reason, are in [`PORTING_CONVENTIONS.md`](PORTING_CONVENTIONS.md).
 
 ```sh
 xcodegen generate
-xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
     -configuration Release -destination 'platform=macOS' \
     build                                       # the bundle, then the DMG and zip too
 python3 tools/package.py all                          # only to repackage by hand
@@ -90,11 +100,11 @@ same tool and flags and run the suite inside it.
 
 ```sh
 xcodegen generate
-xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
     -configuration Debug -destination 'platform=macOS' \
     build                                       # the configuration that has the suite
 NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
-  build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++ \
+  build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx \
   -settingsDir=/tmp/verify -nosession                 # the suite, by itself
 zsh qa/phase73/run.sh                                 # the suite plus Phases 66-73
 zsh qa/phase82/run.sh                                 # every instrument, again (~35 min)
@@ -140,8 +150,9 @@ The ladder, from the harnesses that exist:
 | `qa/phase93` | Phase 93 — File ▸ Open came back; the popup that had carried the row did not | itself |
 | `qa/phase94` | Phase 94 — the text of a tab you left behind comes back | itself |
 | `qa/phase95` | Phase 95 — a submenu you can hover is a submenu you can select | itself |
+| `qa/phase97` | Phase 97 — the product's name, said the same way everywhere | itself |
 
-**29 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **68 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
+**30 runnable harnesses**, 6 of them riding inside `qa/phase73`'s sweep. **68 completed phases have no runnable harness of their own**, and that is not a hole in the evidence: `62` phases have a `_runPhaseNNSelfTests:` block in the shipped application (`Sources/App/AppDelegate.mm`), which every rung above re-runs as part of the suite, and the phase log's index names what each phase left behind. Phases 59, 60, 64, 65 have a README and no `run.sh`: their README is the record of a gate that runs inside the suite rather than as a script.
 <!-- END GENERATED: proofs -->
 
 ## The 1:1 claim, audited
@@ -160,12 +171,12 @@ Where the port is not the Windows program:
 <!-- generated by qa/phase83/release.py docs — the `open-issues` block; do not edit it, run `python3 qa/phase83/release.py docs --write` -->
 | ledger row | the Windows mechanism | the state, in the ledger's words | where to look |
 |---|---|---|---|
-| 57 | `NPPUACOP_*` helper modes (`winmain.cpp:605-660`: the elevated/uninstall/crash-updater relaunches), `App Paths` registry writes, `-systemtray`, the ghost-typing easter eggs (`-qn=`/`-qt=`/`-qf=`/`-qSpeed`), and the elevated receiver blanking a handoff's `-pluginMessage=` | 🚫68 — parsed and consumed; the behaviour has no macOS counterpart (HANDOVER) | `NppCore/src/NppCmdLine.cpp` |
-| 154 | Segoe UI default font (app chrome) | 🚫 — documented delta: the macOS system font is the port's chrome font | theme engine |
-| 211 | `WM_GETTASKLISTINFO`/`_styleMRU` task-list activation in `removeBufferFromView` | 🚫 documented delta — the plugin message has no counterpart; `_styleMRU` itself is ported (`Parameters.cpp:1375`, `:5905`) | `NppViewManager.mm` comment |
-| 224 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
+| 60 | `NPPUACOP_*` helper modes (`winmain.cpp:605-660`: the elevated/uninstall/crash-updater relaunches), `App Paths` registry writes, `-systemtray`, the ghost-typing easter eggs (`-qn=`/`-qt=`/`-qf=`/`-qSpeed`), and the elevated receiver blanking a handoff's `-pluginMessage=` | 🚫68 — parsed and consumed; the behaviour has no macOS counterpart (HANDOVER) | `NppCore/src/NppCmdLine.cpp` |
+| 157 | Segoe UI default font (app chrome) | 🚫 — documented delta: the macOS system font is the port's chrome font | theme engine |
+| 214 | `WM_GETTASKLISTINFO`/`_styleMRU` task-list activation in `removeBufferFromView` | 🚫 documented delta — the plugin message has no counterpart; `_styleMRU` itself is ported (`Parameters.cpp:1375`, `:5905`) | `NppViewManager.mm` comment |
+| 227 | Alt-mnemonics (`&File`, underline on Alt) | 🚫 — documented delta | `NppMenuBarView.h` |
 
-**4 of the ledger's 552 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
+**4 of the ledger's 554 rows are not simply ported: 0 partial, 4 with no counterpart.** Nothing is marked "planned": the pipeline is closed, so nothing is scheduled, and planned work always carries a phase number, so a row is either done, partial with a named open issue, or impossible with a stated reason. `python3 qa/phase83/audit.py mapping` recomputes the ledger and fails on any row that is neither.
 <!-- END GENERATED: open-issues -->
 
 The plugin-facing surface:
@@ -371,7 +382,7 @@ the bundle rather than trusting the script that made it.
 **One thing does change, and Phase 91 measured it.** An ad-hoc bundle is refused by the Shortcuts
 daemon. At every launch AppKit asks `com.apple.linkd.autoShortcut` to register the app's App
 Shortcuts, and linkd answers in its own record — `Failed to generate bundleIdentity: -Unable to get
-teamId from org.notepadpp.macos`, then `Rejecting invalid client due to requiresValidatedBundle` —
+teamId from org.textoryx.macos`, then `Rejecting invalid client due to requiresValidatedBundle` —
 which reaches the console as 6 to 12 records: `Unable to get remoteObjectProxy … connection to
 service named com.apple.linkd.autoShortcut` and `Error registering app with AppIntents framework`.
 This is the signature, not the bundle: a 60-line control app with no menu, no intents and no
@@ -397,7 +408,7 @@ the day the bundle carries one.
   history. The tree is prepared for the `git init` that should be a maintainer's first
   act: `.gitignore` keeps 12,000 build products and the per-phase screenshots out (1,679
   tracked files, 47 MB, from 14,035 files and 2.0 GB), and it deliberately **tracks**
-  `NotepadPlusPlus.xcodeproj` so a clone opens in Xcode and builds with no tooling
+  `Textoryx.xcodeproj` so a clone opens in Xcode and builds with no tooling
   installed — measured on 2026-12-10 by rsync-ing exactly the tracked set into an empty
   directory and building it Release: 308 compile steps, 0 warnings, a launchable bundle.
   Its default configuration is **Release**, so the first Build button a clone presses
@@ -431,7 +442,7 @@ the day the bundle carries one.
 - **The user's own settings tree is not a test fixture.** Every harness in the family
   owns a `-settingsDir` and an `NPP_QA_INSTANCE_DIR`, runs accessory
   (`NPP_QA_NO_DOCK=1`), ends what it starts, and witnesses
-  `~/Library/Application Support/Notepad++` and `session.xml` before and after. A
+  `~/Library/Application Support/Textoryx` and `session.xml` before and after. A
   harness that launches the app without a settings directory rewrites them; that is
   how Phase 82 found its own first bug. **And the directory has to exist.** A
   `-settingsDir` naming a directory that is not there is *ignored*, exactly as the
@@ -478,7 +489,7 @@ the day the bundle carries one.
   `python3 qa/phase83/release.py docs --write`; a document quoting a checksum nobody
   measured is worse than one that admits it is stale.
 - **The kill pattern is anchored, and it must stay that way.** Anything that ends a
-  port instance uses `pkill -f "^[^ ]*/Contents/MacOS/Notepad"`. Unanchored it matches
+  port instance uses `pkill -f "^[^ ]*/Contents/MacOS/Textoryx"`. Unanchored it matches
   any process that merely *names* the bundle in its arguments — measured on
   2026-12-10, when it matched a monitoring script and killed it.
 - **`kCGWindowIsOnscreen` is a value, not a flag that means "listed".**

@@ -31,8 +31,8 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 PKG="$(dirname "$APP")/NppSamplePlugin.bundle"
 
 # The user's own tree is a witness from Phase 73 on: this harness used to install
@@ -41,7 +41,7 @@ PKG="$(dirname "$APP")/NppSamplePlugin.bundle"
 # launches now get -settingsDir=<sandbox>, so the plugin root, the plugin's Config
 # file and the session all live under /tmp/p66-qa, and the user's tree is only read
 # — twice, before and after, to prove it never moved.
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 USERDIR=/tmp/p66-qa/cfg
 INSTDIR=/tmp/p66-qa/inst
 ROOT="$USERDIR/plugins"
@@ -97,8 +97,8 @@ preflight() {
 	# would create on a first run, and the plugin root is where the harness installs.
 	mkdir -p "$ROOT" "$INSTDIR"
 
-	if [[ -n $(pgrep -f "^[^ ]*/Contents/MacOS/Notepad") ]]; then
-		say "a Notepad++ instance from this build tree is already running — quit it first,"
+	if [[ -n $(pgrep -f "^[^ ]*/Contents/MacOS/Textoryx") ]]; then
+		say "a Textoryx instance from this build tree is already running — quit it first,"
 		say "or this harness would kill your session when it cleans up after a shot."
 		exit 2
 	fi
@@ -180,14 +180,14 @@ shoot() {
 	# the ask — and the sweep is the harness's own pattern, never a bare Notepad glob.
 	kill -TERM "$pid" 2>/dev/null
 	for i in {1..20}; do
-		[[ -z $(pgrep -f "^[^ ]*/Contents/MacOS/Notepad") ]] && break
+		[[ -z $(pgrep -f "^[^ ]*/Contents/MacOS/Textoryx") ]] && break
 		sleep 0.5
 	done
-	pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+	pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 	sleep 1
 
 	say "--- $mode  crop=$region  shot=$png"
-	grep "p66-qa" "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //' | sed 's/^/    /' >&2
+	grep "p66-qa" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //' | sed 's/^/    /' >&2
 	[[ -s "$OUT/$png" ]] || bad "$mode: $png is empty"
 }
 
@@ -308,7 +308,7 @@ else
 	bad "session.xml changed ($(cat "$SESSION_BEFORE") -> $(cat "$SESSION_AFTER")) — a snapshot tick wrote a shot's document"
 fi
 
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 
 say ""
 if [[ $fail -eq 0 ]]; then

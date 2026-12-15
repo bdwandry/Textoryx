@@ -13,7 +13,7 @@ runner SIGKILLs the instance after the shot).
     for m in menu available updates installed installed:tick incompatible disabled disabled:tick search; do
       NPP_QA_PHASE65=$m …/Notepad++ &  sleep 16
       screencapture -x -o -R489,177,750,430 qa/phase65/port-${m/:/-}.png
-      pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad"
+      pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx"
     done
 
 The window sits at `489,177 750x430` — `IDD_PLUGINSADMIN_DLG`'s 500x265 dialog

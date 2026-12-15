@@ -199,7 +199,7 @@ P77_PERF=0 ./run.sh          everything except the Release-build measurement
 `perf` needs the Release bundle:
 
 ```
-xcodebuild -project NotepadPlusPlus.xcodeproj -scheme 'Notepad++' -configuration Release \
+xcodebuild -project Textoryx.xcodeproj -scheme Textoryx -configuration Release \
   -destination 'platform=macOS' build
 ```
 

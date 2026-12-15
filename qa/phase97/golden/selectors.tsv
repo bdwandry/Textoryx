@@ -1,0 +1,37 @@
+# golden/selectors.tsv — every harness that addresses a process by NAME, and why a
+# name is the right handle there.
+#
+# Columns:  path<TAB>value<TAB>count<TAB>reason
+#
+# `qa/phase97/naming.py selectors` walks qa/, tools/ and Sources/ for accessibility
+# selectors — `process "X"`, `whose name is "X"`, `whose bundle identifier is "X"`,
+# and the variable forms in .applescript — and compares them with this table in both
+# directions: an unlisted selector fails, and a listed one that no longer matches
+# anything fails too.
+#
+# No port-side probe is on this list, and none should be. The application built here
+# is addressed by its bundle identifier, because a process name is CFBundleName and
+# Phase 97 is the phase that changes CFBundleName. Five probes in qa/phase70 and
+# qa/phase71 used to say `process "Notepad++"`; the rename made every one of them
+# answer "no-process" for an application that was running and drawing windows, and
+# Phase 70's headline became "the window never appeared". Nothing failed loudly,
+# because "no such process" is a legitimate answer for a probe that waits for the app
+# to start — the harnesses' own retry loops are built on it. That is what makes this
+# worth a gate rather than a fix.
+#
+# What IS on this list is the reference: the Windows Notepad++ inside the owner's
+# CrossOver bottle, which appears to macOS as a process named `notepad++.exe`. A Wine
+# process has no bundle identifier to name, so a name is the only handle available —
+# and it is the other application's name, which is precisely why it has to be written
+# down: the same selector aimed at this product would be the bug described above.
+
+qa/phase56/shootref.sh	notepad++.exe	1	Phase-56's reference capture: it walks the CrossOver reference's Preferences windows to photograph one page at a time, and the reference is a Wine process with no macOS bundle identifier to select on
+qa/phase56/wclick56.py	notepad++.exe	2	Phase-56's reference driver: real CGEvent clicks at the reference's Win32 menu bar and Preferences category listbox, which expose no AX children to click on; the process is found by name to confirm the frontmost app is the reference before a click lands
+qa/phase56/wkey.py	notepad++.exe	2	Phase-56's reference key driver: menu mnemonics are the only way into the reference's Win32 menu bar, and the name check is the guard that keeps those keystrokes out of the owner's own frontmost application
+qa/phase57/shootref.sh	notepad++.exe	1	Phase-57's reference capture, same shape as Phase 56's: it photographs the reference's dialog pages, and the reference has no macOS identity to select on
+qa/phase57/wclick57.py	notepad++.exe	2	Phase-57's reference driver: clicks the reference's menu bar and category list, with the same frontmost-name guard so a click cannot land in the owner's window
+qa/phase57/wkey.py	notepad++.exe	2	Phase-57's reference key driver: mnemonic keys to the reference, name-checked first for the same reason
+qa/phase58/shootref.sh	notepad++.exe	1	Phase-58's reference capture: photographs the reference's dialog pages; the Wine process is the only handle
+qa/phase58/wclick58.py	notepad++.exe	2	Phase-58's reference driver, the surface later phases inherit: clicks and activation against the reference, with the frontmost-name guard
+qa/phase59/wref.py	notepad++.exe	2	Phase-59's reference driver: adds arbitrary clicks and typing to the Phase-58 surface for the Print-to-file capture, so the name check is what stops that typing reaching the owner's application
+qa/phase60/wref.py	notepad++.exe	2	Phase-60's reference driver: adds the Run-dialog driving to the Phase-59 surface, with the same guard and the same reason

@@ -5,17 +5,18 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Notepad++</string>
+	<string>Textoryx</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.notepadpp.macos</string>
+	<string>org.textoryx.macos</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Notepad++</string>
+	<string>Textoryx</string>
 	<key>CFBundleDisplayName</key>
-	<string>Notepad++</string>
-	<!-- Phase 18: the original app icon (npp.ico -> AppIcon.icns,
-	     tools/convert_app_icon.py). -->
+	<string>Textoryx</string>
+	<!-- Phase 18 shipped the reference's icon; the Textoryx rebrand replaced it with
+	     the owner's own art (Resources/AppIcon.master.png -> AppIcon.icns through
+	     tools/make_textoryx_icon.py). -->
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
@@ -56,7 +57,7 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Notepad++ for macOS — port of the Notepad++ Windows application.</string>
+	<string>Textoryx — a native macOS port of the Notepad++ Windows application (GPL-3.0-or-later, unofficial and unaffiliated).</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.developer-tools</string>
 	<!-- Phase 68 — the document types (open-with / Finder integration).
@@ -73,7 +74,7 @@
 	     and the File Association page writes shell\open\command per type, so
 	     double-clicking a file reaches notepad++.exe through the registry. Launch
 	     Services reads this key instead, and LSHandlerRank=Alternate is what keeps
-	     the port honest about its standing — Notepad++ offers itself as an editor for
+	     the port honest about its standing — Textoryx offers itself as an editor for
 	     these types (it appears in "Open With" and accepts the open) without claiming
 	     to be their owner or becoming anybody's default. See
 	     docs/PLATFORM_MAPPING.md, "File associations".
@@ -107,9 +108,12 @@
 	     container, which a build tree is not. A Service is the OS-sanctioned way to
 	     put a verb of your own into the Finder's menu (Services is a submenu of the
 	     very context menu the reference's CLSID extends), so the verb is a Service:
-	     the reference's title verbatim, the reference's scope (public.item is "*"),
-	     and the reference's effect — the selected paths go to Notepad++, in the
-	     instance that is already up, through the same command-line rules.
+	     the reference's shape with this product's own name in it — "Edit with
+	     Textoryx", where the reference's is "Edit with Notepad++" — the reference's
+	     scope (public.item is "*"), and the reference's effect: the selected paths go
+	     to Textoryx, in the instance that is already up, through the same command-line
+	     rules. The name is the Textoryx rebrand's doing, not the reference's, and the
+	     service's message name follows it (editWithTextoryx).
 
 	     NSUpdateDynamicServices() at boot is what makes the verb live for an app that
 	     was never "installed" (a build tree); on a real install Launch Services
@@ -120,12 +124,12 @@
 		<key>NSMenuItem</key>
 		<dict>
 			<key>default</key>
-			<string>Edit with Notepad++</string>
+			<string>Edit with Textoryx</string>
 		</dict>
 		<key>NSMessage</key>
-		<string>editWithNotepadPlusPlus</string>
+		<string>editWithTextoryx</string>
 		<key>NSPortName</key>
-		<string>NotepadPlusPlus</string>
+		<string>Textoryx</string>
 		<key>NSSendFileTypes</key>
 		<array>
 			<string>public.item</string>
@@ -315,7 +319,7 @@
 	</dict>
 	<dict>
 		<key>CFBundleTypeName</key>
-		<string>Notepad++ session</string>
+		<string>Textoryx session</string>
 		<key>CFBundleTypeRole</key>
 		<string>Editor</string>
 		<key>LSHandlerRank</key>

@@ -1,6 +1,6 @@
-# pairs.tsv — written by qa/phase82/shots.py on 2026-12-10. The three measurements of every pair in qa/phase82/shots.py's catalogue: device px of each half, each half's client-area top in points, and the words each half shows. Re-measured from the images on disk, so a replaced or cropped capture fails the gate.
+# pairs.tsv — written by qa/phase82/shots.py on 2026-12-15. The three measurements of every pair in qa/phase82/shots.py's catalogue: device px of each half, each half's client-area top in points, and the words each half shows. Re-measured from the images on disk, so a replaced or cropped capture fails the gate.
 id	phase	comparable	ref_w	ref_h	port_w	port_h	client_ref	client_port	words_ref	words_port	words_common	noise_ref	noise_port	words_only_ref	words_only_port	list_rows_ref	list_rows_port
-main	75	no	1720	1006	2000	1344	29	25	34	29	25	-	-	administrator;bun;c;cal;cr;f;la;p;windows	col;ln;run;unix	-	-
+main	75	no	1680	998	2000	1344	29	25	33	29	23	-	-	administrator;bun;cr;ea;f;la;notepad;o;tgols;windows	0;file;run;textoryx;tools;unix	-	-
 editing1	54	yes	1740	820	1740	770	29	23	100	98	98	-	-	i;vi	-	-	-
 editing2	54	yes	1740	820	1740	770	29	23	72	68	66	-	-	characters;clickyselection;ctri;non;printing;vi	click;ctrl	-	-
 pref-light	55	yes	1740	820	1740	770	29	23	67	66	65	cyani	cyan	o	-	-	-

@@ -45,10 +45,10 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 
-USERDIR="$HOME/Library/Application Support/Notepad++"
+USERDIR="$HOME/Library/Application Support/Textoryx"
 ROOT="$USERDIR/plugins"
 
 OUT="$PORT/qa/phase70"
@@ -76,7 +76,7 @@ fail=0
 # its instance on the screen and on the menu bar — which is how a review ended with a fleet
 # of Notepad++ windows on the user's desktop (2026-12-07).
 cleanup_on_exit() {
-	pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+	pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 }
 trap 'cleanup_on_exit; print -u2 -- "interrupted — every port instance is gone"; exit 130' INT TERM HUP
 trap 'cleanup_on_exit' EXIT
@@ -276,9 +276,9 @@ LAUNCH_PID=0
 # The one pattern this harness is allowed to kill by: a bundle executable's own path,
 # which is what keeps it away from the CrossOver / Windows Notepad++ — that container's
 # processes are `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`, and
-# none of them contains `Contents/MacOS/Notepad` (measured: `pgrep -f` with this pattern
+# none of them contains `Contents/MacOS/Textoryx` (measured: `pgrep -f` with this pattern
 # answers nothing while the reference runs). It used to be
-# `DerivedData/Build/Products.*MacOS/Notepad`, the build tree alone, and that was too
+# `DerivedData/Build/Products.*MacOS/Textoryx`, the build tree alone, and that was too
 # narrow in a way that cost the user their settings tree: the Services verb can start a
 # copy of this build that lives in some other folder (measured 2026-12-10: Launch
 # Services started `/private/tmp/p71-qa/NppP71.app`, a sibling harness's sandbox copy,
@@ -291,13 +291,13 @@ LAUNCH_PID=0
 # answers to the same registered verb.
 #
 # It is anchored at `^[^ ]*/`, and that is not decoration: `pkill -f` matches against the
-# whole command line, so an unanchored `Contents/MacOS/Notepad` also matches any process
+# whole command line, so an unanchored `Contents/MacOS/Textoryx` also matches any process
 # that merely names the bundle in its arguments. Measured on 2026-12-10, `pgrep -f` with
 # the unanchored pattern returned a `python3 -c '...' --watch
-# /Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside the real instance — so the
+# /Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside the real instance — so the
 # unanchored form kills the user's editor, a `tail -f`, or a build script. Anchored, it
 # finds the instance and nothing else.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 kill_all() {
 	pkill -9 -f "$PORT_PATTERN" 2>/dev/null
@@ -341,7 +341,7 @@ kill_all() {
 #     state line that stay observable either way (windows=, trayItems=, minimized=).
 #   * what the Dock itself does — the thing bgOnly used to stand for — is asserted
 #     where it can be seen with real eyes and costs nothing: the "tile" mode below
-#     boots WITHOUT the seam, counts the user's Dock items while the window is up
+#     boots WITHOUT the seam, counts our Dock tiles while the window is up
 #     and again once the instance is hidden, and ends the instance while it is
 #     hidden, which is the state in which there is no tile left to remember.
 #
@@ -420,13 +420,13 @@ mode_selftest() {
 	stop_instance "$pid"
 
 	local line
-	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 	say "    $line"
 	[[ $line == *"ALL"* ]] || bad "selftest: the editor suite did not pass — $line"
 	local nbad
 	nbad=$(grep -c "FAIL: p70:" "$log" 2>/dev/null)
 	[[ ${nbad:-0} == 0 ]] || bad "selftest: $nbad failing p70 check(s) in $log"
-	grep "self-test:" "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] /    /' >&2
+	grep "self-test:" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] /    /' >&2
 }
 
 wait_for_selftest() {
@@ -753,7 +753,7 @@ mode_handoff() {
 # that owns the Services menu) has to know the verb, under this bundle, for file URLs.
 #
 # Delivering it is not checkable on this machine: NSPerformService answers YES and the
-# pasteboard server then reports "Application org.notepadpp.macos never opened its
+# pasteboard server then reports "Application org.textoryx.macos never opened its
 # Services port before the timeout" for this bundle AND for a control app built by hand
 # in the same session, so the boundary is the environment, not the port. The suite check
 # (section 10) is the in-process half: the verb's selector, its argument handling and the
@@ -780,38 +780,38 @@ mode_services() {
 	[[ -n $dump ]] || { bad "services: pbs -dump_pboard answered nothing"; return; }
 
 	local n
-	n=$(print -r -- "$dump" | grep -c "Edit with Notepad++")
-	say "    'Edit with Notepad++' appears $n time(s) in the Services table"
+	n=$(print -r -- "$dump" | grep -c "Edit with Textoryx")
+	say "    'Edit with Textoryx' appears $n time(s) in the Services table"
 	[[ $n -ge 1 ]] || bad "services: the verb is not registered with the Services menu"
 	[[ $n -le 2 ]] || bad "services: the verb is registered $n times — the bundle declares it twice"
-	print -r -- "$dump" | grep -B 2 -A 6 "Edit with Notepad++" | sed 's/^/      /' >&2
+	print -r -- "$dump" | grep -B 2 -A 6 "Edit with Textoryx" | sed 's/^/      /' >&2
 
 	# The bundle's own declaration, straight from the BUILT Info.plist — this is the
 	# other half of the registration: pbs knows the verb because some bundle declared it,
 	# and the bundle that declares it has to be the one that was just built, with the
 	# selector AppKit will send (NSMessage names the base, AppKit calls
-	# <NSMessage>:userData:error: — see -editWithNotepadPlusPlus:userData:error:).
+	# <NSMessage>:userData:error: — see -editWithTextoryx:userData:error:).
 	local plist
 	plist=$(plutil -convert json -o - "$APP/Contents/Info.plist" 2>/dev/null)
-	[[ $plist == *"Edit with Notepad++"* && $plist == *"NSServices"* ]] \
+	[[ $plist == *"Edit with Textoryx"* && $plist == *"NSServices"* ]] \
 		|| bad "services: the built bundle does not declare the verb"
-	[[ $plist == *'"NSMessage":"editWithNotepadPlusPlus"'* ]] \
-		|| bad "services: the verb's NSMessage is not editWithNotepadPlusPlus — $(print -r -- "$plist" | tr ',' '\n' | grep -i nsservice -A 2 | head -5)"
-	[[ $plist == *'"NSPortName":"NotepadPlusPlus"'* ]] \
-		|| bad "services: the verb does not name the port AppKit owns (NotepadPlusPlus)"
+	[[ $plist == *'"NSMessage":"editWithTextoryx"'* ]] \
+		|| bad "services: the verb's NSMessage is not editWithTextoryx — $(print -r -- "$plist" | tr ',' '\n' | grep -i nsservice -A 2 | head -5)"
+	[[ $plist == *'"NSPortName":"Textoryx"'* ]] \
+		|| bad "services: the verb does not name the port AppKit owns (Textoryx)"
 	[[ $plist == *"public.file-url"* ]] \
 		|| bad "services: the verb does not accept file URLs, so the Finder would never offer it"
 	# The selector is looked for in every Mach-O the app runs, not just the
 	# executable. Until Phase 92 that was load-bearing: Xcode's debug-dylib layout
-	# kept the classes in Contents/MacOS/Notepad++.debug.dylib and left a 37 KB
+	# kept the classes in Contents/MacOS/Textoryx.debug.dylib and left a 37 KB
 	# stub where the "binary" used to be (measured after the Phase-72 rebuild: the
 	# stub alone carries no Objective-C method names at all). `ENABLE_DEBUG_DYLIB =
 	# NO` left one Mach-O there, and the glob stays — it costs nothing and it is
 	# the form that stays true if the layout ever comes back.
 	strings -a "$APP"/Contents/MacOS/* \
-		| grep -q "editWithNotepadPlusPlus:userData:error:" \
-		|| bad "services: no Mach-O of the app implements editWithNotepadPlusPlus:userData:error:"
-	say "    the bundle declares NSMessage editWithNotepadPlusPlus on port NotepadPlusPlus for public.file-url, and the binary implements the selector"
+		| grep -q "editWithTextoryx:userData:error:" \
+		|| bad "services: no Mach-O of the app implements editWithTextoryx:userData:error:"
+	say "    the bundle declares NSMessage editWithTextoryx on port Textoryx for public.file-url, and the binary implements the selector"
 
 	# The attempt: recorded, not asserted. Delivery through Launch Services is a
 	# boundary this machine does not close — the helper reports the call succeeding and
@@ -819,7 +819,7 @@ mode_services() {
 	# outright when the app's Services port was never opened, and says nothing at all
 	# when it was: measured both ways, accessory and Regular, 2026-12-09). What the
 	# port *does* prove about the road is in the suite: the p70 block calls
-	# -editWithNotepadPlusPlus:userData:error: with a real pasteboard and asserts the
+	# -editWithTextoryx:userData:error: with a real pasteboard and asserts the
 	# file opens through loadCommandlineParams, i.e. the whole handler minus the
 	# launcher. What this mode owns is the registration (pbs + the built Info.plist +
 	# the selector) and the safety of the attempt itself:
@@ -834,7 +834,7 @@ mode_services() {
 		[[ -f "$USERDIR/$f" ]] && cp -p "$USERDIR/$f" "$WORK/user-tree/$f"
 	done
 	if [[ -x $SERVICE ]]; then
-		"$SERVICE" "Edit with Notepad++" "$FILE_A" > "$LOGDIR/services-attempt.log" 2>&1
+		"$SERVICE" "Edit with Textoryx" "$FILE_A" > "$LOGDIR/services-attempt.log" 2>&1
 		say "    NSPerformService: $(tail -1 "$LOGDIR/services-attempt.log")"
 		# The count is waited for, not read once. A cold Launch Services start takes
 		# seconds, and measured on 2026-12-10 the instance the verb started appeared
@@ -865,7 +865,7 @@ mode_services() {
 			say "    WARN: the verb put $n instance(s) of this build on the machine — the harness launched exactly one, so Launch Services started a second, bare (no -settingsDir, no seam). It is ended below and anything it wrote in the user's tree is restored there; this machine does not let the harness prevent it, because which copy of the app the verb means is Launch Services' choice, not the caller's."
 		fi
 		if grep -q "p68-qa-opened: road=services" "$log"; then
-			say "    and THIS machine delivered it: $(grep 'road=services' "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')"
+			say "    and THIS machine delivered it: $(grep 'road=services' "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')"
 		else
 			say "    (no road=services line in the live instance's log — the delivery boundary, see the comment)"
 		fi
@@ -923,14 +923,64 @@ mode_services() {
 	fi
 }
 
-# The Dock itself, counted from outside. This is the metric AGENTS.md hard
-# constraint 8 measures with: every UI element of the Dock's list 1, blank ("missing
-# value") tiles included — grepping for "notepad" only ever finds the user's own
-# CrossOver tile and misses the dead ones, which is exactly how a review once ended
-# with 17 of them.
-dock_count() {
+# The Dock itself, counted from outside — the metric AGENTS.md hard constraint 8
+# measures with, and the reason this mode exists at all. Two things it has to see
+# and one thing it must not:
+#
+#   * our own tile, by name. The name comes from the bundle, not from a literal:
+#     Phase 97 renamed the product, and a harness that hardcoded the old name would
+#     have been blind to every tile the renamed build made.
+#   * the blank ("missing value") tiles a killed instance leaves behind. A grep for
+#     the application's name cannot see those, which is exactly how a review once
+#     ended with 17 of them — so they are counted, whatever they are named.
+#   * NOT the Dock's size. Counting every element was the first version, and it
+#     measured the user: their CrossOver Notepad++ starting mid-sweep moved the Dock
+#     from 23 to 24 and six harnesses blamed themselves for a tile they had not
+#     made. The total is still reported, by `dock_total`.
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 # wait_dock <n> <tries> — the Dock catches up on its own schedule.
@@ -963,7 +1013,7 @@ mode_tile() {
 	rm -f "$log"
 
 	base=$(dock_count)
-	say "    the user's Dock: $base items before the launch"
+	say "    the Dock: $base of our tiles before the launch"
 
 	NO_DOCK=0
 	launch "$log" "$cfg" "$FILE_A"
@@ -976,7 +1026,7 @@ mode_tile() {
 	if [[ $now == $((base + 1)) ]]; then
 		say "    window up: $now items — the tile is there, one for this instance"
 	else
-		bad "tile: expected $((base + 1)) Dock items with the window up, counted $now"
+		bad "tile: expected $((base + 1)) of our tiles with the window up, counted $now"
 	fi
 	want_state tile "bgOnly=false"
 
@@ -992,7 +1042,7 @@ mode_tile() {
 	if wait_dock "$base" 20; then
 		say "    hidden to the tray: $base items again — the tile left with the window, the process is alive"
 	else
-		bad "tile: the Dock still counts $(dock_count) items after the instance hid itself (expected $base)"
+		bad "tile: the Dock still counts $(dock_count) of our tiles after the instance hid itself (expected $base)"
 	fi
 	kill -0 "$pid" 2>/dev/null || bad "tile: hiding to the tray must not quit"
 
@@ -1000,9 +1050,9 @@ mode_tile() {
 	sleep 1
 	LAUNCH_PID=0
 	if wait_dock "$base" 20; then
-		say "    killed while hidden: still $base items — nothing was left in the Dock"
+		say "    killed while hidden: still $base of ours — nothing was left in the Dock"
 	else
-		bad "tile: the Dock counts $(dock_count) items after the hidden instance was killed (expected $base) — restart the Dock to clear it"
+		bad "tile: the Dock counts $(dock_count) of our tiles after the hidden instance was killed (expected $base) — restart the Dock to clear it"
 	fi
 }
 
@@ -1011,7 +1061,7 @@ preflight() {
 	[[ -x "$BIN" ]] || { say "no built app at $BIN"; exit 2; }
 
 	if [[ -n $(pgrep -f "$PORT_PATTERN") ]]; then
-		say "a Notepad++ instance from this build tree is already running — quit it first,"
+		say "a Textoryx instance from this build tree is already running — quit it first,"
 		say "or this harness would kill your session when it cleans up after a shot."
 		exit 2
 	fi

@@ -1,8 +1,14 @@
-# XcodeGen project definition — single source of truth for NotepadPlusPlus.xcodeproj
+# XcodeGen project definition — single source of truth for Textoryx.xcodeproj
 # Regenerate with: `xcodegen generate` (run from this folder).
-name: NotepadPlusPlus
+#
+# The product is Textoryx. The names that are NOT renamed are deliberate: the
+# targets, libraries, classes, files and identifiers carry the port's internal
+# vocabulary (NppCore, Npp*, NPPM_*), because each one is the counterpart of a
+# named routine in the Windows source and the citations in docs/ resolve to
+# those names. See docs/HANDOVER.md, "The product is Textoryx".
+name: Textoryx
 options:
-  bundleIdPrefix: org.notepadpp
+  bundleIdPrefix: org.textoryx
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
@@ -22,12 +28,12 @@ settings:
     # Build products live in the repository, not in ~/Library/Developer/Xcode/DerivedData.
     # Xcode's default puts them in a hashed folder keyed by the checkout's path, outside
     # the project, where nothing can find them: `tools/package.py` reads
-    # build/Products/<Config>/Notepad++.app (package.py:136-138) and every QA harness
+    # build/Products/<Config>/Textoryx.app (package.py:136-138) and every QA harness
     # expects that same path. Pinning SYMROOT and OBJROOT also skips the DerivedData/Build
     # wrapper Xcode otherwise creates — that wrapper is what made the path read as "build"
     # twice — so products land at build/Products and intermediates at
     # build/Intermediates.noindex, and nothing else appears in build/. BOTH must be
-    # pinned: SYMROOT alone leaves Xcode splattering NotepadPlusPlus.build, XCBuildData,
+    # pinned: SYMROOT alone leaves Xcode splattering Textoryx.build, XCBuildData,
     # EagerLinkingTBDs and friends as loose siblings inside build/. `build/` is
     # git-ignored; a clone creates it on the first build. A project-level SYMROOT also
     # beats -derivedDataPath, so no harness needs to pass that flag — and none should,
@@ -220,7 +226,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: NppTestPlugin
-        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.testplugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.textoryx.macos.testplugin
         GENERATE_INFOPLIST_FILE: "YES"
         CODE_SIGNING_ALLOWED: "NO"
         # The plugin ABI header only — a plugin links nothing from the host.
@@ -246,7 +252,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: NppSamplePlugin
-        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.sampleplugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.textoryx.macos.sampleplugin
         GENERATE_INFOPLIST_FILE: "YES"
         MARKETING_VERSION: "1.0.0"
         CODE_SIGNING_ALLOWED: "NO"
@@ -278,7 +284,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: NppWinStylePlugin
-        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos.winstyleplugin
+        PRODUCT_BUNDLE_IDENTIFIER: org.textoryx.macos.winstyleplugin
         GENERATE_INFOPLIST_FILE: "YES"
         MARKETING_VERSION: "2.0.0"
         CODE_SIGNING_ALLOWED: "NO"
@@ -291,9 +297,9 @@ targets:
           - $(SRCROOT)/Vendor/lexilla/include
 
   # ------------------------------------------------------------------
-  # Notepad++ — the macOS application (Objective-C++ / AppKit UI shell)
+  # Textoryx — the macOS application (Objective-C++ / AppKit UI shell)
   # ------------------------------------------------------------------
-  NotepadPlusPlus:
+  Textoryx:
     type: application
     platform: macOS
     sources:
@@ -310,8 +316,10 @@ targets:
       # output; CloseUp/CloseDown.bmp of DockingWnd).
       - path: Resources/docking
         buildPhase: resources
-      # Phase 18: application icon (tools/convert_app_icon.py output; the
-      # original PowerEditor/src/icons/npp.ico, pixel-verbatim).
+      # Phase 18 shipped the reference's icon (PowerEditor/src/icons/npp.ico,
+      # pixel-verbatim). The Textoryx rebrand replaced it: tools/make_textoryx_icon.py
+      # builds AppIcon.icns from Resources/AppIcon.master.png, the owner's art. The
+      # Windows bitmap is Notepad++'s mark, and this product no longer wears it.
       - path: Resources/AppIcon.icns
         buildPhase: resources
       # Phase 91: the app's asset catalog (tools/make_app_icon_catalog.py
@@ -523,21 +531,21 @@ targets:
         link: false
         embed: false
     # The name the generator gives the built bundle. Without it XcodeGen names the
-    # scheme's buildable after the TARGET — `NotepadPlusPlus.app` — which is not what
+    # scheme's buildable after the TARGET — `Textoryx.app` — which is not what
     # gets built (PRODUCT_NAME below is), and a scheme that points at a bundle that does
     # not exist is a lie in the one file the Xcode GUI reads. Declaring it here keeps
-    # `xcodegen generate`, the product and the scheme agreeing. Measured 2026-12-11: a
-    # regeneration without it rewrote all four BuildableName entries to
-    # `NotepadPlusPlus.app`.
-    productName: Notepad++
+    # `xcodegen generate`, the product and the scheme agreeing. Measured 2026-12-11 (then
+    # under the port's former name) : a regeneration without it rewrote all four
+    # BuildableName entries to the target's name rather than the product's.
+    productName: Textoryx
     settings:
       base:
-        PRODUCT_NAME: Notepad++
-        PRODUCT_BUNDLE_IDENTIFIER: org.notepadpp.macos
+        PRODUCT_NAME: Textoryx
+        PRODUCT_BUNDLE_IDENTIFIER: org.textoryx.macos
         INFOPLIST_FILE: Sources/App/Info.plist
         # Phase 92: no debug dylib. Xcode 15+ turns this on by default for app
         # targets, and it rebuilds the product as a stub whose real code is
-        # injected at launch from Notepad++.debug.dylib (plus __preview.dylib),
+        # injected at launch from Textoryx.debug.dylib (plus __preview.dylib),
         # so Contents/MacOS carries two files that are not the port's code. The
         # feature exists for SwiftUI Previews' hot reload; this app has no
         # previews and nothing can inject into it, and while a debugger is
@@ -634,21 +642,21 @@ targets:
           [ "${ACTION:-build}" = "build" ] || exit 0
           [ "$CONFIGURATION" = "Release" ] || exit 0
           if [ "${NPP_QA_NO_PACKAGE:-}" = "1" ]; then
-            echo "notepad++: NPP_QA_NO_PACKAGE=1 — packaging skipped"
+            echo "textoryx: NPP_QA_NO_PACKAGE=1 — packaging skipped"
             exit 0
           fi
-          APP="build/Products/Release/Notepad++.app"
-          [ -d "$APP" ] || { echo "notepad++: no $APP to package — skipping"; exit 0; }
-          echo "notepad++: Release build — packaging the DMG and portable zip"
+          APP="build/Products/Release/Textoryx.app"
+          [ -d "$APP" ] || { echo "textoryx: no $APP to package — skipping"; exit 0; }
+          echo "textoryx: Release build — packaging the DMG and portable zip"
           if ! python3 tools/package.py all; then
-            echo "notepad++: PACKAGING FAILED. The .app itself built and runs; the image"
-            echo "notepad++: in build/pkg/ is the previous one. See the lines above."
+            echo "textoryx: PACKAGING FAILED. The .app itself built and runs; the image"
+            echo "textoryx: in build/pkg/ is the previous one. See the lines above."
             exit 1
           fi
           python3 qa/phase83/release.py manifest >/dev/null 2>&1 \
             && python3 qa/phase83/release.py docs --write >/dev/null 2>&1 \
-            || echo "notepad++: warning — artifacts rebuilt but not re-recorded; run: python3 qa/phase83/release.py manifest && python3 qa/phase83/release.py docs --write"
-          echo "notepad++: artifacts refreshed in build/pkg/$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
+            || echo "textoryx: warning — artifacts rebuilt but not re-recorded; run: python3 qa/phase83/release.py manifest && python3 qa/phase83/release.py docs --write"
+          echo "textoryx: artifacts refreshed in build/pkg/$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
 
 # One scheme, and its default configuration is Release: pressing Build or Run in the
 # Xcode GUI is what produces the shipping program, so that a clone needs no instructions
@@ -657,10 +665,10 @@ targets:
 # suite is `#if DEBUG`, so a Release build cannot run it at all. Every harness and tool
 # here names `-configuration` explicitly, so none of them depends on this default.
 schemes:
-  "Notepad++":
+  Textoryx:
     build:
       targets:
-        NotepadPlusPlus: all
+        Textoryx: all
     run:
       config: Release
     test:

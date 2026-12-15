@@ -1,0 +1,50 @@
+# golden/identity.tsv — what the product calls itself, place by place.
+#
+# Columns:  key<TAB>kind<TAB>expected
+#
+# `qa/phase97/naming.py identity` compares these rows against the dump one launch
+# writes (NPP_QA_P97_IDENTITY_DUMP=<file>, Sources/App/AppDelegate.mm's
+# _qa97DumpIdentity). The rows are the places the product says its name; the rule
+# is the one in NppCore/include/NppProductName.h — a string that means this
+# application says Textoryx, a string that names the Windows program keeps its
+# name — and `kind` is that rule applied, so a rename in the wrong direction fails
+# as surely as one in the right direction:
+#
+#   product   names this application: must contain Textoryx, must not contain Notepad++
+#   upstream  names the Windows program: must contain Notepad++, must not contain Textoryx
+#   both      the sentence that says what this product is a port of: names both
+#   absent    must be empty — the row is not there, and the reason is the reference's
+#   neutral   neither product's name is in it; the value is pinned anyway
+#
+# %SETTINGS_DIR% is the folder the harness launch was told to use: -settingsDir= is
+# the first priority of the user-directory ladder (Parameters.cpp:1408-1424), so
+# the row proves the flag won, and `first-run` proves the seam's own leaf wins when
+# the flag is absent.
+
+seam-product-name	product	Textoryx
+seam-product-name-utf8	product	Textoryx
+seam-settings-leaf	product	Textoryx
+bundle-name	product	Textoryx
+bundle-display-name	product	Textoryx
+bundle-executable	product	Textoryx
+bundle-identifier	product	org.textoryx.macos
+bundle-icon-file	neutral	AppIcon
+bundle-copyright	both	Textoryx — a native macOS port of the Notepad++ Windows application (GPL-3.0-or-later, unofficial and unaffiliated).
+service-verb	product	Edit with Textoryx
+service-message	product	editWithTextoryx
+service-port	product	Textoryx
+document-type-session	product	Textoryx session
+system-menu-title	product	Textoryx
+system-menu-quit	product	Quit Textoryx
+window-title	product	new 1 - Textoryx
+menu-bar-titles	neutral	File Edit Search View Encoding Language Settings Tools Macro Run Plugins Window ?
+menu-about	product	About Textoryx
+menu-readonly-popup	product	Read-Only in Textoryx
+menu-update	absent	-
+menu-home	upstream	Notepad++ Home
+menu-project	upstream	Notepad++ Project Page
+menu-manual	upstream	Notepad++ Online User Manual
+menu-forum	upstream	Notepad++ Community (Forum)
+menu-udl-collection	upstream	Notepad++ User Defined Languages Collection
+version-line	product	Textoryx v8.9.9.1
+settings-dir	neutral	%SETTINGS_DIR%

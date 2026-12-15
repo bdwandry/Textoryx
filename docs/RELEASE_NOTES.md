@@ -1,13 +1,15 @@
-# Notepad++ for macOS 8.9.9.1 — release notes
+# Textoryx 8.9.9.1 — release notes
 
-The first release of the macOS port: Notepad++ 8.9.9.1, ported from the Windows
-source of the same version, running natively on Apple Silicon. It is not a wrapper,
+The first release under the name **Textoryx**: the Windows program's 8.9.9.1, ported from
+the source of that version, running natively on Apple Silicon. The name changed on
+2026-12-15; the version number did not, because it names the release this port was
+made from, not this port's age. It is not a wrapper,
 a reimplementation, or a Wine container — the reference's own C++ logic
 (`Buffer`, `BufferSet`, `Parameters`, the find/replace engine, the lexers, the
 plugin manager) is compiled here, and its UI is drawn by AppKit at the same
 coordinates, colours and captions the Windows resources declare.
 
-Eighty-four phases of work are in this build, and every claim below is generated from
+Ninety-eight phases of work are in this build, and every claim below is generated from
 the artifacts rather than typed: `python3 qa/phase83/release.py docs --write`
 regenerates this page from what is on disk, and `zsh qa/phase83/run.sh` fails if the
 prose and the data disagree.
@@ -20,10 +22,10 @@ prose and the data disagree.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `npp.8.9.9.1.Installer.arm64.dmg` | 6,084,803 bytes, sha256 `e16b626a62826893867d981e32872fb4…`, built 2026-12-14 20:48 |
-| `npp.8.9.9.1.portable.arm64.zip` | 5,830,229 bytes, sha256 `159688918e7e3b77e722f50b2f824ecb…`, built 2026-12-14 20:48 |
+| `textoryx.8.9.9.1.Installer.arm64.dmg` | 10,030,983 bytes, sha256 `3d7f9508e358c18ea4a018460927bfbe…`, built 2026-12-15 16:05 |
+| `textoryx.8.9.9.1.portable.arm64.zip` | 9,663,323 bytes, sha256 `26c142f8c75f00dc6977b6ea8e8651d1…`, built 2026-12-15 16:05 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-14 16:01; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-15 16:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
@@ -32,17 +34,17 @@ prose and the data disagree.
 | | |
 |---|---|
 | **Requirements** | macOS 15.0 or later, Apple Silicon (`arm64`). No Intel slice — see *Known limitations* |
-| **Settings** | `~/Library/Application Support/Notepad++`, the same XML files as Windows: `config.xml`, `langs.xml`, `stylers.xml`, `shortcuts.xml`, `contextMenu.xml`, `session.xml`, plus `plugins/`, `themes/`, `backup/`, `changeup/` |
-| **Plugins** | `~/Library/Application Support/Notepad++/plugins/`, as `.bundle` packages. Windows `.dll` plugins do not load — also *Known limitations* |
-| **Open from the shell** | `open -a Notepad++ file.txt`, or Finder ▸ **Open With** |
+| **Settings** | `~/Library/Application Support/Textoryx`, the same XML files as Windows: `config.xml`, `langs.xml`, `stylers.xml`, `shortcuts.xml`, `contextMenu.xml`, `session.xml`, plus `plugins/`, `themes/`, `backup/`, `changeup/` |
+| **Plugins** | `~/Library/Application Support/Textoryx/plugins/`, as `.bundle` packages. Windows `.dll` plugins do not load — also *Known limitations* |
+| **Open from the shell** | `open -a Textoryx file.txt`, or Finder ▸ **Open With** |
 | **Windows-compatible mode** | the reference's own trigger still works: an `asNotepad.xml` beside the app's resources switches the compatibility behaviours on |
 
 ## What "the same program" means here, measured
 
 Not a feeling — these are the numbers the build is gated on:
 
-- **The whole menu surface, item by item**: 568 rows at parity against the reference's
-  `IDR_M30_MENU`, 4 documented deltas, **0 gaps** — including the underlined access
+- **The whole menu surface, item by item**: 566 rows at parity against the reference's
+  `IDR_M30_MENU`, 6 documented deltas, **0 gaps** — including the underlined access
   key on every row that reached parity.
   [`FEATURE_CHECKLIST.md`](FEATURE_CHECKLIST.md) is generated from the same join.
 - **Every caption in every dialog**: all 323 captions the port draws match the string
@@ -68,24 +70,24 @@ Not a feeling — these are the numbers the build is gated on:
 
 ## Install
 
-1. Download the DMG and drag `Notepad++.app` to **Applications** — or unzip the
+1. Download the DMG and drag `Textoryx.app` to **Applications** — or unzip the
    portable package anywhere; the bundle is self-contained and the portable zip is the
    equivalent of the reference's portable package, not a lesser one.
 2. On first launch, macOS will complain. That is expected: these builds are signed
    ad-hoc, so Gatekeeper has nothing to check them against (it is the signing item in
    *Known limitations*). Right-click the app and choose **Open** (or
-   `xattr -dr com.apple.quarantine "Notepad++.app"` if you built it yourself and the
+   `xattr -dr com.apple.quarantine "Textoryx.app"` if you built it yourself and the
    quarantine bit came along anyway).
 3. Your existing Windows settings can be copied in: the files and their formats are the
-   same. Put them in `~/Library/Application Support/Notepad++` before the first launch,
+   same. Put them in `~/Library/Application Support/Textoryx` before the first launch,
    or point the app at a folder with `-settingsDir=/path`.
 
 ## Verify what you downloaded
 
 ```sh
-shasum -a 256 npp.8.9.9.1.Installer.arm64.dmg
-codesign --verify --strict --verbose=2 Notepad++.app
-spctl --assess -vv --type exec Notepad++.app        # meaningless here: ad-hoc
+shasum -a 256 textoryx.8.9.9.1.Installer.arm64.dmg
+codesign --verify --strict --verbose=2 Textoryx.app
+spctl --assess -vv --type exec Textoryx.app        # meaningless here: ad-hoc
 ```
 
 The expected digest is in `qa/phase83/golden/release.tsv` in the source tree, and the
@@ -104,11 +106,11 @@ Debug and ask for them:
 
 ```sh
 xcodegen generate
-xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
     -configuration Debug -destination 'platform=macOS' \
     build
 NPP_QA_SELFTEST=1 NPP_QA_NO_DOCK=1 \
-  build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++ \
+  build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx \
   -settingsDir=/tmp/npp-verify -nosession
 ```
 

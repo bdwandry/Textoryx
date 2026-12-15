@@ -77,7 +77,7 @@ PACKAGE="$PORT/tools/package.py"
 DOCS80="$PORT/qa/phase80/docs.py"
 WORK=/tmp/p83-qa
 PKGDIR="$PORT/build/pkg"
-DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+DBG_BIN="$PORT/build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx"
 
 # The suite's totals, exactly as every earlier harness expects them.
 TOTAL_CORE=199
@@ -87,7 +87,7 @@ TOTAL_BUFFER=159
 # the same +3 (3502 -> 3505, 3511 -> 3514, 3556 -> 3559).
 TOTAL_WITHOUT_CORPUS=3460
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p83-tree-before.txt
 TREE_AFTER=/tmp/p83-tree-after.txt
 SESSION_BEFORE=/tmp/p83-session-before.md5
@@ -100,10 +100,10 @@ DOCK_BASELINE=23
 # The only pattern anything here may kill by: an instance's own executable path,
 # anchored at argv[0]. Unanchored it matches any process that merely *mentions* the
 # bundle in its arguments — measured on 2026-12-10, when `pgrep -f
-# "Contents/MacOS/Notepad"` answered a monitoring script that had the bundle path in
+# "Contents/MacOS/Textoryx"` answered a monitoring script that had the bundle path in
 # its own command line. It still cannot reach the user's CrossOver reference, whose
 # processes are `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 ALL_STEPS=(plan audit manifest provenance docs suite artifact regression handover evidence clean)
 
@@ -111,9 +111,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -182,12 +223,18 @@ qa_end() {
 }
 
 # version — the version the artifacts are named after, read from the bundle.
+# The artifact stem, from the tool that names the files — see the note in
+# `qa/phase81`'s header. The release gate and the packager must not each hold their
+# own copy of the product's name: the day they disagree is the day the gate passes on
+# files the release notes do not describe.
+pkg_stem=$(cd "$PORT" && python3 -c 'import sys; sys.path.insert(0, "tools"); import package; print(package.ARTIFACT_STEM)')
+
 pkg_version() {
 	local d
 	for d in $(ls -d "$PKGDIR"/*(N) | sort); do
-		[[ -d $d/dmg/Notepad++.app ]] || continue
+		[[ -d $d/dmg/Textoryx.app ]] || continue
 		/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" \
-			"$d/dmg/Notepad++.app/Contents/Info.plist" 2>/dev/null
+			"$d/dmg/Textoryx.app/Contents/Info.plist" 2>/dev/null
 		return
 	done
 	return 1
@@ -216,7 +263,7 @@ step_plan() {
 	run_tool plan "$RELEASE" reference
 
 	# Both artifacts, or there is no release to hand over.
-	for stem in "npp.$v.Installer.arm64.dmg" "npp.$v.portable.arm64.zip"; do
+	for stem in "$pkg_stem.$v.Installer.arm64.dmg" "$pkg_stem.$v.portable.arm64.zip"; do
 		[[ -s $PKGDIR/$v/$stem ]] || bad "plan: $stem is missing or empty"
 	done
 
@@ -256,8 +303,8 @@ step_provenance() {
 	local v dmg zip
 	v=$(pkg_version)
 	[[ -n $v ]] || { bad "provenance: no artifact under build/pkg/"; return; }
-	dmg="$PKGDIR/$v/npp.$v.Installer.arm64.dmg"
-	zip="$PKGDIR/$v/npp.$v.portable.arm64.zip"
+	dmg="$PKGDIR/$v/$pkg_stem.$v.Installer.arm64.dmg"
+	zip="$PKGDIR/$v/$pkg_stem.$v.portable.arm64.zip"
 
 	local app="$WORK/prov-dmg" vol="$WORK/vol"
 	rm -rf "$app" "$vol"; mkdir -p "$app" "$WORK"
@@ -266,22 +313,22 @@ step_provenance() {
 		bad "provenance: hdiutil could not mount $dmg"
 		return
 	fi
-	codesign --verify --strict --verbose=1 "$vol/Notepad++.app" >/dev/null 2>&1 \
+	codesign --verify --strict --verbose=1 "$vol/Textoryx.app" >/dev/null 2>&1 \
 		|| bad "provenance: the bundle inside the DMG does not verify under --strict"
-	ditto "$vol/Notepad++.app" "$app/Notepad++.app"
+	ditto "$vol/Textoryx.app" "$app/Textoryx.app"
 	hdiutil detach "$vol" -force >/dev/null 2>&1
 
 	local unz="$WORK/prov-zip"
 	rm -rf "$unz"; mkdir -p "$unz"
 	unzip -q "$zip" -d "$unz" || bad "provenance: the zip does not extract"
-	codesign --verify --strict --verbose=1 "$unz/Notepad++.app" >/dev/null 2>&1 \
+	codesign --verify --strict --verbose=1 "$unz/Textoryx.app" >/dev/null 2>&1 \
 		|| bad "provenance: the bundle inside the zip does not verify under --strict"
 
 	# The same file list, not the same number of files: a missing resource is one
 	# difference and the counts still match if something else arrived to replace it.
 	local list_a list_b
-	list_a=$(cd "$app" && find Notepad++.app -type f | sort)
-	list_b=$(cd "$unz" && find Notepad++.app -type f | sort)
+	list_a=$(cd "$app" && find Textoryx.app -type f | sort)
+	list_b=$(cd "$unz" && find Textoryx.app -type f | sort)
 	if [[ "$list_a" == "$list_b" ]]; then
 		say "    $(print -r -- "$list_a" | wc -l | tr -d ' ') files, the same list in both artifacts"
 	else
@@ -291,8 +338,8 @@ step_provenance() {
 
 	# And the same bytes in the one file that is the program.
 	local bin_a bin_b
-	bin_a=$(md5 -q "$app/Notepad++.app/Contents/MacOS/Notepad++" 2>/dev/null)
-	bin_b=$(md5 -q "$unz/Notepad++.app/Contents/MacOS/Notepad++" 2>/dev/null)
+	bin_a=$(md5 -q "$app/Textoryx.app/Contents/MacOS/Textoryx" 2>/dev/null)
+	bin_b=$(md5 -q "$unz/Textoryx.app/Contents/MacOS/Textoryx" 2>/dev/null)
 	if [[ -n $bin_a && $bin_a == $bin_b ]]; then
 		say "    the executable is the same in both (md5 $bin_a)"
 	else
@@ -303,14 +350,14 @@ step_provenance() {
 	# does not start at all (PACKAGING.md), so an artifact that lost them is not a
 	# smaller version of this one, it is a broken one.
 	local ents
-	ents=$(codesign -d --entitlements - --xml "$app/Notepad++.app" 2>/dev/null \
+	ents=$(codesign -d --entitlements - --xml "$app/Textoryx.app" 2>/dev/null \
 		| plutil -p - 2>/dev/null | grep -c "com.apple.security")
 	[[ $ents == 2 ]] || bad "provenance: the bundle carries $ents entitlement(s), expected 2"
 
 	# The file names carry the version; the bundle carries it too. Both were read
 	# above, and the release notes print the file name.
 	[[ $v == $(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" \
-		"$app/Notepad++.app/Contents/Info.plist" 2>/dev/null) ]] \
+		"$app/Textoryx.app/Contents/Info.plist" 2>/dev/null) ]] \
 		|| bad "provenance: the bundle's CFBundleVersion is not the version in the file names"
 	rm -rf "$app" "$unz"
 }
@@ -330,7 +377,7 @@ step_suite() {
 	local out="$WORK/dbg" log="$WORK/suite.log" cfg="$WORK/suite-cfg" inst="$WORK/suite-inst"
 	rm -rf "$out" "$cfg" "$inst" "$log"; mkdir -p "$cfg" "$inst"
 	run_tool suite "$PACKAGE" sign --config Debug --out "$out" || return
-	local bin="$out/stage/Notepad++.app/Contents/MacOS/Notepad++"
+	local bin="$out/stage/Textoryx.app/Contents/MacOS/Textoryx"
 	[[ -x $bin ]] || { bad "suite: the staged Debug bundle has no executable at $bin"; return; }
 	# Three of the suite's checks dlopen the test plugin bundles that Xcode builds
 	# *beside* the app, and a package ships no test fixtures — the reference ships none
@@ -372,7 +419,7 @@ step_suite() {
 	local line got
 	for line in "NppCore self-test|$TOTAL_CORE" "NppBuffer self-test|$TOTAL_BUFFER" \
 	           "NppEditorView self-test|$TOTAL_WITHOUT_CORPUS"; do
-		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "suite: no '${line%%|*}:' line in the log"; continue; }
 		[[ $got == *"ALL ${line##*|} checks"* ]] \
 			|| bad "suite: ${line%%|*} answered '$got', not the pinned ${line##*|}"
@@ -404,12 +451,12 @@ step_artifact() {
 	rm -rf "$cfg" "$inst" "$log"; mkdir -p "$cfg" "$inst"
 	hdiutil detach "$vol" -force >/dev/null 2>&1
 	if ! hdiutil attach -nobrowse -readonly -mountpoint "$vol" \
-		"$PKGDIR/$v/npp.$v.Installer.arm64.dmg" >/dev/null 2>&1; then
+		"$PKGDIR/$v/$pkg_stem.$v.Installer.arm64.dmg" >/dev/null 2>&1; then
 		bad "artifact: hdiutil could not mount the installer image"
 		return
 	fi
 	NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" \
-		"$vol/Notepad++.app/Contents/MacOS/Notepad++" "-settingsDir=$cfg" -nosession \
+		"$vol/Textoryx.app/Contents/MacOS/Textoryx" "-settingsDir=$cfg" -nosession \
 		< /dev/null > "$log" 2>&1 &
 	local pid=$! i
 	for i in $(seq 1 90); do
@@ -424,11 +471,11 @@ step_artifact() {
 		tail -6 "$log" 2>/dev/null | sed 's/^/      /' >&2
 	fi
 	# The version the file name prints, from the process that the file name started.
-	if grep -q "Notepad++ v$v" "$log"; then
+	if grep -q "Textoryx v$v" "$log"; then
 		say "    and it reports v$v, the version the file name claims"
 	else
 		bad "artifact: the running app does not report v$v — the release notes print a number the app does not"
-		grep -m1 "Notepad++ v" "$log" 2>/dev/null | sed 's/^/      /' >&2
+		grep -m1 "Textoryx v" "$log" 2>/dev/null | sed 's/^/      /' >&2
 	fi
 	local nfail=$(grep -c "FAIL:" "$log")
 	[[ ${nfail:-0} == 0 ]] || bad "artifact: $nfail FAIL line(s) in the launch"
@@ -442,6 +489,14 @@ step_regression() {
 	say "--- regression: the accepted sweep's numbers, still the numbers"
 	run_tool regression "$PORT/qa/phase82/sweep.py" show
 	run_tool regression "$PORT/qa/phase82/shots.py" report
+	# `report` only proves the generated table matches its own golden. The caption
+	# join's *gate* is `check`, and Phase 97's product rename is the reason both are
+	# run here: four captions tell the reader to restart the application, and a rename
+	# that had been wrong — a Help row renamed, or a caption left naming the Windows
+	# program — would have moved the golden and then been rendered into the document as
+	# though it were the truth. A release gate that renders and never checks is how a
+	# wrong number gets a nice table.
+	run_tool regression "$PORT/qa/phase82/labels.py" check
 	run_tool regression "$PORT/qa/phase82/labels.py" report
 	# Phase 82's own `evidence` step, not a reimplementation of it: it is the only
 	# statement of what that phase's evidence set is, and a second copy of a list is a
@@ -523,14 +578,21 @@ step_clean() {
 	# because a launch that stays accessory never buys a tile and a tile left behind
 	# by a launch that did not is exactly a delta. The absolute number is printed for
 	# the record, and the only thing it can fail on is a read that returned nothing.
-	if [[ -z $n ]] || (( n < 5 )); then
-		bad "clean: the Dock could not be read ($n item(s)) — this step did not check anything"
+	#
+	# The floor used to be `n < 5`, which was sound while `dock_count` answered with
+	# the Dock's SIZE (23 on the night this was written) and is nonsense now that it
+	# answers with the tiles a run here can be blamed for — a clean run on a clean Dock
+	# legitimately reads 0, and this step then failed a run that had touched nothing,
+	# which is the exact mistake the paragraph above is about. "No answer" is a
+	# failure; "zero of ours" is the best possible result.
+	if [[ -z $n ]]; then
+		bad "clean: the Dock could not be read — this step did not check anything"
 	elif [[ $n != $DOCK_BEFORE ]]; then
-		bad "clean: the Dock holds $n items, $DOCK_BEFORE when the run started — a launch left a tile behind"
+		bad "clean: the Dock holds $n of our tiles, $DOCK_BEFORE when the run started — a launch left a tile behind"
 		osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' \
 			2>/dev/null | tr ',' '\n' | sed 's/^/      /' >&2
 	else
-		say "    Dock: $n items, unchanged since the run started (the tree was accepted at $DOCK_BASELINE)"
+		say "    Dock: $n of our tiles, unchanged since the run started (the tree was accepted at $DOCK_BASELINE)"
 	fi
 	# Snapshot now, then compare. The first draft diffed $TREE_BEFORE against
 	# $TREE_AFTER and left $TREE_AFTER to be written after the step loop — so the
@@ -595,7 +657,7 @@ snapshot_real_tree "$TREE_AFTER"
 DOCK_AFTER=$(dock_count)
 
 if [[ $DOCK_AFTER != $DOCK_BEFORE ]]; then
-	bad "the Dock changed during the run: $DOCK_BEFORE items before, $DOCK_AFTER after"
+	bad "the Dock changed during the run: $DOCK_BEFORE of our tiles before, $DOCK_AFTER after"
 fi
 if ! diff -q "$TREE_BEFORE" "$TREE_AFTER" > /dev/null 2>&1; then
 	bad "the user's settings tree changed during the run — see /tmp/p83-tree.diff"

@@ -151,7 +151,7 @@ and Dock are witnessed before and after, and a run that moves any of them is a
 failing run even if every row compared. The `menu` step is the one thing here that
 draws on the screen — the tab popup, at the pointer, for the two seconds the step
 needs — and it never activates or raises anything. The only pattern anything kills
-is `^[^ ]*/Contents/MacOS/Notepad`, anchored at `argv[0]` so it cannot reach a
+is `^[^ ]*/Contents/MacOS/Textoryx`, anchored at `argv[0]` so it cannot reach a
 process that merely names the bundle, and it cannot reach the CrossOver reference.
 
 One `NPPN_SHUTDOWN` latches the plugin host for the life of the process

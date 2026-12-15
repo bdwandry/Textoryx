@@ -12,8 +12,8 @@ CoreUI, and `+[CUICatalog defaultUICatalogForBundle:]` opens the bundle's
 shipped none, so every such open failed and CoreUI logged
 
     CoreUI: -[CUICatalog initWithName:fromBundle:error:] unable to find a
-    bundle 'NSBundle </…/Notepad++.app> (loaded)' with identifier
-    'org.notepadpp.macos'
+    bundle 'NSBundle </…/Textoryx.app> (loaded)' with identifier
+    'org.textoryx.macos'
 
 twice per attempt (one `E`, one `F` record), six to seven records per distinct
 name. The port names its art through +[NSImage imageNamed:] — the toolbar's

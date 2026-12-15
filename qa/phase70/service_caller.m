@@ -4,9 +4,9 @@
 // Phase 68 proved the handoff wire with foreign_peer.c, a binary that is not
 // Notepad++ at all; this is the same idea for the other half of Phase 70: nothing in
 // here knows anything about Notepad++, it only knows the verb's title. That is what
-// makes the test worth having — Launch Services resolves "Edit with Notepad++" from
+// makes the test worth having — Launch Services resolves "Edit with Textoryx" from
 // the bundle's NSServices declaration, and the message then has to arrive at
-// -editWithNotepadPlusPlus:userData:error: and open the file. If the title, the
+// -editWithTextoryx:userData:error: and open the file. If the title, the
 // NSMessage or the accepted type were wrong, this fails.
 //
 //   ./service_caller <verb> <file> [<file>...]     -> exit 0 when the verb ran

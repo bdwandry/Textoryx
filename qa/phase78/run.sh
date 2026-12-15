@@ -91,8 +91,8 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="$PORT/qa/phase78"
 WORK=/tmp/p78-qa
 TOOL="$OUT/checklist.py"
@@ -119,9 +119,13 @@ TOTAL_WITH_BOTH=3559
 TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
-# The verdicts, pinned too: 568 rows match item for item, 4 are decided, 0 are unexplained.
-EXPECT_PARITY=568
-EXPECT_DELTA=4
+# The verdicts, pinned too: 566 rows match item for item, 6 are decided, 0 are unexplained.
+# 566/6, not 568/4: the Textoryx rebrand renamed the two rows whose label names the
+# application itself ("Read-Only in Notepad++" and "About Notepad++"), which moves them
+# from parity to decided — the Windows resource still spells them with the upstream's
+# name, so the difference is real and it is written down (golden/decisions.tsv).
+EXPECT_PARITY=566
+EXPECT_DELTA=6
 EXPECT_GAPS=0
 # The two default-key tables, as the reference states them. 369/119 is also what the
 # port's own p45 suite pins from inside the port; the two agreeing is the check.
@@ -131,7 +135,7 @@ KEYS_SCI=100
 KEYS_SCI_KEYED=70
 KEYS_VK=74
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p78-tree-before.txt
 TREE_AFTER=/tmp/p78-tree-after.txt
 SESSION_BEFORE=/tmp/p78-session-before.md5
@@ -141,8 +145,8 @@ SESSION_AFTER=/tmp/p78-session-after.md5
 # anchored at argv[0]. Two hazards, both measured on 2026-12-10:
 #
 #   * unanchored, the pattern matches any process that merely *mentions* the bundle in
-#     its arguments. `pgrep -f "Contents/MacOS/Notepad"` answered a
-#     `python3 -c '...' --watch /Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside
+#     its arguments. `pgrep -f "Contents/MacOS/Textoryx"` answered a
+#     `python3 -c '...' --watch /Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside
 #     the real instance, so an unanchored `pkill -9` kills the user's editor, a
 #     `tail -f`, or a build script that names the bundle.
 #   * narrowed to the build tree, it misses a copy of this build that lives somewhere
@@ -152,8 +156,8 @@ SESSION_AFTER=/tmp/p78-session-after.md5
 #
 # It still cannot reach the user's CrossOver reference: that container's processes are
 # `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`, and none of their
-# command lines begins with a path ending in `Contents/MacOS/Notepad`.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+# command lines begins with a path ending in `Contents/MacOS/Textoryx`.
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 ALL_STEPS=(idmap ref dump join shape tray keys checklist stale report suite baseline)
 
@@ -161,9 +165,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -417,7 +462,7 @@ run_suite() {
 	# report a green run that had silently lost four checks.
 	for line in "NppCore self-test|$TOTAL_CORE" "NppBuffer self-test|$TOTAL_BUFFER" \
 	           "NppEditorView self-test|$want"; do
-		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "$tag: no '${line%%|*}:' line in $log"; continue; }
 		[[ $got == *"ALL ${line##*|} checks"* ]] \
 			|| bad "$tag: ${line%%|*} answered '$got', not the pinned ${line##*|}"
@@ -466,7 +511,7 @@ rm -rf "$WORK"; mkdir -p "$WORK"
 DOCK_BEFORE=$(dock_count)
 snapshot_real_tree "$TREE_BEFORE"
 md5 -q "$USERDIR_REAL/session.xml" > "$SESSION_BEFORE" 2>/dev/null
-say "witnesses: Dock $DOCK_BEFORE items · the user's settings tree snapshotted · session.xml $(cat "$SESSION_BEFORE")"
+say "witnesses: Dock $DOCK_BEFORE of our tiles · the user's settings tree snapshotted · session.xml $(cat "$SESSION_BEFORE")"
 
 for s in "${steps[@]}"; do
 	function_name="step_$s"
@@ -501,9 +546,9 @@ else
 	bad "the user's session.xml changed ($SESS_BEFORE) -> ($SESS_AFTER)"
 fi
 if [[ $DOCK_AFTER == $DOCK_BEFORE ]]; then
-	say "Dock: $DOCK_AFTER items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $DOCK_AFTER of our tiles, exactly the $DOCK_BEFORE it started with"
 else
-	bad "the Dock went from $DOCK_BEFORE items to $DOCK_AFTER"
+	bad "the Dock went from $DOCK_BEFORE of our tiles to $DOCK_AFTER"
 fi
 no_instances "the end of the run"
 

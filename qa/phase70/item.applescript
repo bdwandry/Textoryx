@@ -8,7 +8,10 @@ on run argv
 	--                   an attached menu, because attaching one would eat the left and
 	--                   middle clicks (see the README).
 	tell application "System Events"
-		set p to first process whose name is "Notepad++"
+		-- The port by bundle identifier, never by process name — the reason and the
+		-- gate are in qa/phase70/state.applescript, and in qa/phase97's `strings`.
+		set portId to "org.textoryx.macos"
+		set p to first process whose bundle identifier is portId
 		if (count of menu bars of p) < 2 then return "no-menu-bar-2"
 		set mi to menu bar item 1 of menu bar 2 of p
 		set pos to position of mi

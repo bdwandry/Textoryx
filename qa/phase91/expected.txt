@@ -24,9 +24,9 @@ noise-keymask-release		0
 stderr-unexpected-release	0
 
 # art — what the two fixes added to Contents/Resources
-assets-car-icon-renditions	7
+assets-car-icon-renditions	10
 cursor-tiff-count		2
 cursor-pixel-identity		2
 cursor-pointsize		2
-icon-renditions-from-icns	7
+icon-renditions-from-icns	10
 icns-unchanged-in-bundle	1

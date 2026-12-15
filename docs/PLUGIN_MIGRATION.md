@@ -218,8 +218,9 @@ missing one is the same load failure the reference records
 as the no-op macro it must be, so the Windows spelling can stay in the source.
 
 `isUnicode()` must answer `TRUE`. The port is Unicode-only, as the reference has
-been since 8.0; answering `FALSE` earns the reference's verbatim rejection,
-`This ANSI plugin is not compatible with your Unicode Notepad++.`
+been since 8.0; answering `FALSE` earns the reference's rejection, word for word
+except for the name of the program doing the refusing:
+`This ANSI plugin is not compatible with your Unicode Textoryx.`
 
 ### 5.3 Paths: the two folders, `/`, and the `wchar_t` → UTF-8 step
 
@@ -230,8 +231,8 @@ retro-compatibility"):
 
 | message | Windows | the port |
 |---|---|---|
-| `NPPM_GETPLUGINSCONFIGDIR` | `%APPDATA%\Notepad++\plugins\Config` | `~/Library/Application Support/Notepad++/plugins/Config` |
-| `NPPM_GETPLUGINHOMEPATH` | `<install dir>\plugins` | `~/Library/Application Support/Notepad++/plugins` |
+| `NPPM_GETPLUGINSCONFIGDIR` | `%APPDATA%\Notepad++\plugins\Config` | `~/Library/Application Support/Textoryx/plugins/Config` |
+| `NPPM_GETPLUGINHOMEPATH` | `<install dir>\plugins` | `~/Library/Application Support/Textoryx/plugins` |
 
 The plugin root is per-user here because a macOS `.app` is code-sealed — you cannot
 drop a package inside it after signing (`docs/PLATFORM_MAPPING.md`, `docs/PLUGIN_API.md`
@@ -603,7 +604,7 @@ Install is a copy, and the plugin is picked up by the next launch's boot scan:
 
 ```sh
 cp -R build/Products/Debug/MyPlugin.bundle \
-  "$HOME/Library/Application Support/Notepad++/plugins/"
+  "$HOME/Library/Application Support/Textoryx/plugins/"
 ```
 
 Both fixtures' build files are the reference for this section: `SamplePlugin/` is

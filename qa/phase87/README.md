@@ -86,7 +86,7 @@ KEEP=1 ./run.sh     # leave /tmp/p87-qa (sandbox, report, logs) in place
 ```
 
 The app bundle is not built by this harness: it uses
-`build/Products/Debug/Notepad++.app`, so run `xcodebuild` first. Run it from the port
+`build/Products/Debug/Textoryx.app`, so run `xcodebuild` first. Run it from the port
 root — `run.sh` cds there itself, and the reason is the suite: `NppSelfTest.cpp` opens
 `Resources/localization/english.xml` through a path relative to the cwd and skips its four
 english.xml checks when that open fails, so a suite launched from anywhere else reports
@@ -121,4 +121,4 @@ bundle is installed into), its own `NPP_QA_INSTANCE_DIR`, `NPP_QA_NO_DOCK=1` and
 before and after, and a run that moves any of them is a failing run even if every row
 compared. Nothing here reaches the network, and nothing here touches the CrossOver
 reference: the only pattern any step kills by is
-`^[^ ]*/Contents/MacOS/Notepad`, an instance's own executable path.
+`^[^ ]*/Contents/MacOS/Textoryx`, an instance's own executable path.

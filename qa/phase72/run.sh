@@ -55,15 +55,15 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-SRC_APP="$PORT/build/Products/Debug/Notepad++.app"
+SRC_APP="$PORT/build/Products/Debug/Textoryx.app"
 REF=${REF:-/Users/bwandrych/Desktop/notepad-plus-plus}
 
-USERDIR="$HOME/Library/Application Support/Notepad++"
+USERDIR="$HOME/Library/Application Support/Textoryx"
 
 OUT="$PORT/qa/phase72"
 HERE="$PORT/qa/phase72"
 WORK=/tmp/p72-qa
-BIN=$SRC_APP/Contents/MacOS/Notepad++
+BIN=$SRC_APP/Contents/MacOS/Textoryx
 LOGDIR=$WORK/logs
 INSTDIR=$WORK/inst
 CFGROOT=$WORK/cfg
@@ -80,7 +80,7 @@ fail=0
 # Hard constraint 6 of AGENTS.md — one instance at a time, zero when this
 # script is done. The pattern can never match the CrossOver bottle's
 # notepad++.exe.
-PORT_PATTERNS=('^[^ ]*/Contents/MacOS/Notepad')
+PORT_PATTERNS=('^[^ ]*/Contents/MacOS/Textoryx')
 
 count_instances() {
 	local n=0 p
@@ -262,13 +262,13 @@ mode_selftest() {
 	# writes belong, and a clean exit is also what tells the Dock the app is done.
 	kill_graceful "$pid"
 	local line
-	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+	line=$(grep "NppEditorView self-test:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 	say "    $line"
 	[[ $line == *"ALL"* ]] || bad "selftest: the editor suite did not pass — $line"
 	local nbad
 	nbad=$(grep -c "FAIL: p72:" "$log" 2>/dev/null)
 	[[ ${nbad:-0} == 0 ]] || bad "selftest: $nbad failing p72 check(s) in $log"
-	grep "self-test:" "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] /    /' >&2
+	grep "self-test:" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] /    /' >&2
 }
 
 # generate — a fresh settings dir: the boot writes the shipped file, byte for
@@ -356,7 +356,7 @@ mode_dump() {
 	qa_want dump "edit folder[8]=Using 1st Style#43022;Using 2nd Style#43024;Using 3rd Style#43026;Using 4th Style#43028;Using 5th Style#43030" || true
 	qa_want dump "edit folder[9]=Using 1st Style#43062;Using 2nd Style#43063;Using 3rd Style#43064;Using 4th Style#43065;Using 5th Style#43066" || true
 	qa_want dump "edit folder[10]=Clear 1st Style#43023;Clear 2nd Style#43025;Clear 3rd Style#43027;Clear 4th Style#43029;Clear 5th Style#43031;Clear all Styles#43032" || true
-	qa_want dump "tab popup=17: Close#41003;Close Multiple Tabs[5];Pin Tab#44048;Save#41006;Save As...#41008;Open into[6];Rename#41017;Move to Recycle Bin#41016;Reload#41014;Print#41010;-;Read-Only in Notepad++#42028;Read-Only Attribute in Windows#42033;-;Copy to Clipboard[3];Move Document[7];Apply Color to Tab[6]" || true
+	qa_want dump "tab popup=17: Close#41003;Close Multiple Tabs[5];Pin Tab#44048;Save#41006;Save As...#41008;Open into[6];Rename#41017;Move to Recycle Bin#41016;Reload#41014;Print#41010;-;Read-Only in Textoryx#42028;Read-Only Attribute in Windows#42033;-;Copy to Clipboard[3];Move Document[7];Apply Color to Tab[6]" || true
 	say "    the two popups read row for row as the shipped file asks"
 }
 

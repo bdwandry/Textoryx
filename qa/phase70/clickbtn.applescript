@@ -10,7 +10,10 @@ on run argv
 	--   close— the red button
 	set which to item 1 of argv
 	tell application "System Events"
-		set p to first process whose name is "Notepad++"
+		-- The port by bundle identifier, never by process name — the reason and the
+		-- gate are in qa/phase70/state.applescript, and in qa/phase97's `strings`.
+		set portId to "org.textoryx.macos"
+		set p to first process whose bundle identifier is portId
 		if (count of windows of p) is 0 then return "no-window"
 		set w to window 1 of p
 		set btns to name of buttons of w

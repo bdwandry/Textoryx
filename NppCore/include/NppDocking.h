@@ -156,6 +156,14 @@ inline constexpr int NppFwiPanelWhDefault  = 100;   // FWI_PANEL_WH_DEFAULT
 // is half of the panel's identity there, so the Windows program's chapter is
 // only readable here when both spell it the same. The port's panels said
 // "notepad++" until then (their own comments already named the constant).
+//
+// The Textoryx rebrand left this literal alone, and the reason is the sentence
+// above rather than an oversight: it is a persisted key, not a name the user
+// reads. It is compared on load (NppDockingManager.mm:1344) and it is what makes
+// a <PluginDlg> chapter written by Windows Notepad++ resolve here. Renaming it
+// would orphan every panel's saved size and position, and cost the
+// interchange, for no visible gain — no surface of this port shows it. The rule
+// and its exceptions: NppProductName.h.
 inline constexpr wchar_t NppDockInternalFunctionStr[] = L"Notepad++::InternalFunction";
 
 struct NppFloatingWindowInfo

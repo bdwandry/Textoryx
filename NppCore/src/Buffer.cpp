@@ -2148,7 +2148,7 @@ bool FileManager::loadFileData(Document doc, int64_t fileSize, const wchar_t * f
 		{
 			if (_pNotepadPlus)
 				_pNotepadPlus->messageBoxOk(
-					L"There is probably not enough contiguous free memory for the file being loaded by Notepad++.",
+					L"There is probably not enough contiguous free memory for the file being loaded by Textoryx.",
 					L"Exception: File memory allocation failed");
 		}
 		else if (_pNotepadPlus)

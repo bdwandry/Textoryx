@@ -82,8 +82,8 @@ plugin Config dir, and checked by `run.sh` for both host paths and the counter.
 This is the file after `./run.sh ready hello ping config` (with `KEEP=1`):
 
     # NppWinStylePlugin - the migrated Windows-style fixture.
-    # config dir : /Users/bwandrych/Library/Application Support/Notepad++/plugins/Config
-    # plugin home: /Users/bwandrych/Library/Application Support/Notepad++/plugins
+    # config dir : /Users/bwandrych/Library/Application Support/Textoryx/plugins/Config
+    # plugin home: /Users/bwandrych/Library/Application Support/Textoryx/plugins
     runs=1
     ready=1
     activated=4

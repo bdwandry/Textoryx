@@ -65,11 +65,11 @@ PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
 OUT="$PORT/qa/phase81"
 PACKAGE="$PORT/tools/package.py"
 TOOL="$OUT/pkg.py"
-ENTITLEMENTS="$PORT/Resources/Notepad.entitlements"
+ENTITLEMENTS="$PORT/Resources/Textoryx.entitlements"
 WORK=/tmp/p81-qa
-REL_APP="$PORT/build/Products/Release/Notepad++.app"
-REL_BIN="$REL_APP/Contents/MacOS/Notepad++"
-DBG_BIN="$PORT/build/Products/Debug/Notepad++.app/Contents/MacOS/Notepad++"
+REL_APP="$PORT/build/Products/Release/Textoryx.app"
+REL_BIN="$REL_APP/Contents/MacOS/Textoryx"
+DBG_BIN="$PORT/build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx"
 PLUGIN="$PORT/build/Products/Release/NppSamplePlugin.bundle"
 VOL=$WORK/vol
 
@@ -81,7 +81,7 @@ TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p81-tree-before.txt
 TREE_AFTER=/tmp/p81-tree-after.txt
 SESSION_BEFORE=/tmp/p81-session-before.md5
@@ -91,8 +91,8 @@ SESSION_AFTER=/tmp/p81-session-after.md5
 # anchored at argv[0]. Two hazards, both measured on 2026-12-10:
 #
 #   * unanchored, the pattern matches any process that merely *mentions* the bundle in
-#     its arguments. `pgrep -f "Contents/MacOS/Notepad"` answered a
-#     `python3 -c '...' --watch /Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside
+#     its arguments. `pgrep -f "Contents/MacOS/Textoryx"` answered a
+#     `python3 -c '...' --watch /Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside
 #     the real instance, so an unanchored `pkill -9` kills the user's editor, a
 #     `tail -f`, or a build script that names the bundle.
 #   * narrowed to the build tree, it misses a copy of this build that lives somewhere
@@ -102,8 +102,8 @@ SESSION_AFTER=/tmp/p81-session-after.md5
 #
 # It still cannot reach the user's CrossOver reference: that container's processes are
 # `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`, and none of their
-# command lines begins with a path ending in `Contents/MacOS/Notepad`.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+# command lines begins with a path ending in `Contents/MacOS/Textoryx`.
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 ALL_STEPS=(plan bundle docs sign seal dmg run zip markers plugins suite baseline)
 
@@ -111,9 +111,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -178,7 +219,7 @@ mount_dmg() {
 	hdiutil detach "$VOL" -force >/dev/null 2>&1
 	hdiutil attach -nobrowse -readonly -mountpoint "$VOL" "$dmg" >/dev/null 2>&1 \
 		|| { bad "dmg: hdiutil could not mount $dmg"; return 1; }
-	[[ -d $VOL/Notepad++.app ]] || { bad "dmg: the mounted volume has no Notepad++.app"; return 1; }
+	[[ -d $VOL/Textoryx.app ]] || { bad "dmg: the mounted volume has no Textoryx.app"; return 1; }
 }
 
 unmount_dmg() { hdiutil detach "$VOL" -force >/dev/null 2>&1; sleep 1; }
@@ -187,10 +228,16 @@ unmount_dmg() { hdiutil detach "$VOL" -force >/dev/null 2>&1; sleep 1; }
 # file the tool reads it from, and step_plan is what ties it to the source.
 VERSION=$(plutil -extract CFBundleVersion raw "$REL_APP/Contents/Info.plist" 2>/dev/null)
 ARCH=$(uname -m)
+# The artifact stem, asked of the tool that writes the names. The reference's scheme
+# is `<stem>.<version>.<kind>.<arch>.<ext>` (installer/nppSetup.nsi:42-46,
+# packageAll.bat:176-206) and the stem is the product's own name, so the harness reads
+# it from `tools/package.py` instead of carrying a second copy that could only ever
+# agree with itself.
+STEM=$(cd "$PORT" && python3 -c 'import sys; sys.path.insert(0, "tools"); import package; print(package.ARTIFACT_STEM)')
 PKGDIR="$PORT/build/pkg/$VERSION"
-DMG="$PKGDIR/npp.$VERSION.Installer.$ARCH.dmg"
-ZIP="$PKGDIR/npp.$VERSION.portable.$ARCH.zip"
-STAGED="$PKGDIR/stage/Notepad++.app"
+DMG="$PKGDIR/$STEM.$VERSION.Installer.$ARCH.dmg"
+ZIP="$PKGDIR/$STEM.$VERSION.portable.$ARCH.zip"
+STAGED="$PKGDIR/stage/Textoryx.app"
 
 # ---------------------------------------------------------------------------
 # the steps
@@ -219,7 +266,7 @@ step_sign() {
 	run_package sign all
 	[[ -f $DMG ]] || bad "sign: no $DMG"
 	[[ -f $ZIP ]] || bad "sign: no $ZIP"
-	[[ -x $STAGED/Contents/MacOS/Notepad++ ]] || bad "sign: nothing was staged at $STAGED"
+	[[ -x $STAGED/Contents/MacOS/Textoryx ]] || bad "sign: nothing was staged at $STAGED"
 	[[ -f $DMG && $(wc -c < "$DMG") -gt 1000000 ]] || bad "sign: the dmg is missing or under 1 MB — that is not this app"
 	# The seal, checked by codesign rather than by this harness's own opinion.
 	(cd "$PORT" && codesign --verify --strict --verbose=2 "$STAGED" 2>&1 | sed 's/^/    /' >&2) \
@@ -258,7 +305,7 @@ step_sign() {
 
 step_seal() {
 	say "--- seal: a bundle whose contents moved must fail verification"
-	[[ -x $STAGED/Contents/MacOS/Notepad++ ]] || { bad "seal: run the sign step first"; return; }
+	[[ -x $STAGED/Contents/MacOS/Textoryx ]] || { bad "seal: run the sign step first"; return; }
 	# The untouched control: the same copy, nothing changed, must verify. Without it
 	# the two failures below could be "a copied bundle never verifies" instead.
 	rm -rf "$WORK/seal-ok" "$WORK/seal-edit" "$WORK/seal-add"
@@ -296,7 +343,7 @@ step_dmg() {
 	local n=$(ls -A "$VOL" | wc -l | tr -d ' ')
 	[[ $n == 5 ]] || bad "dmg: the volume has $n entries, expected 5 (app, Applications, LICENSE, two examples)"
 	local name
-	for name in "Notepad++.app" "Applications" "LICENSE" "tabContextMenu_example.xml" "toolbarButtonsConf_example.xml"; do
+	for name in "Textoryx.app" "Applications" "LICENSE" "tabContextMenu_example.xml" "toolbarButtonsConf_example.xml"; do
 		[[ -e "$VOL/$name" ]] || bad "dmg: the volume has no $name"
 	done
 	[[ $(readlink "$VOL/Applications") == /Applications ]] || bad "dmg: Applications is not a symlink to /Applications"
@@ -306,7 +353,7 @@ step_dmg() {
 	else
 		say "    the volume is read-only (the system's own answer, not a mount flag this harness chose)"
 	fi
-	codesign --verify --strict "$VOL/Notepad++.app" 2>/dev/null \
+	codesign --verify --strict "$VOL/Textoryx.app" 2>/dev/null \
 		|| bad "dmg: the app inside the image does not verify"
 	local a b
 	a=$(md5 -q "$VOL/LICENSE"); b=$(md5 -q "$PORT/Resources/LICENSE")
@@ -323,7 +370,7 @@ step_run() {
 	local cfg=$WORK/run-cfg inst=$WORK/run-inst log=$WORK/run.log file=$WORK/run.txt
 	rm -rf "$cfg" "$inst" "$log" "$file"; mkdir -p "$cfg" "$inst"
 	print -r -- "launched from a read-only volume" > "$file"
-	NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" "$VOL/Notepad++.app/Contents/MacOS/Notepad++" \
+	NPP_QA_NO_DOCK=1 NPP_QA_INSTANCE_DIR="$inst" "$VOL/Textoryx.app/Contents/MacOS/Textoryx" \
 		"-settingsDir=$cfg" "$file" -nosession < /dev/null > "$log" 2>&1 &
 	local pid=$! i
 	for i in $(seq 1 90); do
@@ -335,10 +382,10 @@ step_run() {
 		bad "run: the launch from the image never reached its instance receiver"
 		tail -6 "$log" 2>/dev/null | sed 's/^/        /' >&2
 	else
-		say "    reached the instance receiver in ${i}s: $(grep -m1 'receiver listening' "$log" | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')"
+		say "    reached the instance receiver in ${i}s: $(grep -m1 'receiver listening' "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')"
 		[[ -S $inst/nppInstance.sock ]] || bad "run: no socket at $inst/nppInstance.sock"
 	fi
-	grep -q "Notepad++ v$VERSION — NppCore linked" "$log" \
+	grep -q "Textoryx v$VERSION — NppCore linked" "$log" \
 		|| bad "run: the launch does not report v$VERSION — the bundle's version and the app's disagree"
 	local n=$(grep -c "FAIL:" "$log")
 	[[ ${n:-0} == 0 ]] || bad "run: $n FAIL line(s) in the launch from the image"
@@ -358,8 +405,8 @@ step_zip() {
 	[[ -f $ZIP ]] || { bad "zip: run the sign step first"; return; }
 	rm -rf "$WORK/unz"; mkdir -p "$WORK/unz"
 	ditto -x -k "$ZIP" "$WORK/unz" || bad "zip: ditto could not unpack $ZIP"
-	local got="$WORK/unz/Notepad++.app"
-	[[ -x $got/Contents/MacOS/Notepad++ ]] || { bad "zip: the archive has no Notepad++.app"; return; }
+	local got="$WORK/unz/Textoryx.app"
+	[[ -x $got/Contents/MacOS/Textoryx ]] || { bad "zip: the archive has no Textoryx.app"; return; }
 	if codesign --verify --strict "$got" 2>/dev/null; then
 		say "    the unpacked bundle verifies — ditto preserved the permissions and symlinks the signature covers"
 	else
@@ -452,8 +499,8 @@ step_plugins() {
 	# measurement instead of a comment.
 	run_package plugins sign --out "$dbg" --resign-without-entitlements
 	local ctl_flags
-	codesign -d --entitlements "$WORK/ctl.plist" "$dbg/stage/Notepad++.app" >/dev/null 2>&1
-	ctl_flags=$(codesign -dvvv "$dbg/stage/Notepad++.app" 2>&1 >/dev/null | grep -m1 -o 'flags=0x[0-9a-f]*([^)]*)')
+	codesign -d --entitlements "$WORK/ctl.plist" "$dbg/stage/Textoryx.app" >/dev/null 2>&1
+	ctl_flags=$(codesign -dvvv "$dbg/stage/Textoryx.app" 2>&1 >/dev/null | grep -m1 -o 'flags=0x[0-9a-f]*([^)]*)')
 	if grep -q "disable-library-validation" "$WORK/ctl.plist" 2>/dev/null; then
 		bad "plugins: the control arm still carries the entitlement — the comparison would be meaningless"
 	else
@@ -461,11 +508,11 @@ step_plugins() {
 	fi
 	local arm i loaded ready lines
 	for arm in ent ctl; do
-		local app=$WORK/$arm/stage/Notepad++.app
+		local app=$WORK/$arm/stage/Textoryx.app
 		local cfg=$WORK/$arm-cfg inst=$WORK/$arm-inst log=$WORK/$arm.log
 		rm -rf "$cfg" "$inst" "$log"; mkdir -p "$cfg" "$inst" "$cfg/plugins"
 		ditto "$PLUGIN" "$cfg/plugins/NppSamplePlugin.bundle"
-		local pid=$(launch "$log" "$cfg" "$inst" "$app/Contents/MacOS/Notepad++")
+		local pid=$(launch "$log" "$cfg" "$inst" "$app/Contents/MacOS/Textoryx")
 		for i in $(seq 1 40); do
 			kill -0 "$pid" 2>/dev/null || break
 			[[ $arm == ent ]] && grep -q "plugin(s) loaded" "$log" 2>/dev/null && break
@@ -522,7 +569,7 @@ run_suite() {
 	local line got
 	for line in "NppCore self-test|$TOTAL_CORE" "NppBuffer self-test|$TOTAL_BUFFER" \
 	           "NppEditorView self-test|$TOTAL_WITHOUT_CORPUS"; do
-		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "${line%%|*}:" "$log" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		[[ -n $got ]] || { bad "$tag: no '${line%%|*}:' line in $log"; continue; }
 		[[ $got == *"ALL ${line##*|} checks"* ]] \
 			|| bad "$tag: ${line%%|*} answered '$got', not the pinned ${line##*|}"
@@ -551,7 +598,7 @@ step_suite() {
 			"$WORK/dbg/stage/$fixture.bundle" \
 			|| bad "suite: the $fixture fixture is not built"
 	done
-	run_suite suite "$WORK/dbg/stage/Notepad++.app/Contents/MacOS/Notepad++"
+	run_suite suite "$WORK/dbg/stage/Textoryx.app/Contents/MacOS/Textoryx"
 	no_instances "suite"
 }
 
@@ -588,7 +635,7 @@ rm -rf "$WORK"; mkdir -p "$WORK"
 DOCK_BEFORE=$(dock_count)
 snapshot_real_tree "$TREE_BEFORE"
 md5 -q "$USERDIR_REAL/session.xml" > "$SESSION_BEFORE" 2>/dev/null
-say "witnesses: Dock $DOCK_BEFORE items · the user's settings tree snapshotted · session.xml $(cat "$SESSION_BEFORE")"
+say "witnesses: Dock $DOCK_BEFORE of our tiles · the user's settings tree snapshotted · session.xml $(cat "$SESSION_BEFORE")"
 say "version $VERSION · architecture $ARCH"
 
 for s in "${steps[@]}"; do
@@ -618,9 +665,9 @@ else
 	bad "the user's session.xml changed ($SESS_BEFORE) -> ($(cat "$SESSION_AFTER"))"
 fi
 if [[ $DOCK_AFTER == $DOCK_BEFORE ]]; then
-	say "Dock: $DOCK_AFTER items, exactly the $DOCK_BEFORE it started with"
+	say "Dock: $DOCK_AFTER of our tiles, exactly the $DOCK_BEFORE it started with"
 else
-	bad "the Dock went from $DOCK_BEFORE items to $DOCK_AFTER"
+	bad "the Dock went from $DOCK_BEFORE of our tiles to $DOCK_AFTER"
 fi
 no_instances "the end of the run"
 

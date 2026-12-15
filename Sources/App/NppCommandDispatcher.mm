@@ -3,6 +3,8 @@
 // Copyright (C)2025 Notepad++ macOS port contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #import "NppCommandDispatcher.h"
+
+#import "NppProductName.h"   // the product's own name and settings folder
 #include "NppDarkMode.h"	// Phase 55 — calculateTreeViewStyle + the fan-outs
 #import "NppFileMonitor.h"	// Phase 22 — tail-follow watcher (FSEvents)
 #import "NppStringInputPanel.h"	// Phase 23 — StringDlg port (Rename Current Tab)
@@ -730,12 +732,13 @@ static void NppOpenURL(NSString *urlString)
 // "open folder" ShellExecute targets). The Windows install-relative plugin
 // and UDL homes arrive with the config-directory phase (21); until then the
 // port's Application Support folder is the native counterpart of "the folder
-// Notepad++ keeps user add-ons in" (documented).
+// Notepad++ keeps user add-ons in" (%APPDATA%\Notepad++), with this product's
+// own name as its leaf (NppProductName.h's NppSettingsFolderName).
 static NSString *NppAppSupportDirectory()
 {
 	NSString *dir = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)
 		firstObject];
-	NSString *nppDir = [dir stringByAppendingPathComponent:@"Notepad++"];
+	NSString *nppDir = [dir stringByAppendingPathComponent:NppNSStringFromW(NppSettingsFolderName)];
 	NSError *err = nil;
 	[[NSFileManager defaultManager] createDirectoryAtPath:nppDir
 	                          withIntermediateDirectories:YES
@@ -1195,7 +1198,7 @@ enum npp_space_tab { tab2Space = 0, space2TabLeading = 1, space2TabAll = 2 };
 // Phase 29 — CF_NPPTEXTLEN (clipboardFormats.h:23) verbatim name; the
 // Win32 RegisterClipboardFormat string doubles as the NSPasteboard type id
 // (Tier-2 mapping, docs/PLATFORM_MAPPING.md).
-NSPasteboardType const NppBinaryLengthPasteboardType = @"Notepad++ Binary Length";
+NSPasteboardType const NppBinaryLengthPasteboardType = @"Textoryx Binary Length";
 
 @interface NppCommandDispatcher ()
 // Target-action for every menu item built by this dispatcher (tag = IDM_ id).
@@ -2213,7 +2216,7 @@ private:
 - (void)importStyleThemes
 {
 	NSOpenPanel *panel = [NSOpenPanel openPanel];
-	panel.message = @"Notepad++ style theme";
+	panel.message = @"Textoryx style theme";
 	panel.prompt = @"Open";
 	panel.allowsMultipleSelection = YES;
 	panel.canChooseFiles = YES;
@@ -5861,7 +5864,7 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 			if (!spk || !spk->getMsgBoxLang("ContextMenuXmlEditWarning", boxTitle, boxMsg))
 			{
 				boxTitle = L"Editing contextMenu";
-				boxMsg = L"Editing contextMenu.xml allows you to modify your Notepad++ popup context menu on edit zone.\rYou have to restart your Notepad++ to take effect after modifying contextMenu.xml.";
+				boxMsg = L"Editing contextMenu.xml allows you to modify your Textoryx popup context menu on edit zone.\rYou have to restart your Textoryx to take effect after modifying contextMenu.xml.";
 			}
 			NSString *msg = NppNSStringFromW(boxMsg);
 			NSString *boxTitleNS = NppNSStringFromW(boxTitle);
@@ -6035,7 +6038,24 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 			// reference runs both unconditionally (checkModule answers true
 			// in Debug, its own escape; a missing helper makes ShellExecute
 			// fail silently, and posix_spawn fails the same way here).
-			nppupdater::runManual(updaterPaths, param, isElevationRequired);
+			const bool helperLaunched =
+				nppupdater::runManual(updaterPaths, param, isElevationRequired);
+
+			// Textoryx's one deviation on this road, and it exists because the
+			// reference's behaviour would be a lie here. The helper is a Windows
+			// binary (NppUpdater's Tier-4), so the reference's item — which asked
+			// notepad-plus-plus.org for the newest release and offered to install
+			// it — would have a Textoryx menu row downloading a Windows installer
+			// for a different program, or, as today, doing nothing at all. A dead
+			// row is the worse of the two: the row says "Update Textoryx", so when
+			// there is no helper to launch it opens this product's own releases
+			// page instead. The ported road above still runs first and still wins
+			// whenever a helper is present and signed, so the reference's shape is
+			// intact — this is the tail, not a replacement. "Set Updater Proxy..."
+			// is excluded: proxy settings belong to a helper, and with no helper
+			// there is nothing to show, exactly as the reference documents.
+			if (!helperLaunched && cmdID == IDM_UPDATE_NPP)
+				NppOpenURL(NppNSStringFromW(NppReleasesUrl));
 			break;
 		}
 
@@ -7322,7 +7342,7 @@ static void NppClearChangesHistory(NppEditorView *view)
 		confirm.messageText = @"Reload";
 		[confirm addButtonWithTitle:@"Yes"];
 		[confirm addButtonWithTitle:@"No"];
-		[confirm setInformativeText:@"Are you sure you want to reload the current file and lose the changes made in Notepad++?"];
+		[confirm setInformativeText:@"Are you sure you want to reload the current file and lose the changes made in Textoryx?"];
 		confirm.alertStyle = NSAlertStyleWarning;	// MB_ICONEXCLAMATION
 		if ([confirm runModal] != NSAlertFirstButtonReturn /*IDYES*/)
 			return NO;
@@ -7534,7 +7554,7 @@ static void NppClearChangesHistory(NppEditorView *view)
 		if (res == SavingStatus::FullReadOnlySavingForbidden)
 		{
 			// FullReadOnlySavingForbidden (MB_OK) — verbatim.
-			[self messageBoxOk:@"Cannot save file.\nThe Notepad++ full read-only saving forbidden mode prevented the file from being saved."
+			[self messageBoxOk:@"Cannot save file.\nThe Textoryx full read-only saving forbidden mode prevented the file from being saved."
 			              title:@"Save failed"];
 		}
 		else if (res == SavingStatus::NotEnoughRoom)
@@ -7767,7 +7787,7 @@ static NSString *s_lastUsedSaveDir = nil;
 		// FileAlreadyOpenedInNpp (MB_OK | MB_ICONSTOP) — verbatim.
 		NSAlert *alert = [[NSAlert alloc] init];
 		alert.messageText = @"ERROR";
-		alert.informativeText = @"The file is already opened in Notepad++.";
+		alert.informativeText = @"The file is already opened in Textoryx.";
 		[alert addButtonWithTitle:@"OK"];
 		alert.alertStyle = NSAlertStyleCritical;	// MB_ICONSTOP
 		[alert runModal];
@@ -7809,7 +7829,7 @@ static NSString *s_lastUsedSaveDir = nil;
 // Phase 21 — recent-file history + config.xml (lastRecentFileList.cpp /
 // Parameters.cpp ports). Windows mechanisms and their documented macOS
 // counterparts (docs/PLATFORM_MAPPING.md):
-//   * %APPDATA%\Notepad++ -> ~/Library/Application Support/Notepad++
+//   * %APPDATA%\Notepad++ -> ~/Library/Application Support/Textoryx
 //     (Tier-2, NppAppDefaults._userPath, resolved in AppDelegate).
 //   * LastRecentFileList's HMENU plumbing (initMenu CreatePopupMenu,
 //     updateMenu InsertMenu/RemoveMenu, switchMode) -> Tier-4 replaced: the
@@ -10708,7 +10728,7 @@ static NSString *s_lastUsedSaveDir = nil;
 	[self _addItemTo:menu title:@"Reload"               cmdID:IDM_FILE_RELOAD];
 	[self _addItemTo:menu title:@"Print"                cmdID:IDM_FILE_PRINT];
 	[menu addItem:[NSMenuItem separatorItem]];
-	[self _addItemTo:menu title:@"Read-Only in Notepad++"          cmdID:IDM_EDIT_TOGGLEREADONLY];
+	[self _addItemTo:menu title:@"Read-Only in Textoryx"           cmdID:IDM_EDIT_TOGGLEREADONLY];
 	[self _addItemTo:menu title:@"Read-Only Attribute in Windows"  cmdID:IDM_EDIT_TOGGLESYSTEMREADONLY];
 	[menu addItem:[NSMenuItem separatorItem]];
 
@@ -11727,11 +11747,11 @@ static NSMenuItem *s_itemWithTag(NSMenu *menu, NSInteger tag)
 	[self _addItemTo:menu title:@"Notepad++ Online User Manual"     cmdID:IDM_ONLINEDOCUMENT];
 	[self _addItemTo:menu title:@"Notepad++ Community (Forum)"      cmdID:IDM_FORUM];
 	[menu addItem:[NSMenuItem separatorItem]];
-	[self _addItemTo:menu title:@"Update Notepad++"                 cmdID:IDM_UPDATE_NPP];
+	[self _addItemTo:menu title:@"Update Textoryx"                  cmdID:IDM_UPDATE_NPP];
 	[self _addItemTo:menu title:@"Set Updater Proxy..."             cmdID:IDM_CONFUPDATERPROXY];
 	[menu addItem:[NSMenuItem separatorItem]];
 	[self _addItemTo:menu title:@"Debug Info..."                    cmdID:IDM_DEBUGINFO];
-	[self _addItemTo:menu title:@"About Notepad++"                  cmdID:IDM_ABOUT];
+	[self _addItemTo:menu title:@"About Textoryx"                   cmdID:IDM_ABOUT];
 
 	// Notepad_plus.cpp:572-581 — the updater rows live in the rc but are
 	// deleted at menu-init time when there is no helper (or the
@@ -11914,7 +11934,7 @@ static NSMenuItem *s_itemWithTag(NSMenu *menu, NSInteger tag)
 	[self _addItemTo:menu title:@"Clipboard History"        cmdID:IDM_EDIT_CLIPBOARDHISTORY_PANEL];
 	[menu addItem:[NSMenuItem separatorItem]];
 
-	NSMenu *readOnly = [self _popupInMenu:menu title:@"Read-Only in Notepad++"];
+	NSMenu *readOnly = [self _popupInMenu:menu title:@"Read-Only in Textoryx"];
 	[self _addItemTo:readOnly title:@"Read-Only on Current Document" cmdID:IDM_EDIT_TOGGLEREADONLY];
 	[self _addItemTo:readOnly title:@"Read-Only for All Documents" cmdID:IDM_EDIT_SETREADONLYFORALLDOCS];
 	[self _addItemTo:readOnly title:@"Clear Read-Only for All Documents" cmdID:IDM_EDIT_CLEARREADONLYFORALLDOCS];
@@ -12683,7 +12703,7 @@ static NSMenuItem *s_itemWithTag(NSMenu *menu, NSInteger tag)
 - (NSInteger)doReloadOrNot:(const wchar_t *)fn dirty:(BOOL)dirty
 {
 	NSString *text = dirty
-		? [NSString stringWithFormat:@"\"%@\"\n\nThis file has been modified by another program.\nDo you want to reload it and lose the changes made in Notepad++?",
+		? [NSString stringWithFormat:@"\"%@\"\n\nThis file has been modified by another program.\nDo you want to reload it and lose the changes made in Textoryx?",
 		   NppNSStringFromW(std::wstring(fn))]
 		: [NSString stringWithFormat:@"\"%@\"\n\nThis file has been modified by another program.\nDo you want to reload it?",
 		   NppNSStringFromW(std::wstring(fn))];
@@ -13918,7 +13938,7 @@ NSString *NppPwshLaunchScriptContent(NSString *dir, NSString *pwshPath)
 	if (launchCommand)
 	{
 		// pwsh: one-shot .command script (see NppPwshLaunchScriptContent).
-		NSString *scriptPath = [NSTemporaryDirectory() stringByAppendingPathComponent:@"Notepad++ Shell.command"];
+		NSString *scriptPath = [NSTemporaryDirectory() stringByAppendingPathComponent:@"Textoryx Shell.command"];
 		NSError *writeErr = nil;
 		if (![NppPwshLaunchScriptContent(dir, launchCommand) writeToFile:scriptPath
 				atomically:YES encoding:NSUTF8StringEncoding error:&writeErr])
@@ -14978,7 +14998,7 @@ BOOL NppToggleReadOnlyFlagFromFileAttributes(const wchar_t *fileFullPath, BOOL *
 	}
 	else
 	{
-		[self messageBoxWarning:@"Please run Notepad++ as administrator to change the file attributes."
+		[self messageBoxWarning:@"Please run Textoryx as administrator to change the file attributes."
 		                  title:@"Changing file read-only attribute failed"];
 	}
 	// The menu checkmark + status bar R/O padlock refresh through the AppKit
@@ -18893,7 +18913,7 @@ namespace
 - (void)importPlugins
 {
 	NSOpenPanel *panel = [NSOpenPanel openPanel];
-	panel.message = @"Notepad++ plugin";
+	panel.message = @"Textoryx plugin";
 	panel.prompt = @"Open";
 	panel.allowsMultipleSelection = YES;
 	panel.canChooseFiles = YES;
@@ -18913,9 +18933,9 @@ namespace
 	if (copiedFiles.count)
 	{
 		NSAlert *alert = [[NSAlert alloc] init];
-		alert.messageText = @"Notepad++ needs to be relaunched";
+		alert.messageText = @"Textoryx needs to be relaunched";
 		[alert addButtonWithTitle:@"OK"];
-		[alert setInformativeText:@"You have to restart Notepad++ to load plugins you installed."];
+		[alert setInformativeText:@"You have to restart Textoryx to load plugins you installed."];
 		[alert runModal];
 	}
 }
@@ -20616,7 +20636,7 @@ static const void *kNppMainMenuHandleKey = &kNppMainMenuHandleKey;
 	NSMenu *bar = objc_getAssociatedObject(self, kNppMainMenuHandleKey);
 	if (bar == nil)
 	{
-		bar = [[NSMenu alloc] initWithTitle:@"Notepad++"];
+		bar = [[NSMenu alloc] initWithTitle:@"Textoryx"];
 		// The rows are structure, not commands. The popups' own items carry the
 		// tags, the key equivalents and the validation; this bar only holds the
 		// tree, so AppKit is not asked to decide whether a top-level title is

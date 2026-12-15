@@ -100,7 +100,7 @@ draw, and an ObjC `\u2011` is the character the resource writes literally.
 **A bare launch that was rewriting the user's settings tree.** Two red rows looked like
 flakes — a self-test that never finished, a harness that died on its way out with a zsh
 parse error — and the sweep's logs tied them to one cause. `qa/phase70`'s Services mode
-performs the `Edit with Notepad++` verb, and Launch Services sometimes answers that verb
+performs the `Edit with Textoryx` verb, and Launch Services sometimes answers that verb
 by starting a copy of the app itself instead of handing the file to the instance already
 running. The copy it chose was a sibling harness's sandbox bundle, which `qa/phase70`
 could not see with its kill pattern (the build tree, and only the build tree), so nothing ended
@@ -118,9 +118,9 @@ something is wrong.
 **The sweep's own kill pattern could have killed the user's editor.** Every harness in
 the family ends stray instances with `pkill -9 -f`, matching a *substring of a path* — and
 `pkill -f` tests the expression against a process's whole command line, so
-`Contents/MacOS/Notepad` matches any process that merely names the bundle in its
+`Contents/MacOS/Textoryx` matches any process that merely names the bundle in its
 arguments. Measured: `pgrep -f` with that pattern returned a `python3 -c '...' --watch
-/Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside the real instance; one of this
+/Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside the real instance; one of this
 phase's monitoring shells really was killed by the sweep. All 26 files that carry the
 pattern now anchor it at `^[^ ]*/`, so the match must begin at `argv[0]` — the
 executable's own path, which is the only thing that says "an instance of this build", is

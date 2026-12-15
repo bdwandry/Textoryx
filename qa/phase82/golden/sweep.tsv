@@ -1,11 +1,11 @@
-# golden/sweep.tsv — every phase harness, run once, by qa/phase82/sweep.py on 2026-12-14. Columns: run, covers, steps, ok, totals, seconds, rc, fails, tree, headline. `steps` is the count the harness's own summary prints, or `-` when its summary prints none — Phase 76, 77, 78 and 79 end with `OK` or `1 problem(s)` rather than a step count. `tree` is what the run did to the user's settings tree: `unchanged`, or the files that were put back. The whole log of each run is in golden/logs/phase<run>.log.
+# golden/sweep.tsv — every phase harness, run once, by qa/phase82/sweep.py on 2026-12-15. Columns: run, covers, steps, ok, totals, seconds, rc, fails, tree, headline. `steps` is the count the harness's own summary prints, or `-` when its summary prints none — Phase 76, 77, 78 and 79 end with `OK` or `1 problem(s)` rather than a step count. `tree` is what the run did to the user's settings tree: `unchanged`, or the files that were put back. The whole log of each run is in golden/logs/phase<run>.log.
 run	covers	steps	ok	totals	seconds	rc	fails	tree	headline
-73	66,67,68,70,71,72,73	8	1	159,199,3460	467	0	0	unchanged	Phase 73 sweep: 8 step(s) green, the user's tree, session and Dock are untouched
-74	74	4	1	159,199,3460	38	0	0	unchanged	Phase 74 QA: all 4 step(s) passed, the user's tree, session and Dock are untouched
-75	75	5	1	159,199,3460	25	0	0	unchanged	Phase 75 QA: all 5 step(s) passed, the user's tree, session and Dock are untouched
-76	76	-	1	159,199,3460,3505	23	0	0	unchanged	Phase 76: OK
+73	66,67,68,70,71,72,73	8	1	159,199,3460	470	0	0	unchanged	Phase 73 sweep: 8 step(s) green, the user's tree, session and Dock are untouched
+74	74	4	1	159,199,3460	39	0	0	unchanged	Phase 74 QA: all 4 step(s) passed, the user's tree, session and Dock are untouched
+75	75	5	1	159,199,3460	26	0	0	unchanged	Phase 75 QA: all 5 step(s) passed, the user's tree, session and Dock are untouched
+76	76	-	1	159,199,3460,3505	24	0	0	unchanged	Phase 76: OK
 77	77	-	1	159,199,3460,3514,3559	143	0	0	unchanged	Phase 77: OK
-78	78	12	1	159,199,3460,3559	28	0	0	unchanged	Phase 78: OK — 12 step(s) green; 568 rows in parity, 4 decided, 0 unexplained
-79	79	8	1	159,199,3460,3559	28	0	0	unchanged	Phase 79: OK — 8 step(s) green; 100 stops in parity, 0 unexplained, 55 chrome items pinned
+78	78	12	1	159,199,3460,3559	28	0	0	unchanged	Phase 78: OK — 12 step(s) green; 566 rows in parity, 6 decided, 0 unexplained
+79	79	8	1	159,199,3460,3559	29	0	0	unchanged	Phase 79: OK — 8 step(s) green; 100 stops in parity, 0 unexplained, 55 chrome items pinned
 80	80	8	1	159,199,3460,3559	48	0	0	unchanged	Phase 80: OK — 8 step(s) green; the fourteen documents' links, citations and generated tables agree with the code
-81	81	12	1	159,199,3460	135	0	0	unchanged	Phase 81: OK — 12 step(s) green; 8.9.9.1 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle
+81	81	12	1	159,199,3460	136	0	0	unchanged	Phase 81: OK — 12 step(s) green; 8.9.9.1 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle

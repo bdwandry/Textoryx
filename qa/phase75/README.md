@@ -26,6 +26,14 @@ builds a title-only buffer, and `NewDocDefaultSettings::_lang` is `L_TEXT`
 `Normal text file · length: 0 · lines: 1` while the port's read
 `C++ source file · length: 306 · lines: 11`.
 
+That 306 is history, and `bootdoc.py demo` no longer prints it: the demo's first line
+was `// Notepad++ for macOS — Phase 3 syntax highlighting demo`, and Phase 97's rename
+made it `// Textoryx — Phase 3…`, 11 bytes shorter, so the fixture now reads
+`length: 295 · lines: 11`. The count is not typed in that file either — it is measured
+from `installStartupDemoDocument()`'s own literal, because a fixture check whose oracle
+is a copy of one capture's reading goes stale the day the document's text moves, which
+is exactly what happened here.
+
 The boot comment here had justified that as "an empty session keeps the demo document,
 like Windows with no session.xml". Windows with no session.xml keeps an *empty*
 document. That is the whole delta.
@@ -141,7 +149,7 @@ which is the state both sides reach without being touched.
 `NOLIVE=1` compares against the stored `ref/main.png` instead of refreshing it; `KEEP=1`
 leaves `/tmp/p75-qa` behind. Requires screen-recording permission for the terminal (the
 `tools` step fails loudly if `nppshot.py list` sees no windows) and a built
-`Notepad++` scheme. The `tools` step rebuilds `cgwinlist` and `nppocr` if they are
+`Textoryx` scheme. The `tools` step rebuilds `cgwinlist` and `nppocr` if they are
 missing, so a fresh clone can run the phase.
 
 The harness witnesses the user's settings tree, `session.xml` and Dock before and after,

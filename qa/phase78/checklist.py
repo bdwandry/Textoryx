@@ -72,6 +72,26 @@ REF_IDS = os.path.join(REF, "PowerEditor", "src", "menuCmdID.h")
 REF_RES = os.path.join(REF, "PowerEditor", "src", "resource.h")
 PORT_IDS = os.path.join(PORT, "NppCore", "include", "menuCmdID.h")
 
+# The product-name rule, in the one place a harness needs it. The reference's label
+# with `Notepad++` replaced by this product's name is what the port's label must be
+# for a decided row to count as the same row — see is_decided_rename(). Both values
+# are read from the source of truth (NppCore/include/NppProductName.h) rather than
+# typed again here, so the harness cannot drift from the product.
+PRODUCT_NAME = "Notepad++"
+
+
+def _port_product():
+    path = os.path.join(PORT, "NppCore", "include", "NppProductName.h")
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r'\s*inline constexpr const wchar_t\* NppProductName\s*=\s*L"([^"]+)"', line)
+            if m:
+                return m.group(1)
+    raise SystemExit("NppProductName is not readable in %s" % path)
+
+
+PORT_PRODUCT = _port_product()
+
 MENU_RESOURCE = "IDR_M30_MENU"
 
 
@@ -794,6 +814,48 @@ def static_ids(rows, compact):
     return out
 
 
+def is_product_rename(ref_text, port_text):
+    """Is the port's text the reference's text under the product-name rule?
+
+    The rule lives in `NppCore/include/NppProductName.h`: a string that names this
+    application says Textoryx, a string that names the Windows program keeps its
+    name. A harness that compares the two products' strings therefore has to allow
+    exactly that and nothing else — everything else about the string still has to
+    agree, because the point of the comparison is to catch a string that changed in
+    a way nobody wrote down.
+    """
+    return bool(ref_text) and ref_text.replace(PRODUCT_NAME, PORT_PRODUCT) == port_text
+
+
+def is_decided_rename(ref, port, decided):
+    """A resource row a decision accounts for, met by the port's row for the same
+    command — the shape the Textoryx rebrand makes.
+
+    `is_decided` alone is not enough here, because the existing use of a decision is
+    "the port does not have this row at all" (the two updater rows, deleted on both
+    products): the walker skips the resource row and moves on. A renamed row is the
+    opposite — the port *does* have it, one label away — and skipping the resource
+    row would then report the port's row as an extra one and misalign everything
+    after it, which is what the first run of the rebrand did.
+
+    So the pair is consumed together when the decision covers the resource row and
+    the two rows are the same row under exactly one difference: the label, renamed
+    by the product-name rule (NppCore/include/NppProductName.h — the reference's
+    label with `Notepad++` replaced by this product's name, and nothing else). The
+    command number, the kind and the access key still have to agree, so this cannot
+    excuse a row that moved, changed command or lost its mnemonic.
+    """
+    if not is_decided(ref, decided) or ref["kind"] != port["kind"]:
+        return False
+    if ref["label"].replace(PRODUCT_NAME, PORT_PRODUCT) != port["label"]:
+        return False
+    if ref["kind"] == "item":
+        return bool(ref["value"]) and ref["value"] == port["value"]
+    if ref["kind"] == "popup":
+        return ref["mnemonic"] == port["mnemonic"]
+    return False
+
+
 def align(ref_rows, port_rows, regions, decided, listed):
     """Walk the two sequences together; the only rows either side may have that
     the other does not are runtime-region rows (plus the separator one of them
@@ -812,6 +874,14 @@ def align(ref_rows, port_rows, regions, decided, listed):
     after_decided = False
     while i < len(ref_rows) or j < len(port_rows):
         if i < len(ref_rows) and j < len(port_rows) and same_row(ref_rows[i], port_rows[j]):
+            i += 1
+            j += 1
+            after_runtime = after_decided = False
+            continue
+        # a row the port has, renamed by the product-name rule (see
+        # is_decided_rename) — consume both sides, they are the same row
+        if i < len(ref_rows) and j < len(port_rows) and \
+                is_decided_rename(ref_rows[i], port_rows[j], decided):
             i += 1
             j += 1
             after_runtime = after_decided = False
@@ -1186,7 +1256,14 @@ def cmd_report():
         + ("yes" if k["sci_same"] else "**no**") + " |")
     add("")
     add("Row for row: same key, same command, same Ctrl/Alt/Shift triple, same display")
-    add("name, same order. Every command id in them resolves to the same number in both")
+    add("name, same order" + (f", with {len(k['renamed'])} exception"
+        + ("" if len(k["renamed"]) == 1 else "s") + ": "
+        + "; ".join(r.split(": ", 1)[1].replace(" -> ", " becomes ")
+                    for r in k["renamed"])
+        + " — the display name is the one column that names the application, and the"
+          " application is Textoryx (NppCore/include/NppProductName.h)"
+        if k["renamed"] else "")
+    + ". Every command id in them resolves to the same number in both")
     add(f"products ({k['n_ids']} distinct), and the {k['n_vk']} `VK_*` tokens the tables use")
     add("are Microsoft's `winuser.h` numbers in the port's transcription")
     add("(`WindowsVKCodes.h` + `keys.h`) — which is what lets a `shortcuts.xml` written by")
@@ -1214,7 +1291,7 @@ def cmd_report():
     add("")
     add("```")
     add("NPP_QA_P78_MENU_DUMP=/tmp/p78/menu-tree.tsv NPP_QA_NO_DOCK=1 \\")
-    add("  'build/Products/.../Notepad++' -settingsDir=/tmp/p78/cfg -nosession")
+    add("  'build/Products/.../Textoryx' -settingsDir=/tmp/p78/cfg -nosession")
     add("python3 qa/phase78/checklist.py idmap      # the two id spaces are the same numbers")
     add("python3 qa/phase78/checklist.py ref        # the resource, parsed and resolved")
     add("python3 qa/phase78/checklist.py join       # every row, with its verdict")
@@ -1458,6 +1535,7 @@ def key_stats():
         return v
 
     mism = []
+    renamed = []
 
     def compare(rows_ref, rows_port, kinds, label):
         if len(rows_ref) != len(rows_port):
@@ -1474,9 +1552,18 @@ def key_stats():
                     if cmd_num(a[j]) != cmd_num(b[j]):
                         mism.append(f"{label} row {i}: {a[j]} vs {b[j]} are not the same command")
                 elif kind == "text":
-                    if key_text(a[j]) != key_text(b[j]):
-                        mism.append(f"{label} row {i}: name '{key_text(a[j])}' vs "
-                                    f"'{key_text(b[j])}'")
+                    ra, rb = key_text(a[j]), key_text(b[j])
+                    if ra != rb:
+                        # The display name column is what the editor's Modify
+                        # Shortcut grid shows for a row whose command has no menu
+                        # item, so the one row here that names this application
+                        # names Textoryx (NppShortcutDefs.h). Recorded rather than
+                        # waved through — and only this column is allowed to move:
+                        # the key, the command and the three modifiers still match.
+                        if is_product_rename(ra, rb):
+                            renamed.append(f"{label} row {i}: '{ra}' -> '{rb}'")
+                        else:
+                            mism.append(f"{label} row {i}: name '{ra}' vs '{rb}'")
                 elif a[j].strip() != b[j].strip():
                     mism.append(f"{label} row {i} field {j + 1}: '{a[j].strip()}' vs "
                                 f"'{b[j].strip()}'")
@@ -1517,7 +1604,8 @@ def key_stats():
         sci_disabled=ref_sci_dis, sci_disabled_port=port_sci_dis,
         win_keyed=len([r for r in ref_win if r[0].strip() not in ("VK_NULL", "0")]),
         sci_keyed=len([r for r in ref_sci if r[5].strip() not in ("VK_NULL", "0")]),
-        mismatches=mism, unresolved=sorted(set(unresolved)), differ=sorted(set(differ)),
+        mismatches=mism, renamed=renamed,
+        unresolved=sorted(set(unresolved)), differ=sorted(set(differ)),
         n_ids=len({t for r in ref_win + ref_sci for t in r
                    if t.startswith(("IDM_", "IDC_", "SCI_"))}),
         n_vk=len(tokens), vk_wrong=vk_wrong,
@@ -1555,6 +1643,9 @@ def cmd_keys():
               f"same Ctrl/Alt/Shift, same display name, in the same order")
         print(f"  OK   \tscintKeyDefs: all {k['sci_rows']} rows agree — same Scintilla "
               f"function, same key, same modifiers, same Notepad++ command")
+    for r in k["renamed"]:
+        print(f"  note \t{r} — the display name names the application, and this "
+              f"application is {PORT_PRODUCT} (NppProductName.h)")
     if k["unresolved"] or k["differ"]:
         print(f"  FAIL\t{len(k['unresolved'])} id(s) the other product does not have, "
               f"{len(k['differ'])} with different numbers: "

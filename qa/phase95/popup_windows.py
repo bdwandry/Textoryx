@@ -64,7 +64,7 @@ cg.CGWindowListCopyWindowInfo.argtypes = [ctypes.c_uint32, ctypes.c_uint]
 
 UTF8 = 0x08000100
 POPUP_LAYER = 101
-PORT_PATTERN = "^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN = "^[^ ]*/Contents/MacOS/Textoryx"
 # kCGWindowListOptionAll: the on-screen-only option is not the filter its name
 # suggests (see the module docstring), so the list is taken whole and filtered
 # here on the boolean.

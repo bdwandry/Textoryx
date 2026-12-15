@@ -1,4 +1,4 @@
-# golden/labels.tsv — every caption the port draws through groupBoxAtX/checkAtX/radioAtX/pushAtX/labelAtX at a rect the reference's .rc resources also use, written by qa/phase82/labels.py on 2026-12-10. Only controls joined to exactly one resource caption are listed.
+# golden/labels.tsv — every caption the port draws through groupBoxAtX/checkAtX/radioAtX/pushAtX/labelAtX at a rect the reference's .rc resources also use, written by qa/phase82/labels.py on 2026-12-15. Only controls joined to exactly one resource caption are listed.
 helper	x	y	w	h	rc_class	rc_caption	port_caption	verdict
 groupBoxAtX	134	3	186	36	GROUPBOX	Localization	Localization	equal
 groupBoxAtX	134	45	186	43	GROUPBOX	Menu	Menu	equal
@@ -6,7 +6,7 @@ checkAtX	140	57	174	10	CHECKBOX	Hide (use Alt or F10 key to toggle)	Hide (use Al
 checkAtX	140	72	174	10	CHECKBOX	Hide right shortcuts ＋ ▼ ✕	Hide right shortcuts ＋ ▼ ✕	equal
 groupBoxAtX	134	94	186	28	GROUPBOX	Status Bar	Status Bar	equal
 checkAtX	140	106	174	10	CHECKBOX	Hide	Hide	equal
-groupBoxAtX	134	128	186	50	GROUPBOX	Dialog Font (Need to restart Notepad++)	Dialog Font (Need to restart Notepad++)	equal
+groupBoxAtX	134	128	186	50	GROUPBOX	Dialog Font (Need to restart Notepad++)	Dialog Font (Need to restart Textoryx)	renamed
 labelAtX	140	143	45	8	LTEXT/RTEXT/CTEXT/TEXT	Size:	Size:	equal
 labelAtX	140	160	45	8	LTEXT/RTEXT/CTEXT/TEXT	Name:	Name:	equal
 groupBoxAtX	74	24	297	145	GROUPBOX	Search Engine (for command "Search on Internet")	Search Engine (for command "Search on Internet")	equal
@@ -262,7 +262,7 @@ checkAtX	37	39	311	8	CHECKBOX	Fill Find in Files Directory Field Based On Active
 checkAtX	37	55	300	10	CHECKBOX	Fill Find Field with Selected Text	Fill Find Field with Selected Text	equal
 labelAtX	92	69	260	8	LTEXT/RTEXT/CTEXT/TEXT	: Max Characters to Auto-Fill Find Field from Selection	: Max Characters to Auto-Fill Find Field from Selection	equal
 checkAtX	52	84	275	10	CHECKBOX	Select Word Under Caret when Nothing Selected	Select Word Under Caret when Nothing Selected	equal
-checkAtX	37	121	350	10	CHECKBOX	Use Monospaced font in Find dialog (Need to restart Notepad++)	Use Monospaced font in Find dialog (Need to restart Notepad++)	equal
+checkAtX	37	121	350	10	CHECKBOX	Use Monospaced font in Find dialog (Need to restart Notepad++)	Use Monospaced font in Find dialog (Need to restart Textoryx)	renamed
 checkAtX	37	136	350	10	CHECKBOX	Find dialog remains open after search that outputs to results window	Find dialog remains open after search that outputs to results window	equal
 checkAtX	37	151	350	10	CHECKBOX	Search Result window: show only one entry per found line if possible	Search Result window: show only one entry per found line if possible	equal
 checkAtX	37	166	350	10	CHECKBOX	Find in Files: Prefer on‑disk file content over open buffers	Find in Files: Prefer on‑disk file content over open buffers	equal
@@ -278,7 +278,7 @@ labelAtX	14	148	77	8	LTEXT/RTEXT/CTEXT/TEXT	Custom format:	Custom format:	equal
 labelAtX	94	163	180	8	LTEXT/RTEXT/CTEXT/TEXT	(none)	(none)	equal
 groupBoxAtX	288	3	160	175	GROUPBOX	Panel State and [-nosession] *	Panel State and [-nosession] *	equal
 labelAtX	294	14	150	40	LTEXT/RTEXT/CTEXT/TEXT	Remember panel state (panel is open) in other instances (multi-instance mode) or when using command line parameter [-nosession]	Remember panel state (panel is open) in other instances (multi-instance mode) or when using command line parameter [-nosession]	equal
-labelAtX	15	187	239	20	LTEXT/RTEXT/CTEXT/TEXT	* The modification of this setting needs to restart Notepad++	* The modification of this setting needs to restart Notepad++	equal
+labelAtX	15	187	239	20	LTEXT/RTEXT/CTEXT/TEXT	* The modification of this setting needs to restart Notepad++	* The modification of this setting needs to restart Textoryx	renamed
 groupBoxAtX	89	2	268	88	GROUPBOX	Settings on cloud	Settings on cloud	equal
 radioAtX	125	13	180	10	RADIOBUTTON	No Cloud	No Cloud	equal
 radioAtX	125	28	180	10	RADIOBUTTON	Set your cloud location path here:	Set your cloud location path here:	equal
@@ -318,7 +318,7 @@ checkAtX	37	175	230	10	CHECKBOX	Enable Save All confirm dialog	Enable Save All c
 checkAtX	37	190	330	10	CHECKBOX	Allow loading symlinks in Folder as Workspace panel	Allow loading symlinks in Folder as Workspace panel	equal
 labelAtX	270	126	108	8	LTEXT/RTEXT/CTEXT/TEXT	Session file ext.:	Session file ext.:	equal
 labelAtX	270	143	108	8	LTEXT/RTEXT/CTEXT/TEXT	Workspace file ext.:	Workspace file ext.:	equal
-labelAtX	20	0	300	16	LTEXT/RTEXT/CTEXT/TEXT	Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature.	Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature.	equal
+labelAtX	20	0	300	16	LTEXT/RTEXT/CTEXT/TEXT	Please exit Notepad++ and relaunch Notepad++ in Administrator mode to use this feature.	Please exit Textoryx and relaunch Textoryx in Administrator mode to use this feature.	renamed
 labelAtX	70	18	80	8	LTEXT/RTEXT/CTEXT/TEXT	Supported extensions:	Supported extensions:	equal
 pushAtX	265	76	25	14	PUSHBUTTON	->	->	equal
 pushAtX	265	96	25	14	PUSHBUTTON	<-	<-	equal

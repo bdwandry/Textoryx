@@ -28,8 +28,8 @@ SKIP_BUILD="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/qa/$PHASE"
 PRODUCTS="$ROOT/build/Products"
-APP="$PRODUCTS/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PRODUCTS/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 
 mkdir -p "$OUT"
 cd "$ROOT"
@@ -39,7 +39,7 @@ if [ "$SKIP_BUILD" != "--no-build" ]; then
 	xcodegen generate >/dev/null || { echo "xcodegen FAILED"; exit 1; }
 
 	echo "[2/4] xcodebuild (Debug)"
-	if ! xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" \
+	if ! xcodebuild -project Textoryx.xcodeproj -scheme Textoryx \
 		-configuration Debug -destination 'platform=macOS' \
 		build > "$OUT/build.log" 2>&1; then
 		echo "BUILD FAILED — errors:"

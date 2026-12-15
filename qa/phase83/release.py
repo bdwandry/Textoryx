@@ -44,6 +44,8 @@ PKG = os.path.join(PORT, "build/pkg")
 sys.path.insert(0, HERE)
 import audit						# noqa: E402
 
+sys.path.insert(0, os.path.join(PORT, "tools"))
+import package as pkgtool			# noqa: E402  — the artifact stem it ships under
 def p80():
 	"""Phase 80's document tool, imported lazily.
 
@@ -87,7 +89,7 @@ def release_version():
 	"""
 	app = None
 	for name in sorted(os.listdir(PKG)) if os.path.isdir(PKG) else []:
-		cand = os.path.join(PKG, name, "dmg", "Notepad++.app")
+		cand = os.path.join(PKG, name, "dmg", "Textoryx.app")
 		if os.path.isdir(cand):
 			app = cand
 	if app is None:
@@ -107,8 +109,12 @@ def artifacts():
 	if version is None:
 		return version, []
 	out = []
-	for kind, pat in (("installer", "npp.%s.Installer.arm64.dmg" % version),
-	                  ("portable", "npp.%s.portable.arm64.zip" % version)):
+	# The reference's naming scheme with this product's stem, both from
+	# `tools/package.py` — the file that writes the names is the file that says what
+	# they are, so a rename moves the manifest and the artifacts together.
+	stem = pkgtool.ARTIFACT_STEM
+	for kind, pat in (("installer", "%s.%s.Installer.arm64.dmg" % (stem, version)),
+	                  ("portable", "%s.%s.portable.arm64.zip" % (stem, version))):
 		path = os.path.join(PKG, version, pat)
 		if not os.path.exists(path):
 			out.append({"artifact": pat, "kind": kind, "bytes": "MISSING",
@@ -137,7 +143,7 @@ def signing():
 	assessment turned off, not a distribution signal — so the meaning says which it is.
 	"""
 	version, _s, _i = release_version()
-	app = os.path.join(PKG, version, "dmg", "Notepad++.app") if version else None
+	app = os.path.join(PKG, version, "dmg", "Textoryx.app") if version else None
 	if not os.path.isdir(app):
 		return "no bundle", "no bundle"
 	details = subprocess.run(["codesign", "-dvv", app], capture_output=True,
@@ -179,8 +185,8 @@ def artifact_arch():
 	Mach-O rather than repeated from a document that says "arm64".
 	"""
 	version, _s, _i = release_version()
-	binpath = (os.path.join(PKG, version, "dmg", "Notepad++.app",
-	                        "Contents/MacOS/Notepad++")
+	binpath = (os.path.join(PKG, version, "dmg", "Textoryx.app",
+	                        "Contents/MacOS/Textoryx")
 	           if version else None)
 	if not os.path.exists(binpath):
 		return ""

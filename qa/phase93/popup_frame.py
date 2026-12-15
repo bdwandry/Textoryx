@@ -61,7 +61,7 @@ cg.CGWindowListCopyWindowInfo.argtypes = [ctypes.c_uint32, ctypes.c_uint]
 
 UTF8 = 0x08000100
 POPUP_LAYER = 101
-PORT_PATTERN = "^[^ ]*/Contents/MacOS/Notepad"
+PORT_PATTERN = "^[^ ]*/Contents/MacOS/Textoryx"
 
 
 def name(obj):

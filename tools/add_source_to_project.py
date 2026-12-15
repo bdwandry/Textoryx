@@ -44,7 +44,7 @@ import re
 import sys
 import uuid
 
-PBXPROJ = "NotepadPlusPlus.xcodeproj/project.pbxproj"
+PBXPROJ = "Textoryx.xcodeproj/project.pbxproj"
 
 # Extensions the Sources phase compiles, and the lastKnownFileType Xcode uses.
 KINDS = {

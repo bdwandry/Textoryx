@@ -61,8 +61,8 @@
 set -u
 
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
-APP="$PORT/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="$PORT/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 GOLDEN="$PORT/qa/phase76/golden"
 
 OUT="$PORT/qa/phase76"
@@ -80,7 +80,7 @@ TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
 
-USERDIR_REAL="$HOME/Library/Application Support/Notepad++"
+USERDIR_REAL="$HOME/Library/Application Support/Textoryx"
 TREE_BEFORE=/tmp/p76-tree-before.txt
 TREE_AFTER=/tmp/p76-tree-after.txt
 SESSION_BEFORE=/tmp/p76-session-before.md5
@@ -90,8 +90,8 @@ SESSION_AFTER=/tmp/p76-session-after.md5
 # anchored at argv[0]. Two hazards, both measured on 2026-12-10:
 #
 #   * unanchored, the pattern matches any process that merely *mentions* the bundle in
-#     its arguments. `pgrep -f "Contents/MacOS/Notepad"` answered a
-#     `python3 -c '...' --watch /Users/x/Notepad++.app/Contents/MacOS/Notepad++` beside
+#     its arguments. `pgrep -f "Contents/MacOS/Textoryx"` answered a
+#     `python3 -c '...' --watch /Users/x/Textoryx.app/Contents/MacOS/Textoryx` beside
 #     the real instance, so an unanchored `pkill -9` kills the user's editor, a
 #     `tail -f`, or a build script that names the bundle.
 #   * narrowed to the build tree, it misses a copy of this build that lives somewhere
@@ -101,8 +101,8 @@ SESSION_AFTER=/tmp/p76-session-after.md5
 #
 # It still cannot reach the user's CrossOver reference: that container's processes are
 # `winewrapper.exe`, `wineserver` and `Contents/MacOS/Menu Helper`, and none of their
-# command lines begins with a path ending in `Contents/MacOS/Notepad`.
-PORT_PATTERN="^[^ ]*/Contents/MacOS/Notepad"
+# command lines begins with a path ending in `Contents/MacOS/Textoryx`.
+PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 
 ALL_STEPS=(generators coverage suite baseline stable)
 
@@ -110,9 +110,50 @@ fail=0
 say() { print -u2 -- "$@"; }
 bad() { fail=$((fail + 1)); print -u2 -- "FAIL: $*"; }
 
-dock_count() {
+# dock_names — one Dock element per line, blank ("missing value") tiles included.
+dock_names() {
 	osascript -e 'tell application "System Events" to tell process "Dock" to get name of every UI element of list 1' 2>/dev/null \
-		| tr ',' '\n' | wc -l | tr -d ' '
+		| tr ',' '\n' | sed 's/^ //; s/ $//'
+}
+
+# product_tile — the name a running instance of THIS build is listed under, read
+# out of the bundle rather than hardcoded: the name is the product's, and Phase 97
+# is the proof that a harness which hardcodes it breaks the day it changes.
+product_tile() {
+	local plist=${APP:+$APP/Contents/Info.plist}
+	if [[ -n $plist && -r $plist ]]; then
+		/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$plist" 2>/dev/null && return 0
+	fi
+	print -r -- Textoryx
+}
+
+# dock_total — the whole Dock, for the lines that report rather than judge.
+dock_total() {
+	dock_names | grep -c . || true
+}
+
+# dock_count() — the tiles THIS run can be blamed for, not the Dock's size.
+#
+# The first version counted every element of list 1, which made the witness a
+# measurement of what the user was doing: their CrossOver Notepad++ starting
+# mid-sweep moved the Dock from 23 to 24, six harnesses then reported a tile they
+# had not added ("the user's Dock reached 25 for a baseline of 23"), and a real
+# leftover of ours could just as well have hidden inside a total that moved for
+# someone else's reason.
+#
+# Counting only the tiles *named* Textoryx goes wrong the other way, and worse: an
+# instance killed while its window is visible leaves a blank tile that names
+# nothing, and this file's own comment used to record a review that ended with 17
+# of them precisely because a grep for the application's name could not see them.
+# So the number is the union of the two things a run here causes — our own tiles,
+# and blank tiles. A blank one needs `killall Dock` whoever made it, which is why
+# it is counted and named in the same breath rather than explained away.
+dock_count() {
+	local names ours blanks
+	names=$(dock_names)
+	ours=$(print -r -- "$names" | grep -c -x "$(product_tile)" || true)
+	blanks=$(print -r -- "$names" | grep -c -x "missing value" || true)
+	print -r -- $(( ${ours:-0} + ${blanks:-0} ))
 }
 
 count_instances() { pgrep -f "$PORT_PATTERN" | wc -l | tr -d ' '; }
@@ -209,7 +250,7 @@ run_suite() {
 	# the number turns that into a failure; the `cd` below is what keeps it green.
 	for line in "NppCore self-test|$TOTAL_CORE" "NppBuffer self-test|$TOTAL_BUFFER" \
 	           "NppEditorView self-test|$WANT_TOTAL"; do
-		got=$(grep "${line%%|*}:" "$SUITE_LOG" | tail -1 | sed 's/^.*Notepad++\[[0-9]*:[0-9]*\] //')
+		got=$(grep "${line%%|*}:" "$SUITE_LOG" | tail -1 | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')
 		want=${line##*|}
 		[[ -n $got ]] || { bad "$tag: no '${line%%|*}:' line in $log"; continue; }
 		[[ $got == *"ALL $want checks"* ]] \
@@ -334,7 +375,7 @@ for s in "${STEPS[@]}"; do
 	[[ " ${ALL_STEPS[*]} " == *" $s "* ]] || { say "unknown step '$s'; known: ${ALL_STEPS[*]}"; exit 2; }
 done
 
-[[ -x $BIN ]] || { say "no $BIN — build the Notepad++ scheme first"; exit 2; }
+[[ -x $BIN ]] || { say "no $BIN — build the Textoryx scheme first"; exit 2; }
 [[ -d $GOLDEN ]] || { say "no $GOLDEN — the corpus is part of this phase"; exit 2; }
 mkdir -p "$WORK"
 
@@ -348,7 +389,7 @@ cd "$PORT" || { say "cannot cd to $PORT"; exit 2; }
 	|| { say "no $PORT/Resources/localization/english.xml — the NppCore suite would lose 4 checks"; exit 2; }
 
 DOCK_BEFORE=$(dock_count)
-say "Dock before: $DOCK_BEFORE items"
+say "Dock before: $DOCK_BEFORE of our tiles"
 say "user's config.xml: $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null)  session.xml: $(md5 -q "$USERDIR_REAL/session.xml" 2>/dev/null)"
 snapshot_real_tree "$TREE_BEFORE"
 md5 -q "$USERDIR_REAL/session.xml" > "$SESSION_BEFORE" 2>/dev/null || echo none > "$SESSION_BEFORE"
@@ -361,7 +402,7 @@ for s in "${STEPS[@]}"; do
 		baseline)   step_baseline ;;
 		stable)     step_stable ;;
 	esac
-	say "    (Dock after $s: $(dock_count), started at $DOCK_BEFORE · config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
+	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"
 done
 
 # ---------------------------------------------------------------------------
@@ -386,9 +427,9 @@ fi
 
 DOCK_AFTER=$(dock_count)
 if [[ $DOCK_AFTER == $DOCK_BEFORE ]]; then
-	say "Dock: $DOCK_AFTER items, unchanged"
+	say "Dock: $DOCK_AFTER of our tiles, unchanged"
 else
-	bad "Dock went from $DOCK_BEFORE to $DOCK_AFTER items — a launch made a tile"
+	bad "our tiles went from $DOCK_BEFORE to $DOCK_AFTER — a launch made a tile"
 fi
 
 [[ $(count_instances) == 0 ]] || { bad "$(count_instances) instance(s) still running at the end"; pkill -9 -f "$PORT_PATTERN" 2>/dev/null; }

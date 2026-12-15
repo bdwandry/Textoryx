@@ -153,7 +153,7 @@ user's settings tree: identical · user's session.xml: unchanged · Dock: 23 →
 `check-active-index=4` — the tab that was active at the quit is the tab you land on.
 
 The owner's own tree was the first test of this, before any fix: a copy of
-`~/Library/Application Support/Notepad++` (whose `session.xml` their 21:33 quit had
+`~/Library/Application Support/Textoryx` (whose `session.xml` their 21:33 quit had
 written, with `new 4` and its backup) restored `new 4` holding `sdadsda`. So the
 plain case was never broken — which is also why the report needed measuring before
 it needed fixing.

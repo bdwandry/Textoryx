@@ -1,4 +1,4 @@
-# Notepad++ for macOS — User Guide
+# Textoryx — User Guide
 
 How this application behaves, where everything is, and what it does differently from
 the Windows original. Written for someone who has used Notepad++ on Windows and is
@@ -18,17 +18,18 @@ If you want the developer's view, read [docs/BUILD.md](BUILD.md) and
 
 ## First launch
 
-The application is `Notepad++.app`; [docs/BUILD.md](BUILD.md) builds it. Launching it
+The application is `Textoryx.app`; [docs/BUILD.md](BUILD.md) builds it. Launching it
 for the first time creates the settings folder and writes the shipped defaults into it:
 
 ```
-~/Library/Application Support/Notepad++/
+~/Library/Application Support/Textoryx/
 ```
 
 That folder is the counterpart of Windows' `%APPDATA%\Notepad++`, and everything you
 change in **Settings ▸ Preferences…** is written there — see [Files and
 formats](#files-and-formats). The window opens on a new document titled `new 1`, in
-the reference's own title pattern (`new 1 - Notepad++`).
+the reference's own title pattern with this product's name in it
+(`new 1 - Textoryx`, where the Windows program says `new 1 - Notepad++`).
 
 Four things worth knowing before you do anything else:
 
@@ -61,8 +62,8 @@ why `-n5`, `-ro` and `-lJava` mean the same thing whichever way the file arrived
 |---|---|---|
 | Open panel | **File ▸ Open…** (`⌘O`) | the native panel; multi-select works |
 | Drag and drop | onto the window, the tab bar, or the Dock tile | a folder drops as *Folder as Workspace* |
-| Double-clicked file | Finder ▸ **Open With** ▸ Notepad++ | also the handoff route for a second launch |
-| Command line | `open -a "Notepad++" notes.txt` | or run the binary inside the bundle directly |
+| Double-clicked file | Finder ▸ **Open With** ▸ Textoryx | also the handoff route for a second launch |
+| Command line | `open -a "Textoryx" notes.txt` | or run the binary inside the bundle directly |
 
 The command line is the reference's own, and **? ▸ Command Line Arguments…** prints it.
 `--help` opens that same dialog and does not exit, because the reference's `--help`
@@ -213,7 +214,7 @@ float and the same remembered position, and its close button asks the plugin fir
 | `tabContextMenu.xml` | the tab bar's right-click menu, if you have a custom one (`NppLocalization.cpp:475`, `hasCustomTabContextMenu()`) |
 | `nativeLang/*.xml` | the translation packs — **96** of them, named for the language (`french.xml`, `korean.xml`, …). **? ▸ Preferences ▸ General** picks one; `nativeLang.xml` above is your own override. The names are the reference's installer folder's, which is why they are one row |
 
-**17 rows plus the pack folder.** The names are not typed: they are every `.xml` literal `NppCore/src/Parameters.cpp` uses, in the order it first uses it, less the 96 translation packs. A file the port opens that this table does not explain fails the block, which is the only reason a list like this stays complete. Everything you edit lives in `~/Library/Application Support/Notepad++/` — the counterpart of Windows' `%APPDATA%\Notepad++` — and `-settingsDir=<path>` moves the whole tree, which is what every harness in `qa/` does to stay off your settings. The two markers at the top of the table are the exception and follow the reference: they are read from the application's own Resources folder, because Windows reads them from the install folder.
+**17 rows plus the pack folder.** The names are not typed: they are every `.xml` literal `NppCore/src/Parameters.cpp` uses, in the order it first uses it, less the 96 translation packs. A file the port opens that this table does not explain fails the block, which is the only reason a list like this stays complete. Everything you edit lives in `~/Library/Application Support/Textoryx/` — the counterpart of Windows' `%APPDATA%\Notepad++` — and `-settingsDir=<path>` moves the whole tree, which is what every harness in `qa/` does to stay off your settings. The two markers at the top of the table are the exception and follow the reference: they are read from the application's own Resources folder, because Windows reads them from the install folder.
 <!-- END GENERATED: files -->
 
 Encodings, end-of-line styles and languages are the buffer's, not the file's: the
@@ -251,7 +252,7 @@ Operations** (the eight trim and TAB conversions), **Paste Special** (HTML, RTF 
 the three binary rows) and **On Selection** (open the file, open its folder, redact,
 search on the internet, and change the search engine). Directly on the menu: Column
 Mode, Column Editor, Character Panel, Clipboard History, the **Read-Only in
-Notepad++** popup and *Read-Only Attribute in Windows*, which keeps the reference's
+Textoryx** popup and *Read-Only Attribute in Windows*, which keeps the reference's
 wording and sets the file's own permission bit.
 
 **Search** holds Find, Replace, Mark and Find in Files; the six Find Next/Previous
@@ -318,9 +319,13 @@ descending. Moving and cloning a document live under **View ▸ Move/Clone Curre
 Document**.
 
 **?** is Command Line Arguments…, Notepad++ Home, Notepad++ Project Page, Notepad++
-Online User Manual, Notepad++ Community (Forum), Debug Info… and About Notepad++ —
+Online User Manual, Notepad++ Community (Forum), Debug Info… and About Textoryx —
 plus the two updater rows, which the reference deletes at menu-init when there is no
-updater helper and which the port therefore deletes too.
+updater helper and which the port therefore deletes too. The four rows that name the
+Windows project's own pages keep that project's name, because the row's name is the
+destination's: **Notepad++ Home** opens notepad-plus-plus.org, and a row called
+*Textoryx Home* would promise something else entirely. The one row that was renamed is
+**About Textoryx**, because that row is about this application.
 
 ## Keys
 
@@ -353,7 +358,7 @@ full mechanism-by-mechanism map; this is the user-visible half.
 | `Ctrl` is the modifier | `⌘` is, and `⌃` is not used except where `⌘` is taken | the Mac convention, applied mechanically so muscle memory transfers |
 | `Alt+F4`, `Ctrl+H`, `Ctrl+M`, `Ctrl+Q`, `Ctrl+Ins`, `Shift+Ins` | unbound | macOS owns `⌘Q`/`⌘H`/`⌘M`, and a Mac keyboard has no Insert key — [the list](SHORTCUTS.md#keys-macos-would-not-let-the-port-take) |
 | Open, Save and Print use the Windows common dialogs | the native macOS panels | a Mac user expects them, and they carry the same fields |
-| Settings in `%APPDATA%\Notepad++` | `~/Library/Application Support/Notepad++`, same XML | the macOS location for the same files; `-settingsDir=` moves the tree |
+| Settings in `%APPDATA%\Notepad++` | `~/Library/Application Support/Textoryx`, same XML | the macOS location for the same files; `-settingsDir=` moves the tree |
 | "Edit with Notepad++" in the Explorer context menu | **Open With**, a Services verb, and `open -a` | the reference's `NppShell` shell extension was deleted upstream (`2bcc32cb9`), so there is nothing to port |
 | Plugins are `.dll` folders | plugins are `.bundle` packages | a Mach-O image is not a PE image; [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) |
 | `NPPM_GETMENUHANDLE` hands out an `HMENU` | answers the `NSMenu` that *is* the menu | a plugin walks it with AppKit instead of `GetSubMenu`, and a row it inserts lasts until that menu next rebuilds |
@@ -384,8 +389,8 @@ full mechanism-by-mechanism map; this is the user-visible half.
 | `F5`/`F8` type nothing or do something unexpected | the top row is sending media keys — turn on *Use F1, F2 keys as standard function keys* |
 | `⌃F2` does not reach the menu bar | *Full Keyboard Access* is off in **System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Keyboard & Panels** |
 | A key does nothing and the menu row has no chord | it is one of the [rows macOS would not let the port take](SHORTCUTS.md#keys-macos-would-not-let-the-port-take) — bind it in the Shortcut Mapper |
-| Your Windows settings are not showing | they belong in `~/Library/Application Support/Notepad++/`, not in the app bundle; restart after copying them, because the boot reads them once |
-| A plugin does not appear | it must be a `.bundle` whose `Contents/MacOS/` image has the same name as the bundle, in `~/Library/Application Support/Notepad++/plugins/`. **Plugins ▸ Open Plugin's Folder…** opens it. [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) |
+| Your Windows settings are not showing | they belong in `~/Library/Application Support/Textoryx/`, not in the app bundle; restart after copying them, because the boot reads them once |
+| A plugin does not appear | it must be a `.bundle` whose `Contents/MacOS/` image has the same name as the bundle, in `~/Library/Application Support/Textoryx/plugins/`. **Plugins ▸ Open Plugin's Folder…** opens it. [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) |
 | Everything looks right but a dialog will not take focus | dialogs install their own Tab loop; if `⎋` does not close one, that is a bug — say so |
 | You want to know whether a feature is missing | [docs/FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md) answers it row by row, and [the gap table above](#what-is-not-implemented-yet) is the whole behavioural list |
 

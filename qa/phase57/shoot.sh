@@ -2,15 +2,15 @@
 # Phase-57 QA capture: launch the port with NPP_QA_PHASE57=<mode>, wait for the
 # p57-qa: log line, screenshot the front window, SIGKILL the instance.
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 OUT="/private/var/folders/65/xyhbx3_n6nd_hs7j3p9nfwv80000gn/T/opencode/p57/qa/phase57"
 mkdir -p "$OUT"
 
 idx="$1"; mode="$2"; name="$3"
 log="/tmp/p57_${mode}.log"
 rm -f "$log"
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 sleep 1
 
 NPP_QA_PHASE57="$mode" "$BIN" > "$log" 2>&1 &
@@ -39,5 +39,5 @@ echo "mode=$mode bounds=$bounds"
 screencapture -x -R"$bounds" "$OUT/${idx}-${name}.png"
 echo "p57-qa: $(grep -o 'p57-qa:.*' "$log" | tail -1)"
 kill -9 $pid 2>/dev/null
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 sleep 1

@@ -91,7 +91,7 @@
 		// pass L"" and no code path ever calls NIM_MODIFY with a tip — so there is no
 		// tooltip to carry over. Leaving toolTip nil is the 1:1 answer, not an omission.
 		button.toolTip = nil;
-		button.accessibilityLabel = @"Notepad++";   // the icon's own name; the reference's
+		button.accessibilityLabel = @"Textoryx";   // the icon's own name; the reference's
 		                                            // empty tip gives a screen reader
 		                                            // nothing, and AppKit insists on one
 

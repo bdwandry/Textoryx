@@ -25,7 +25,7 @@ of this phase is what those three do to behaviour the reference takes for grante
 
 ```
 tools/package.py                the tool: plan · stage · sign · verify · dmg · zip · notarize · report · all
-Resources/Notepad.entitlements  what the bundle asks the operating system for, each key with a reason
+Resources/Textoryx.entitlements  what the bundle asks the operating system for, each key with a reason
 Resources/userDefineLangs/      the two preinstalled Markdown UDLs, verbatim from the reference
 Resources/LICENSE, *_example.xml  the installer's data files, verbatim
 qa/phase81/
@@ -66,7 +66,7 @@ Before this phase the bundle said `1.0` while the app reported `8.991`.
 
 | | value |
 |---|---|
-| artifact | `npp.8.9.9.1.Installer.arm64.dmg` (5.7 MB), `npp.8.9.9.1.portable.arm64.zip` (5.4 MB) |
+| artifact | `textoryx.8.9.9.1.Installer.arm64.dmg` (5.7 MB), `textoryx.8.9.9.1.portable.arm64.zip` (5.4 MB) |
 | `CFBundleVersion` / `CFBundleShortVersionString` | `8.9.9.1` / `8.9.9` |
 | the app reports | `Notepad++ v8.9.9.1`, and `8.991` to `NPPM_GETNPPVERSION` |
 
@@ -80,7 +80,7 @@ destinations — and a row for something the installer no longer writes is a fai
 too. Then each `shipped` row is checked against the built bundle:
 
 * in the bundle: `LICENSE`, `langs.model.xml`, `stylers.model.xml`,
-  `notepad++.exe` → `Contents/MacOS/Notepad++`, `autoCompletion/` (34),
+  `notepad++.exe` → `Contents/MacOS/Textoryx`, `autoCompletion/` (34),
   `functionList/` (48), `themes/` (22), `localization/`, the two `_example.xml`,
   and the two preinstalled Markdown UDLs.
 * Tier-4, each with a reason: the three bundled plugin DLLs, `nppPluginList.dll`,

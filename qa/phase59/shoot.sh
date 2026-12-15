@@ -7,15 +7,15 @@
 #
 # Usage: shoot.sh <mode> <out-dir>      mode = bands | ff | sel
 set -u
-APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Notepad++.app"
-BIN="$APP/Contents/MacOS/Notepad++"
+APP="/Users/bwandrych/Desktop/notepad-plus-plus-macos/build/Products/Debug/Textoryx.app"
+BIN="$APP/Contents/MacOS/Textoryx"
 
 mode="${1:-bands}"
 out="${2:-/tmp/p59-$mode}"
 log="/tmp/p59_$mode.log"
 
 rm -rf "$out" "$log"; mkdir -p "$out"
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 sleep 1
 
 NPP_QA_PHASE59="$mode" NPP_QA_PHASE59_OUT="$out" "$BIN" > "$log" 2>&1 &
@@ -27,7 +27,7 @@ for i in {1..40}; do
 done
 sleep 1
 
-pkill -9 -f "^[^ ]*/Contents/MacOS/Notepad" 2>/dev/null
+pkill -9 -f "^[^ ]*/Contents/MacOS/Textoryx" 2>/dev/null
 
 echo "log:  $log"
 echo "out:  $out"

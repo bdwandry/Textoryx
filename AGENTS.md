@@ -7,7 +7,7 @@
 3. **Native macOS only.** No Wine, no Crossover, no shims, no embedded Windows binaries. Crossover's Notepad++ container may be used **only** to take reference screenshots for visual comparison — never as an implementation dependency.
 4. **Support macOS only** (macOS 15 Sequoia, Apple Silicon). Do not add other-platform code paths.
 5. **Faithful port:** logic, command IDs, config file formats, and UI behavior must match the Windows original. Where Win32 mechanisms have no macOS equivalent, build a native equivalent and document it.
-6. **ONE running port application, ever (user rule 2026-12-07).** At most one macOS Notepad++ port instance may be alive at any moment — never a fleet of them, never one per test case left on screen. Before launching anything, kill every instance of this build tree; after each verification step, kill it again; and at the end of every phase (and of every interrupted run) leave zero port instances running. `pgrep -f 'DerivedData/Build/Products.*MacOS/Notepad'` must print nothing before an answer is given (that pattern matches a relative `./build/...` launch too, and cannot match CrossOver). This applies to QA harnesses, ad-hoc launches, self-test runs, and screenshots alike. **Never** kill the CrossOver / Windows Notepad++ — the pattern is always the build tree's output path (`DerivedData/Build/Products.*MacOS/Notepad`), never a bare `Notepad` glob. Ad-hoc probes must be launched with the harness's guard or killed inside the same command, never left for a later step.
+6. **ONE running port application, ever (user rule 2026-12-07).** At most one macOS Notepad++ port instance may be alive at any moment — never a fleet of them, never one per test case left on screen. Before launching anything, kill every instance of this build tree; after each verification step, kill it again; and at the end of every phase (and of every interrupted run) leave zero port instances running. `pgrep -f 'DerivedData/Build/Products.*MacOS/Textoryx'` must print nothing before an answer is given (that pattern matches a relative `./build/...` launch too, and cannot match CrossOver). This applies to QA harnesses, ad-hoc launches, self-test runs, and screenshots alike. **Never** kill the CrossOver / Windows Notepad++ — the pattern is always the build tree's output path (`DerivedData/Build/Products.*MacOS/Textoryx`), never a bare `Notepad` glob. Ad-hoc probes must be launched with the harness's guard or killed inside the same command, never left for a later step.
 
 7. **NO SUB-AGENTS (user rule 2026-12-08, reconfirmed 2026-12-09, 2026-12-10 and again
    2026-12-11 — "write this down in
@@ -19,9 +19,10 @@
    message when that is faster).
 
 8. **THE DOCK IS THE USER'S SCREEN (user rule 2026-12-08, restated 2026-12-09:
-   ONE LAUNCH = ONE DOCK SPOT, ALWAYS).** A pile of blank Notepad++ tiles in the user's
-   Dock is cleared only by restarting the Dock, so the rules are about never making one,
-   not about mopping one up. And the cause is NOT only overlapping instances — that
+   ONE LAUNCH = ONE DOCK SPOT, ALWAYS).** A pile of blank application tiles (they said
+   `Notepad++` until Phase 97 renamed the product; a dead one says nothing at all) in
+   the user's Dock is cleared only by restarting the Dock, so the rules are about never
+   making one, not about mopping one up. And the cause is NOT only overlapping instances — that
    belief was wrong and it hid the real one: **a single process makes a tile per
    activation.** Every `-[NSApplication activateIgnoringOtherApps:]` (and any activation
    policy change) is a front-application change, and the Dock answers each one by
@@ -62,11 +63,23 @@
      now log the policy they asked for (`p70-qa: hideMainWindowToTray
      wanted=accessory` / `… showMainWindowFromTray wanted=regular`), which is the same
      value the Phase-70 suite checks read, and the Dock itself is measured by one
-     dedicated mode, `qa/phase70/run.sh tile`, which boots WITHOUT the seam, counts the
-     user's Dock items with the window up (+1) and again once the instance is hidden
-     (back to the baseline, the process still alive), and then ends the instance **while
-     it is hidden** — the state in which there is no tile left to remember. Measured
-     23 → 24 → 23 → 23, zero residue.
+     dedicated mode, `qa/phase70/run.sh tile`, which boots WITHOUT the seam, counts our
+     Dock tiles with the window up (+1) and again once the instance is hidden (back to
+     the baseline, the process still alive), and then ends the instance **while it is
+     hidden** — the state in which there is no tile left to remember. Measured 23 → 24
+     → 23 → 23 on the day the rule was written, zero residue.
+   - **The count is OUR tiles, never the Dock's size (measured 2026-12-15).** Every
+     harness's `dock_count()` used to count every element of the Dock's list 1, which
+     made the witness a measurement of what the user was doing: their CrossOver
+     Notepad++ started mid-sweep, the Dock went 23 → 24, and six harnesses reported a
+     tile they had not added (`the user's Dock reached 25 for a baseline of 23`) while a
+     real leftover of ours could equally have hidden inside a total that moved for
+     someone else's reason. It now counts the union of the two things a run here causes:
+     tiles named after this product — read from the bundle's `CFBundleName`, never
+     hardcoded, because Phase 97 is the proof that a hardcoded name goes blind the day
+     the product renames — and blank (`missing value`) tiles, which a killed instance
+     leaves and a grep for the product's name cannot see. `dock_total()` still reports
+     the Dock's size, so a reader can see the whole screen; it is not what is judged.
    - **No harness launches bare.** Every launch carries `-settingsDir=<throwaway>` +
      `NPP_QA_INSTANCE_DIR=<throwaway>` and is ended with SIGTERM, `kill -9` only for an
      instance that ignores it. That became possible for the startup suite too in Phase
@@ -241,8 +254,8 @@
 ## Build
 
 - **Regenerate the project** (after editing `project.yml`): `xcodegen generate`
-- **Open & build:** `NotepadPlusPlus.xcodeproj` in Xcode 16+ (⌘R). Scheme: **Notepad++**.
-- CLI: `xcodebuild -project NotepadPlusPlus.xcodeproj -scheme "Notepad++" -configuration Debug -destination 'platform=macOS' build`
+- **Open & build:** `Textoryx.xcodeproj` in Xcode 16+ (⌘R). Scheme: **Notepad++**.
+- CLI: `xcodebuild -project Textoryx.xcodeproj -scheme Textoryx -configuration Debug -destination 'platform=macOS' build`
 - QA harness: `tools/build_and_screenshot.sh` builds, launches, and captures a screenshot to `qa/` (added Phase 5).
 - **Screenshot budget (user rule 2026-11-22):** screenshots are expected and wanted, but take them *sparingly* — each one must prove or show something (a state change, a parity comparison, a bug's before/after). Do not re-capture unchanged state to debug automation; prefer console/AX logs for that. Roughly **30 captures in one working session overloads the user's machine** — stay well under it; ~3–6 per phase is the norm. Archive only the ones cited in `PHASE_LOG.md` under `qa/phaseNN-*/`.
 - **Screenshot technique (until the Phase 5 harness exists):** launch the built binary, then before `screencapture` raise the window and mark the app frontmost via AppleScript (`set frontmost … ; perform action "AXRaise" of window 1`), read `{position, size}` of window 1, and `screencapture -x -o -R<x,y,w,h>`. Without the raise, a covering window lands in the shot.
@@ -250,7 +263,7 @@
 ## Project layout
 
 ```
-project.yml                 XcodeGen source of truth (regenerates NotepadPlusPlus.xcodeproj)
+project.yml                 XcodeGen source of truth (regenerates Textoryx.xcodeproj)
 NppCore/                    Ported C++ core (static lib). NO <windows.h> / NO <AppKit/*>.
   include/  src/
 Sources/App/                Objective-C++ / AppKit UI shell (main.mm, AppDelegate, Info.plist)
