@@ -2,6 +2,18 @@
 
 A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a faithful 1:1 logic and functionality port of the Windows original.
 
+> **Ported from one commit, not from a description of the app.**
+> [`289282a6e36fddfbb0f3a0a4f29d840597bc5373`](https://github.com/notepad-plus-plus/notepad-plus-plus/commit/289282a6e36fddfbb0f3a0a4f29d840597bc5373)
+> — upstream `master`, 2026-11-19, *"Fix moving doc tab forward/backward not respect pinned doc
+> condition"*, 18 commits past the `v8.9.9.1` tag. Every ported routine, every golden table and
+> every `file:line` citation in these docs resolves against **that** checkout, and the vendored
+> Scintilla 5.6.9 and Lexilla 5.5.5 were copied from the same commit
+> (`Vendor/scintilla/VENDORED.md`, `Vendor/lexilla/VENDORED.md`). The version the application
+> reports — `8.9.9.1` — is that release's own version string, kept in the reference's four
+> notations from one struct; it is not this port's age. The version story, and the gate that
+> refuses a package whose notations disagree, are in
+> [`docs/PACKAGING.md`](docs/PACKAGING.md), "One version, in the reference's four notations".
+
 - **Not a shim, wrapper, or Wine container.** This is a native macOS application (Objective-C++ / AppKit + C++) that uses the *same* Scintilla editing engine (5.6.9, Cocoa frontend) and the *same* Lexilla lexers (5.5.5) as the Windows build, with the platform-independent Notepad++ C++ logic ported from the original source and the Win32 UI layer recreated in AppKit to look and behave the same.
 - **Reference source (read-only):** `~/Desktop/notepad-plus-plus` — never modified.
 - **Target:** macOS 15 Sequoia (Apple Silicon).
@@ -15,10 +27,10 @@ A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a f
 | [`AGENTS.md`](AGENTS.md) | Project rules: read-only host constraint, documentation-during-development rule, phase workflow |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | **Start here to use it.** The window, the menus, the files, what differs from Windows, and what is not implemented yet |
 | [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md) | **Generated.** Every default key: the Mac chord, the Windows chord it comes from, and the nine keys macOS would not let the port take |
-| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 92-phase pipeline (Phase 0 → Phase 91), **all 92 ✅**, with a log of every completed phase |
+| [`docs/PHASE_LOG.md`](docs/PHASE_LOG.md) | The 97-phase pipeline (Phase 0 → Phase 96), **all 97 ✅**, with a log of every completed phase |
 | [`docs/PORTING_MAP.md`](docs/PORTING_MAP.md) | Full audit of the Windows source: module inventory, dependencies, and which phase ports each module |
 | [`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md) | Windows mechanism → macOS equivalent map (message loop, registry, plugins, printing, …) |
-| [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 716 rows, 568 parity, 4 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |
+| [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) | **Generated** item-by-item checklist of the Windows feature surface (`IDR_M30_MENU` + the tray popup + the two default key tables) against the port's own live menus: 699 menu rows, 568 parity, 4 decided, 0 unexplained. Do not edit — `qa/phase78/checklist.py report` writes it and the harness fails if it differs from the data |
 | [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) | The plugin system: the six-export ABI, the `NPPM_*`/`NPPN_*` channels, and the port's `.bundle` design (loader, host, index, the worked example) |
 | [`docs/PLUGIN_DEVELOPMENT.md`](docs/PLUGIN_DEVELOPMENT.md) | Writing a new plugin for this port: the layout, the six exports, the build target, installing, debugging, and what will not work |
 | [`docs/PLUGIN_MIGRATION.md`](docs/PLUGIN_MIGRATION.md) | Migrating a Windows plugin to the port — what changes, what the compiler catches, and what has no answer here |
