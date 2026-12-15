@@ -69,6 +69,15 @@ BLOCKS = {
 	NOTES: ["release", "limits"],
 }
 
+# The blocks that are generated FROM the release manifest — the artifact table and
+# the state line that quote the artifacts' sizes and digests. `manifest` rewrites the
+# ledger, so it is also the only thing that can keep these two honest: before this
+# was fixed, `zsh qa/phase83/run.sh` rebuilt the artifacts, wrote new digests into
+# release.tsv, and then failed its own `manifest` and `docs` steps because the two
+# blocks still named the previous build. A recorder that leaves the repository
+# inconsistent is not a recorder; it is a two-step command nobody runs twice.
+MANIFEST_BLOCKS = {HANDOVER: ["state"], NOTES: ["release"]}
+
 
 def sha256(path, block=1 << 20):
 	h = hashlib.sha256()
@@ -81,11 +90,11 @@ def sha256(path, block=1 << 20):
 def release_version():
 	"""The version the artifacts are named after, read from the bundle.
 
-	`docs/PACKAGING.md` establishes that the version has one home and four
-	notations, and `qa/phase81/pkg.py plan` proves the bundle, the file names and
-	the About dialog agree. This reads the built bundle's `CFBundleVersion` rather
-	than repeating the number, so the release notes cannot drift from the artifact
-	they describe.
+	It reads the built bundle's `CFBundleVersion` rather than repeating the number,
+	so the release notes cannot drift from the artifact they describe. Note this is
+	the PORT's number (1.0.0), not the upstream one: `docs/PACKAGING.md` "Two
+	versions, because a port has two things to say", and `cmd_reference` checks each
+	axis against the source that owns it.
 	"""
 	app = None
 	for name in sorted(os.listdir(PKG)) if os.path.isdir(PKG) else []:
@@ -101,6 +110,28 @@ def release_version():
 	                     capture_output=True, text=True).stdout.split()
 	version, short, bundle_id = (out + ["", "", ""])[:3]
 	return version, short, bundle_id
+
+
+def upstream_version():
+	"""The release of the Windows program this code was ported FROM, as the port
+	itself states it: the four digits of `NppCore::version()`.
+
+	Read from the source rather than from a bundle, because this axis has nothing to
+	do with packaging — it is a claim about the code inside, and the event this gate
+	watches is the reference moving on without anybody noticing here.
+	"""
+	text = audit.read(os.path.join(PORT, "NppCore", "src", "NppCore.cpp"))
+	m = re.search(r"return\s*\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}", text)
+	return ".".join(m.groups()) if m else None
+
+
+def port_version():
+	"""This repository's own release number, from the seam that owns it
+	(`NppProductName.h`'s `NppPortVersion`) — not from the bundle, which is built
+	FROM it and is the thing being checked."""
+	text = audit.read(os.path.join(PORT, "NppCore", "include", "NppProductName.h"))
+	m = re.search(r'NppPortVersion\s*=\s*L"([0-9][^"]*)"', text)
+	return m.group(1) if m else None
 
 
 def artifacts():
@@ -242,8 +273,20 @@ def gen_state():
 		                   "`python3 tools/package.py all` before this gate")
 	who, meaning = signing()
 	rows = ["| what | value |", "|---|---|"]
-	rows.append("| version (the reference's `VERSION_PRODUCT_VALUE`) | **%s** |"
-	            % version)
+	# A port has two version numbers, and this table used to carry one row labelled
+	# with the *reference's* notation while holding the port's number — true while
+	# they were the same number, false the moment the port began numbering its own
+	# releases. Both axes get a row now, because a reader who is handed one number
+	# cannot tell which product it describes. See docs/PACKAGING.md, "Two versions,
+	# because a port has two things to say".
+	rows.append("| version (this port's own release) | **%s** |" % version)
+	up = upstream_version()
+	if up:
+		d = up.split(".")
+		y = "".join(d[1:]).rstrip("0") or "0"
+		rows.append("| ported from | the upstream release **%s**, which this "
+		            "application reports to plugins as `%s` |"
+		            % (up, "%s.%s" % (d[0], y)))
 	rows.append("| architecture | %s |" % (artifact_arch() or "not built"))
 	for a in arts:
 		rows.append("| `%s` | %s bytes, sha256 `%s…`, built %s |"
@@ -614,35 +657,50 @@ def cmd_manifest(_args):
 		             "bytes": a["bytes"],
 		             "sha256": sha256(path) if a["bytes"].isdigit() else "-",
 		             "mtime": a["mtime"]})
-	audit.write_tsv(os.path.join(GOLDEN, "release.tsv"),
+	ledger = os.path.join(GOLDEN, "release.tsv")
+	before = audit.read(ledger) if os.path.exists(ledger) else None
+	audit.write_tsv(ledger,
 	                "The release manifest: the artifacts of record, their byte sizes "
 	                "and full SHA-256 digests, recomputed by `zsh qa/phase83/run.sh "
 	                "manifest`.",
 	                ["artifact", "kind", "bytes", "sha256", "mtime"], full,
 	                by="qa/phase83/release.py manifest")
 	print("wrote %s: version %s, %d artifact(s)"
-	      % (os.path.relpath(os.path.join(GOLDEN, "release.tsv"), PORT),
-	         version, len(full)))
+	      % (os.path.relpath(ledger, PORT), version, len(full)))
 	for a in full:
 		print("   %-44s %12s bytes  %s…" % (a["artifact"],
 		                                    f"{int(a['bytes']):,}", a["sha256"][:24]))
+	# The ledger moved, so the two documents that quote it moved with it. Re-running
+	# the packaging tool rebuilds the DMG and the zip, and a rebuilt image is not
+	# byte-identical to the last one even when the program inside it is: the digests
+	# move every time, and the tables that quote them would otherwise be left
+	# describing a build that is no longer on disk.
+	if audit.read(ledger) != before:
+		rc = cmd_docs(["--write"], MANIFEST_BLOCKS)
+		if rc:
+			return rc
+		print("      the artifacts moved, so the blocks that quote them were "
+		      "regenerated: %s" % ", ".join("%s:%s" % (d, b)
+		                                    for d, bs in MANIFEST_BLOCKS.items()
+		                                    for b in bs))
 	return 0
 
 
-def cmd_docs(args):
+def cmd_docs(args, blocks=None):
 	d80 = p80()
 	d80.NOTICE = ("<!-- generated by qa/phase83/release.py docs — the `%s` block; do "
 	              "not edit it, run `python3 qa/phase83/release.py docs --write` -->")
 	write = "--write" in args
+	blocks = blocks or BLOCKS
 	drift = []
-	for doc, blocks in BLOCKS.items():
+	for doc, names in blocks.items():
 		path = os.path.join(PORT, doc)
 		if not os.path.exists(path):
 			print("phase83: %s does not exist yet" % doc, file=sys.stderr)
 			return 1
 		original = d80.read(path)
 		text = original
-		for name in blocks:
+		for name in names:
 			try:
 				body = gen(name)
 			except Exception as exc:				# noqa: BLE001
@@ -665,9 +723,9 @@ def cmd_docs(args):
 			print("phase83: the %s block disagrees with the data — regenerate" % name,
 			      file=sys.stderr)
 		return 1
-	seen = sum(len(b) for b in BLOCKS.values())
-	print("ok:   all %d generated blocks in %s agree with the data"
-	      % (seen, " and ".join(sorted(BLOCKS))))
+	seen = sum(len(b) for b in blocks.values())
+	print("ok:   all %d generated block(s) in %s agree with the data"
+	      % (seen, " and ".join(sorted(blocks))))
 	return 0
 
 
@@ -808,16 +866,49 @@ def cmd_reference_version(_args):
 		      "where", file=sys.stderr)
 		return 1
 	want = m.group(1)
+
+	# This used to be one equation — "the artifacts are named what the reference
+	# releases" — and it was wrong in a way that only a port can get into. A port
+	# has two versions and they answer different questions:
+	#
+	#   the UPSTREAM version (8.9.9.1) says which release of the Windows program
+	#   this code was ported from. It is what NppCore::version() returns, what
+	#   NPPM_GETNPPVERSION answers in its internal notation, and the number this
+	#   gate exists to watch: if the reference moves on and nobody notices, the
+	#   release notes are quietly describing a different program.
+	#   the PORT version (1.0.0) says which release of THIS repository a person
+	#   downloaded. It is what the bundle declares, what the artifacts are named
+	#   after and what the GitHub release is tagged.
+	#
+	# Equating them meant the second number could not exist. So: two checks, one per
+	# axis, each comparing against the source that owns it rather than against a
+	# copy of the other.
+	up = upstream_version()
+	if up is None:
+		print("phase83: NppCore::version() is not readable in NppCore/src/NppCore.cpp — "
+		      "the port's upstream axis has no home for this gate to read", file=sys.stderr)
+		return 1
+	if up != want:
+		print("phase83: the reference releases %s and the port says it was ported from %s"
+		      % (want, up), file=sys.stderr)
+		return 1
+
 	have, _short, _id = release_version()
 	if have is None:
 		print("phase83: no artifacts under build/pkg/ to compare with", file=sys.stderr)
 		return 1
-	if have != want:
-		print("phase83: the reference releases %s and the artifacts are named %s"
-		      % (want, have), file=sys.stderr)
+	port = port_version()
+	if port is None:
+		print("phase83: NppPortVersion is not readable in NppCore/include/NppProductName.h",
+		      file=sys.stderr)
 		return 1
-	print("ok:   the reference's VERSION_PRODUCT_VALUE (%s) is the version the "
-	      "artifacts carry" % want)
+	if have != port:
+		print("phase83: the artifacts are named %s and the seam says the port is %s — one "
+		      "of them is stale, and the one a person acts on is the file name"
+		      % (have, port), file=sys.stderr)
+		return 1
+	print("ok:   the reference releases %s and the port says it was ported from %s; the "
+	      "artifacts carry the port's own %s" % (want, up, port))
 	return 0
 
 

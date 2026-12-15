@@ -148,7 +148,7 @@ NOISE_FILTER='eventMessage CONTAINS "CUICatalog" OR eventMessage CONTAINS "curso
 # it is not launch noise — the paste the user reported has no shutdown lines.
 # Removing it would be a Phase-21 seam change, which is not this phase's to make.
 STDERR_OK=(
-	'^Textoryx v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
+	'^Textoryx v[0-9.]+ \(port of Notepad\+\+ [0-9.]+\) — NppCore linked, C\+\+ ABI OK$'
 	'^NppPluginsManager: [0-9]+ plugin\(s\) loaded from .*index record\(s\).*'
 	'^NppInstance: receiver listening \(.*\)$'
 	'^ApplePersistenceIgnoreState: .*'

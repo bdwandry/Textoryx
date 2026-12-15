@@ -48,9 +48,18 @@ namespace NppCore
 	std::string versionString();
 
 	// resource.h:26 — VERSION_PRODUCT_VALUE ("8.9.9.1"): the file-version
-	// resource's product version, and the field the packaged artifacts are named
+	// resource's product version, and the field the reference's packages are named
 	// after (the reference's packages are `npp.<this>.Installer.x64.exe`).
 	std::string versionProductString();
+
+	// This port's own release number — "1.0.0", from NppProductName.h.
+	//
+	// It is a DIFFERENT FACT from version(), not a second spelling of it: the four
+	// numbers there are the upstream release this port was made from and what
+	// plugins gate features on, while this one is what the bundle declares, what the
+	// artifact files and the disk volume are named after, and what the GitHub release
+	// is tagged. Conflating them would either lie to a plugin or rename a release.
+	std::string portVersion();
 
 	// resource.h:25 — VERSION_INTERNAL_VALUE ("8.991"): the X.Y form, made by the
 	// rule written above that line ("if VERSION_DIGITALVALUE == 4,7,1,0 then

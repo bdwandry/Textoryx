@@ -227,6 +227,11 @@ unmount_dmg() { hdiutil detach "$VOL" -force >/dev/null 2>&1; sleep 1; }
 # The version the artifacts are named after, read from the built bundle — the same
 # file the tool reads it from, and step_plan is what ties it to the source.
 VERSION=$(plutil -extract CFBundleVersion raw "$REL_APP/Contents/Info.plist" 2>/dev/null)
+# The UPSTREAM release this code was ported from, read out of the version block rather
+# than repeated here: the launch line names both numbers, and a check that looked only
+# at the bundle's own would stay green when the second half disappeared.
+UPSTREAM=$(sed -nE 's/.*return[[:space:]]*\{[[:space:]]*([0-9]+)[[:space:]]*,[[:space:]]*([0-9]+)[[:space:]]*,[[:space:]]*([0-9]+)[[:space:]]*,[[:space:]]*([0-9]+)[[:space:]]*\}.*/\1.\2.\3.\4/p' \
+	"$PORT/NppCore/src/NppCore.cpp" | head -1)
 ARCH=$(uname -m)
 # The artifact stem, asked of the tool that writes the names. The reference's scheme
 # is `<stem>.<version>.<kind>.<arch>.<ext>` (installer/nppSetup.nsi:42-46,
@@ -385,8 +390,15 @@ step_run() {
 		say "    reached the instance receiver in ${i}s: $(grep -m1 'receiver listening' "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] //')"
 		[[ -S $inst/nppInstance.sock ]] || bad "run: no socket at $inst/nppInstance.sock"
 	fi
-	grep -q "Textoryx v$VERSION — NppCore linked" "$log" \
-		|| bad "run: the launch does not report v$VERSION — the bundle's version and the app's disagree"
+	# The launch line is the port's identity in one sentence: the release of THIS
+	# project the person installed, then the upstream release that code was ported
+	# from. Both are required — the bundle's version agreeing with the first half is
+	# the disagreement a user finds in Finder, and a missing second half would leave
+	# a reader comparing the dialog with a plugin's compatibility answer and finding
+	# no number in common.
+	[[ -n $UPSTREAM ]] || bad "run: the version block in NppCore/src/NppCore.cpp is not readable, so the launch line cannot be checked"
+	grep -qF "Textoryx v$VERSION (port of Notepad++ $UPSTREAM) — NppCore linked" "$log" \
+		|| bad "run: the launch does not report the port's $VERSION ported from $UPSTREAM — the bundle's version, the version block and the app's own line disagree"
 	local n=$(grep -c "FAIL:" "$log")
 	[[ ${n:-0} == 0 ]] || bad "run: $n FAIL line(s) in the launch from the image"
 	# The user's own settings tree must be untouched by a launch that was told where

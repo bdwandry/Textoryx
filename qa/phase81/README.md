@@ -53,22 +53,32 @@ Every number in the harness comes from a tool the port does not control:
 | the zip preserved the signature | the unpacked bundle | `codesign --verify --strict` |
 | the architecture is one slice | the built executable | `lipo -archs` |
 
-## The one version, in four notations
+## Two versions, and the four notations of one of them
 
-`NppCore::version()` returns `{8, 9, 9, 1}` and nothing else is written down. The
-reference keeps one version in its `VERSIONINFO` resource and spells it four ways
-(`resource.h:20-30`); the port derives the same four from the same four numbers,
-including the internal notation's odd rule (`8, 9, 9, 1` → `8.991`, because the
-reference's own comment says "if VERSION_DIGITALVALUE == 4, 7, 1, 0, then X = 4,
-Y = 71"). `pkg.py plan` re-derives the notations in Python and fails if the
-bundle, the artifact file names or the Debug Info dialog's first line disagree.
-Before this phase the bundle said `1.0` while the app reported `8.991`.
+`NppCore::version()` returns `{8, 9, 9, 1}` — the **upstream** release this code was
+ported from — and nothing else is written down. The reference keeps one version in
+its `VERSIONINFO` resource and spells it four ways (`resource.h:20-30`); the port
+derives the same four from the same four numbers, including the internal notation's
+odd rule (`8, 9, 9, 1` → `8.991`, because the reference's own comment says "if
+VERSION_DIGITALVALUE == 4, 7, 1, 0, then X = 4, Y = 71"). `pkg.py plan` re-derives
+the notations in Python and fails if the version block's own notations disagree.
 
-| | value |
-|---|---|
-| artifact | `textoryx.8.9.9.1.Installer.arm64.dmg` (5.7 MB), `textoryx.8.9.9.1.portable.arm64.zip` (5.4 MB) |
-| `CFBundleVersion` / `CFBundleShortVersionString` | `8.9.9.1` / `8.9.9` |
-| the app reports | `Notepad++ v8.9.9.1`, and `8.991` to `NPPM_GETNPPVERSION` |
+A port then has a second number to carry, and Phase 98 split the axes: the bundle
+and the artifact file names carry **this project's** release (`NppPortVersion`,
+`1.0.0`), while the upstream number stays what plugins are told. `pkg.py plan`
+checks each axis against the source that owns it, so neither number can be renamed
+by editing the other. `docs/PACKAGING.md`, "Two versions, because a port has two
+things to say", is the rule; this section only records what the gate reads. Before
+Phase 81 the bundle said `1.0` while the app reported `8.991`; between Phase 81 and
+Phase 98 both sides agreed on the *upstream* number, which was the same kind of
+mistake seen from the other side.
+
+| | value | read from |
+|---|---|---|
+| artifact | `textoryx.1.0.0.Installer.arm64.dmg`, `textoryx.1.0.0.portable.arm64.zip` | the port's release |
+| `CFBundleVersion` / `CFBundleShortVersionString` | `1.0.0` / `1.0.0` | the port's release |
+| the version line | `Textoryx v1.0.0 (port of Notepad++ 8.9.9.1)` | both |
+| `NPPM_GETNPPVERSION` | `8.991` | the upstream release |
 
 ## The install map: 26 destinations, 12 in the bundle, 14 Tier-4
 

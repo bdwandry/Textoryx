@@ -13,22 +13,36 @@ namespace NppCore
 		return {8, 9, 9, 1};
 	}
 
+	std::string portVersion()
+	{
+		// The port's own release, from the seam. Deliberately NOT derived from
+		// version(): that struct is the upstream release, and the day this port is
+		// rebased on a newer one the two numbers move independently — upstream's
+		// because the code being ported changed, this one because a release of the
+		// port was cut. Tying them together would make the second event invisible.
+		return NppPortVersionUtf8;
+	}
+
 	std::string versionString()
 	{
 		// resource.h:22 — `#define NOTEPAD_PLUS_VERSION L"Notepad++ v8.9.9.1"`.
-		// The reference builds that string from the same four numbers it puts in
-		// the file-version resource, so this is the same derivation, not a copy of
-		// the literal: change version() and every notation moves with it. The one
-		// difference is the name in front of the number — the reference names
-		// itself, this line names Textoryx (NppProductName.h), because the string
-		// is what the About dialog and the Debug Info dialog's first line show as
-		// the identity of the running program. The *number* stays the reference's:
-		// 8.9.9.1 is the release this port was made from, and docs/PACKAGING.md
-		// keeps the port's own milestone on a separate axis.
+		// The reference names itself and one number, because for it there is only
+		// one number to name. This line carries two, because for a port there are:
+		// the release of THIS project that the person installed (portVersion(), and
+		// the same value the bundle, the artifact file name and the disk volume
+		// carry), and the upstream release that code was ported from, spelled out
+		// rather than implied.
+		//
+		// Showing only the upstream number was the old behaviour, and it was a
+		// small lie: a reader comparing the About dialog with the GitHub release
+		// they downloaded saw 8.9.9.1 against a tag of 1.0.0 and could not tell
+		// which of the two was broken. Showing only the port's own number would be
+		// the opposite lie — the compatibility questions plugins ask are answered by
+		// the upstream number, which is why versionInternalString() stays 8.991.
 		const Version v = version();
 		std::ostringstream oss;
-		oss << NppProductNameUtf8 << " v" << v.major << '.' << v.minor << '.'
-		    << v.patch << '.' << v.rev;
+		oss << NppProductNameUtf8 << " v" << portVersion() << " (port of Notepad++ "
+		    << v.major << '.' << v.minor << '.' << v.patch << '.' << v.rev << ')';
 		return oss.str();
 	}
 

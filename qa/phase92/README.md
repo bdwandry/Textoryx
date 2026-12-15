@@ -33,7 +33,7 @@ unreproducible: it was reproducible, just not on the surface being read.
 
 | records | the line | whose, and what Phase 92 did |
 |---|---|---|
-| 4 | `Notepad++ v8.9.9.1 — NppCore linked, C++ ABI OK`, `NppPluginsManager: N plugin(s) loaded …`, `NppInstance: receiver listening (…)`, and the quit-path marker | **the port's own** — kept, deliberately: they are the four lines that say a boot happened, and four other harnesses grep for them |
+| 4 | `Textoryx v1.0.0 (port of Notepad++ 8.9.9.1) — NppCore linked, C++ ABI OK`, `NppPluginsManager: N plugin(s) loaded …`, `NppInstance: receiver listening (…)`, and the quit-path marker | **the port's own** — kept, deliberately: they are the four lines that say a boot happened, and four other harnesses grep for them |
 | 9 | `[Connection] Unable to get remoteObjectProxy …` ×4, `[Connection] Unable to re-register with Process Instance Registry …` ×3, `[Connection] Will NOT re-try to establish the connection`, `[Application] Error registering app with AppIntents framework: …` | **AppIntents**, and not removable without a signing identity — see below |
 | 1, sometimes | `[Common] Unable to obtain a task name port right for pid 174: (os/kern) failure (0x5)` | **BaseBoard**, about a system process (pid 174 is not the port). Reported, not pinned: it appeared in 1 of 3 runs |
 | a run, Debug only | `[PreviewsAgentExecutorLibrary] Looking up debug dylib install name` … `Found debug dylib install name string \`@rpath/Textoryx.debug.dylib\`` … `Debug dylib handle: 0x6f738a20` … | **Xcode's debug-dylib injection** — **fixed**, see below. Its line count is deliberately not pinned; the row that is pinned says **0** |

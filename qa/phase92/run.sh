@@ -190,8 +190,12 @@ MSG_PREFIX='^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+( ?[-+][0-9]{4})? Textoryx\[[0-9
 
 # Lines the port prints on purpose. The first three are the launch; the last is
 # the quit path, which a SIGTERM'd instance writes (Phase 21's seam marker).
+# The launch line names TWO numbers on purpose — this port's own release and the
+# upstream release its code came from — so the pattern names both: a build that
+# dropped either half is a build whose About dialog no longer tells a reader which
+# product the number belongs to.
 OWN=(
-	'^Textoryx v[0-9.]+ — NppCore linked, C\+\+ ABI OK$'
+	'^Textoryx v[0-9.]+ \(port of Notepad\+\+ [0-9.]+\) — NppCore linked, C\+\+ ABI OK$'
 	'^NppPluginsManager: [0-9]+ plugin\(s\) loaded from .*index record\(s\).*'
 	'^NppInstance: receiver listening \(.*\)$'
 	'^p21: applicationWillTerminate$'

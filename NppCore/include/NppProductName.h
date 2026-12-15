@@ -73,3 +73,20 @@ inline constexpr const wchar_t* NppLegacySettingsFolderName = L"Notepad++";
 // installer, and this one offers this product's own builds.
 inline constexpr const wchar_t* NppReleasesUrl =
 	L"https://github.com/bdwandry/Textoryx/releases";
+
+// The port's OWN release number, on its own axis.
+//
+// The four numbers in `NppCore::version()` are the upstream release this port was
+// made from — 8, 9, 9, 1 — and they stay exactly as they are: they are what
+// `NPPM_GETNPPVERSION` answers and what plugins gate their features on, so bumping
+// them here would tell a plugin it is running against a build of Notepad++ that has
+// never existed. What a person downloads and installs, though, is a release of THIS
+// project, and that number is 1.0.0: it is what the bundle declares, what the
+// artifact files are named after, what the mounted volume is called and what the
+// GitHub release is tagged.
+//
+// Both facts are in the one line the About dialog shows. That is deliberate — a
+// reader who is given only "1.0.0" cannot tell which product the number belongs to,
+// and a reader given only "8.9.9.1" will look for a Windows updater that is not here.
+inline constexpr const wchar_t* NppPortVersion = L"1.0.0";
+inline constexpr const char* NppPortVersionUtf8 = "1.0.0";

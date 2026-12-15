@@ -145,10 +145,14 @@ reproducible, every Release build dirties `qa/phase83/golden/release.tsv`,
 them if the build was only a test.
 
 Artifacts go to `build/pkg/<version>/` and are named the way the reference names
-its own (`nppSetup.nsi:42-46`): `textoryx.8.9.9.1.Installer.arm64.dmg` and
-`textoryx.8.9.9.1.portable.arm64.zip`. The version comes from `NppCore::version()`, the
-same struct the About dialog and `NPPM_GETNPPVERSION` answer from, so the bundle,
-the file name and the application cannot disagree.
+its own (`nppSetup.nsi:42-46`): `textoryx.1.0.0.Installer.arm64.dmg` and
+`textoryx.1.0.0.portable.arm64.zip`. The `<version>` there is the **port's** release
+— `NppProductName.h`'s `NppPortVersion`, which is also what the bundle declares —
+not the upstream number `NppCore::version()` reports to plugins. A port has two
+versions and they answer different questions; `docs/PACKAGING.md`, "Two versions,
+because a port has two things to say", is the rule, and `qa/phase81/pkg.py plan`
+fails the package when the bundle, the file names and the About dialog stop agreeing
+about which release of *this* project a person downloaded.
 
 | | build tree (`xcodebuild`) | package (`tools/package.py`) |
 |---|---|---|

@@ -30,26 +30,33 @@
 	     (NppCore::version() = VERSION_DIGITALVALUE 8, 9, 9, 1) and spells it out
 	     here as the two fields a bundle has:
 
-	       CFBundleShortVersionString = 8.9.9    ← VERSION_PRODUCT_VALUE's first
-	                                               three fields, the form this key
-	                                               requires (up to three integers)
-	       CFBundleVersion            = 8.9.9.1  ← VERSION_PRODUCT_VALUE verbatim,
-	                                               the field the reference's own
-	                                               packages are named after
-	                                               (npp.8.9.9.1.Installer.x64.exe)
+	       CFBundleShortVersionString = 1.0.0    ← the PORT's own release, NppProductName.h's
+	                                               NppPortVersion
+	       CFBundleVersion            = 1.0.0  ← the same, and the field the artifact
+	                                               files and the mounted volume are
+	                                               named after (the reference names
+	                                               its own npp.8.9.9.1.Installer.x64.exe;
+	                                               this names textoryx.1.0.0.Installer.arm64.dmg)
 
-	     The number the *application* reports to plugins and to NPPM_GETNPPVERSION
-	     is the internal notation of the same version — "8.991" (resource.h:25,
-	     NppAppDefaults.h) — and `qa/phase81/pkg.py` fails the package unless the
-	     bundle, the Debug Info dialog's first line and the artifact file name all
-	     come from that one struct. Before this phase the bundle said 1.0 while the
-	     app reported 8.991, which is the disagreement a user finds by looking at
-	     Finder. See docs/PACKAGING.md, "One version, in the reference's
-	     four notations". -->
+	     The number the *upstream* is at — 8.9.9.1, NppCore::version() — is a different
+	     fact and is NOT what these two keys carry. It is still what the application
+	     reports to plugins, in the internal notation "8.991" (resource.h:25,
+	     NppAppDefaults.h, NPPM_GETNPPVERSION), because a plugin gating on 8.991 is
+	     asking about the code that was ported, not about which release of this
+	     repository was cut. Both numbers appear in the About dialog and the Debug Info
+	     dialog's first line (NppCore::versionString()): `Textoryx v1.0.0 (port of
+	     Notepad++ 8.9.9.1)`.
+
+	     qa/phase81/pkg.py fails the package unless the bundle, the Debug Info line and
+	     the artifact file name agree on the PORT's number — the disagreement a user
+	     finds by looking at Finder. Before Phase 81 the bundle said 1.0 while the app
+	     reported 8.991; after the port began numbering its own releases the two agreed
+	     on the port's number again, which is the same rule with the right axis chosen.
+	     See docs/PACKAGING.md, "Two versions, because a port has two things to say". -->
 	<key>CFBundleShortVersionString</key>
-	<string>8.9.9</string>
+	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>8.9.9.1</string>
+	<string>1.0.0</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSHighResolutionCapable</key>

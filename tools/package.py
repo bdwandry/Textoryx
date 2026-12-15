@@ -132,7 +132,13 @@ def arch_name():
 
 
 def product_version(config):
-	"""CFBundleVersion — the reference's VERSION_PRODUCT_VALUE (resource.h:26)."""
+	"""CFBundleVersion — the PORT's own release number ("1.0.0").
+
+	It names the artifacts and the mounted volume, exactly as the reference's
+	CFBundleVersion names its `npp.<version>.Installer.x64.exe`. It is NOT the
+	upstream version: that is `NppCore::version()` (8.9.9.1) and it stays what
+	plugins are told. See NppProductName.h's NppPortVersion.
+	"""
 	b = bundle_path(config)
 	with open(os.path.join(b, "Contents", "Info.plist"), "rb") as fh:
 		info = plistlib.load(fh)

@@ -32,7 +32,7 @@ Artifacts land in `build/pkg/<version>/`. Set `NPP_SIGN_IDENTITY` to a
 `Developer ID Application: …` identity to get a distributable bundle; without it
 the bundle is signed ad-hoc, which means "this machine only".
 
-## One version, in the reference's four notations
+## Two versions, because a port has two things to say
 
 Windows keeps its version in one place — `notepad++.exe`'s `VERSIONINFO`
 resource — and everything reads it from there: Explorer's properties sheet, the
@@ -44,37 +44,58 @@ The reference spells that one number four ways (`PowerEditor/src/resource.h:20-3
 
 | Notation | Value | Where it is used |
 |---|---|---|
-| `NOTEPAD_PLUS_VERSION` | `Notepad++ v8.9.9.1` | the About dialog's Debug Info, first line (`AboutDlg.cpp:272`) — the port's own first line is the same shape with this product's name, see below |
+| `NOTEPAD_PLUS_VERSION` | `Notepad++ v8.9.9.1` | the About dialog's Debug Info, first line (`AboutDlg.cpp:272`) |
 | `VERSION_INTERNAL_VALUE` | `8.991` | `NPPM_GETNPPVERSION`, the plugin index's gate |
 | `VERSION_PRODUCT_VALUE` | `8.9.9.1` | the file-version resource, the package name |
 | `VERSION_DIGITALVALUE` | `8, 9, 9, 1` | the four fields the other three are made of |
 
-The port has the same single source: `NppCore::version()` returns the four
-numbers, and the three strings are derived from them by the rules the reference
-writes above its own defines — including the rule for the internal notation
-("should be X.Y : ie. if VERSION_DIGITALVALUE == 4, 7, 1, 0, then X = 4, Y = 71"),
-which is why 8, 9, 9, 1 is `8.991` and not `8.9910`.
+The port has the same single source for all four: `NppCore::version()` returns the
+four numbers, and the three strings are derived from them by the rules the
+reference writes above its own defines — including the rule for the internal
+notation ("should be X.Y : ie. if VERSION_DIGITALVALUE == 4, 7, 1, 0, then X = 4,
+Y = 71"), which is why 8, 9, 9, 1 is `8.991` and not `8.9910`.
 
-**The name in that first notation is the one thing that is not the reference's.**
-`NppCore::versionString()` builds the Debug Info line from `version()` plus
-`NppProductName` (`NppCore/include/NppProductName.h`), so it reads
-`Textoryx v8.9.9.1` — the derivation, not a literal, which is what keeps the name
-and the number from ever being updated separately. The *number* stays the
-reference's own: 8.9.9.1 is the release this port was made from, and a plugin's
-version gate (`NPPM_GETNPPVERSION`) then behaves exactly as it does on Windows.
+**A port then has to answer a question the reference never asks: which product is
+this number about?** So there are two numbers, on two axes, and conflating them is
+a real error in either direction:
 
-The bundle has exactly two version fields, and both are the same version:
+| Axis | Value | Lives in | Answers |
+|---|---|---|---|
+| **upstream** | `8.9.9.1` | `NppCore::version()` (the four digits) | which release of the Windows program this code was ported from |
+| **port** | `1.0.0` | `NppProductName.h`'s `NppPortVersion` | which release of *this repository* a person downloaded |
+
+The upstream number is the one plugins and compatibility questions use.
+`NPPM_GETNPPVERSION` still answers `8.991`, because a plugin gating on `8.991` is
+asking about the code that was ported, and telling it otherwise would advertise a
+build of Notepad++ that has never existed. The port number is the one a person
+acts on: it is what the bundle declares, what the artifact files are named after,
+what the mounted volume is called and what the GitHub release is tagged.
+
+Both appear in the About dialog and the Debug Info line, which
+`NppCore::versionString()` builds from `portVersion()` plus `version()` plus
+`NppProductName` — so it reads **`Textoryx v1.0.0 (port of Notepad++ 8.9.9.1)`**.
+Neither number is a literal, which is what keeps a rebase (upstream moves) and a
+release cut (this project moves) from being the same edit. Showing only the
+upstream number was the old behaviour, and it meant a reader comparing the About
+dialog with the release they had downloaded saw `8.9.9.1` against a tag of `1.0.0`
+and could not tell which of the two was broken.
+
+The bundle has exactly two version fields and both carry the **port's** version:
 
 | Info.plist key | Value | Why that form |
 |---|---|---|
-| `CFBundleShortVersionString` | `8.9.9` | the user-visible version; macOS takes at most three integers, so it is the product notation's first three fields |
-| `CFBundleVersion` | `8.9.9.1` | the build version; the reference's `VERSION_PRODUCT_VALUE` verbatim, which is also the field the artifacts are named after |
+| `CFBundleShortVersionString` | `1.0.0` | the user-visible version; macOS takes at most three integers, and the port's number fits |
+| `CFBundleVersion` | `1.0.0` | the field the artifacts and the mounted volume are named after, the counterpart of the reference naming its own `npp.8.9.9.1.Installer.x64.exe` |
 
 `qa/phase81/pkg.py plan` reads the four numbers out of `NppCore/src/NppCore.cpp`,
 derives the notations itself, and fails if the built bundle, the artifact file
-names, or the Debug Info dialog's version line disagree with them. Before this
-phase the bundle said `1.0` while the application reported `8.991` — a
-disagreement a user finds by looking at Finder.
+names, or the Debug Info dialog's version line disagree. `qa/phase83/release.py
+reference` checks each axis against the source that owns it: the reference's
+`VERSION_PRODUCT_VALUE` against `NppCore::version()`, and the artifact names
+against `NppPortVersion`. Before Phase 81 the bundle said `1.0` while the
+application reported `8.991` — the disagreement a user finds in Finder; before the
+port began numbering its own releases, both sides agreed on the *upstream* number,
+which was the same kind of mistake seen from the other side.
 
 ## What a release consists of
 
@@ -82,8 +103,8 @@ disagreement a user finds by looking at Finder.
 <!-- generated by qa/phase81/pkg.py artifacts — do not edit this block; run `python3 qa/phase81/pkg.py docs --write` -->
 | Artifact | Kind | The reference's counterpart |
 |---|---|---|
-| `textoryx.8.9.9.1.Installer.arm64.dmg` | Installer | `npp.8.9.9.1.Installer.x64.exe` |
-| `textoryx.8.9.9.1.portable.arm64.zip` | portable | `npp.8.9.9.1.portable.x64.zip` |
+| `textoryx.1.0.0.Installer.arm64.dmg` | Installer | `npp.8.9.9.1.Installer.x64.exe` |
+| `textoryx.1.0.0.portable.arm64.zip` | portable | `npp.8.9.9.1.portable.x64.zip` |
 
 | Not shipped | Why not |
 |---|---|
@@ -91,7 +112,7 @@ disagreement a user finds by looking at Finder.
 | `minimalist` | the reference's minimalist package is the portable package minus the optional folders; a bundle cannot be partially shipped — its resources are sealed |
 | `uninstaller` | the uninstaller exists because Windows keeps registry entries and a Start-Menu group; deleting the bundle and the settings folder is the whole uninstall here |
 
-Identity of this run: version **8.9.9.1** (short `8.9.9`, bundle id `org.textoryx.macos`), architecture **arm64**, signing identity **-** (ad-hoc: it runs where it was built, and Gatekeeper will not accept it elsewhere), hardened runtime **on**, volume name `Textoryx 8.9.9`. `tools/package.py plan --json` is the source of this table, so the document and the tool cannot disagree about what a release consists of.
+Identity of this run: the port's own release **1.0.0** (short `1.0.0`, bundle id `org.textoryx.macos`), ported from the upstream release **8.9.9.1**, architecture **arm64**, signing identity **-** (ad-hoc: it runs where it was built, and Gatekeeper will not accept it elsewhere), hardened runtime **on**, volume name `Textoryx 1.0.0`. `tools/package.py plan --json` is the source of this table, so the document and the tool cannot disagree about what a release consists of.
 <!-- END GENERATED: artifacts -->
 
 The reference's four artifact kinds answer four different questions, and two of

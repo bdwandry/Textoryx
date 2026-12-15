@@ -93,18 +93,44 @@ def version_block():
 
 
 def version_forms(v):
-	"""The reference's three notations of one version (resource.h:22-26), derived
-	by the rules the reference writes for them — the same derivation
-	NppCore.cpp implements, spelled in Python so the two can be compared."""
+	"""The reference's three notations of the UPSTREAM version (resource.h:22-26),
+	derived by the rules the reference writes for them — the same derivation
+	NppCore.cpp implements, spelled in Python so the two can be compared.
+
+	These are the notations of the release of the Windows program this code was
+	ported FROM. They are not what the bundle declares or what the artifacts are
+	named after: a port has a second number for that, and `port_version()` reads it.
+	"""
 	major, minor, patch, rev = v
 	product = "%d.%d.%d.%d" % v
 	digits = "%d%d%d" % (minor, patch, rev)
 	return {
-		"display": "Textoryx v%s" % product,
 		"product": product,
 		"short": "%d.%d.%d" % (major, minor, patch),
 		"internal": "%d.%s" % (major, digits.rstrip("0") or "0"),
 	}
+
+
+def port_version():
+	"""This port's OWN release number, from `NppProductName.h`'s `NppPortVersion`.
+
+	Read from the seam rather than from the bundle, because the bundle is built from
+	it and is one of the things being checked. See docs/PACKAGING.md, "Two versions,
+	because a port has two things to say".
+	"""
+	text = d80.read(os.path.join(PORT, "NppCore", "include", "NppProductName.h"))
+	m = re.search(r'NppPortVersion\s*=\s*L"([0-9][^"]*)"', text)
+	if not m:
+		bad("%s no longer declares NppPortVersion — the port's own release number has "
+		    "no home for this gate to read" % "NppProductName.h")
+		return None
+	return m.group(1)
+
+
+def display_form(port, forms):
+	"""The version line the About dialog and the Debug Info dialog show, as the
+	reference's `NOTEPAD_PLUS_VERSION` shape with the two numbers a port has."""
+	return "Textoryx v%s (port of Notepad++ %s)" % (port, forms["product"])
 
 
 def bundle_info(app):
@@ -451,22 +477,32 @@ def gen_artifacts():
 	if not plan:
 		return ""
 	rows = ["| Artifact | Kind | The reference's counterpart |", "|---|---|---|"]
+	# The counterpart column names the REFERENCE's file, so `<ver>` is the UPSTREAM
+	# version, not this product's: `npp.8.9.9.1.Installer.x64.exe` is what the
+	# reference actually shipped, and writing the port's 1.0.0 there would invent a
+	# Windows release that never happened. The artifact column carries the port's own
+	# number, because that is the release a person downloads here.
+	v = version_block()
+	up = version_forms(v) if v else None
+	ver = up["product"] if up else plan["version"]
 	for name, a in plan["artifacts"].items():
 		rows.append("| `%s` | %s | `%s` |"
 		            % (os.path.basename(a["path"]), a["kind"],
-		               a["reference_counterpart"].replace("<ver>", plan["version"])))
+		               a["reference_counterpart"].replace("<ver>", ver)))
 	rows.append("")
 	rows.append("| Not shipped | Why not |")
 	rows.append("|---|---|")
 	for name, why in plan["not_shipped"].items():
 		rows.append("| `%s` | %s |" % (name, why))
 	rows.append("")
-	rows.append("Identity of this run: version **%s** (short `%s`, bundle id `%s`), "
+	rows.append("Identity of this run: the port's own release **%s** (short `%s`, "
+	            "bundle id `%s`), ported from the upstream release **%s**, "
 	            "architecture **%s**, signing identity **%s** (%s), hardened runtime "
 	            "**%s**, volume name `%s`. `tools/package.py plan --json` is the "
 	            "source of this table, so the document and the tool cannot disagree "
 	            "about what a release consists of."
 	            % (plan["version"], plan["short_version"], plan["bundle_id"],
+	               up["product"] if up else "unknown",
 	               plan["arch"], plan["identity"],
 	               "ad-hoc: it runs where it was built, and Gatekeeper will not "
 	               "accept it elsewhere" if plan["tier"] == "adhoc" else
@@ -539,42 +575,69 @@ def mode_plan(_argv):
 	if not v:
 		return 1
 	forms = version_forms(v)
+	port = port_version()
+	if port is None:
+		return 1
+	# macOS takes at most three integers in CFBundleShortVersionString, so the short
+	# form is the port version's first three fields — the same rule the reference's
+	# own short form follows, applied to the axis the bundle actually carries.
+	port_short = ".".join(port.split(".")[:3])
 
-	# The version identity: one version, four notations, three places.
-	if plan["version"] != forms["product"]:
-		bad("the artifact version is %s and the version block says %s"
-		    % (plan["version"], forms["product"]))
+	# The two axes, each checked against the source that owns it. Equating them is
+	# the mistake this block used to make: it demanded that the bundle and the
+	# artifact names carry the UPSTREAM number, which left no way for the port to
+	# ever ship a release of itself.
+	if plan["version"] != port:
+		bad("the artifact version is %s and the seam says the port is %s"
+		    % (plan["version"], port))
 	else:
-		good("artifact version %s is NppCore::version()'s product notation"
-		     % plan["version"])
-	if plan["short_version"] != forms["short"]:
-		bad("CFBundleShortVersionString is %s and the version block says %s"
-		    % (plan["short_version"], forms["short"]))
+		good("artifact version %s is NppPortVersion, the port's own release" % port)
+	if plan["short_version"] != port_short:
+		bad("CFBundleShortVersionString is %s and the port version %s gives %s"
+		    % (plan["short_version"], port, port_short))
 	else:
-		good("CFBundleShortVersionString %s matches the same version's first three "
-		     "fields" % plan["short_version"])
+		good("CFBundleShortVersionString %s is the port version's first three fields"
+		     % plan["short_version"])
 	if os.path.isdir(RELEASE_APP):
 		info = bundle_info(RELEASE_APP)
-		if str(info.get("CFBundleVersion")) != forms["product"]:
-			bad("the built bundle's CFBundleVersion is %r, not %s"
-			    % (info.get("CFBundleVersion"), forms["product"]))
-		if str(info.get("CFBundleShortVersionString")) != forms["short"]:
+		if str(info.get("CFBundleVersion")) != port:
+			bad("the built bundle's CFBundleVersion is %r, not the port version %s"
+			    % (info.get("CFBundleVersion"), port))
+		if str(info.get("CFBundleShortVersionString")) != port_short:
 			bad("the built bundle's CFBundleShortVersionString is %r, not %s"
-			    % (info.get("CFBundleShortVersionString"), forms["short"]))
-		good("the built bundle carries the version the application reports "
-		     "(%s / %s)" % (info.get("CFBundleVersion"),
-		                    info.get("CFBundleShortVersionString")))
-		# The Debug Info dialog's first line is the reference's NOTEPAD_PLUS_VERSION
-		# (AboutDlg.cpp:272), which is the display notation of the same number.
+			    % (info.get("CFBundleShortVersionString"), port_short))
+		good("the built bundle carries the port's own release (%s / %s)"
+		     % (info.get("CFBundleVersion"),
+		        info.get("CFBundleShortVersionString")))
+		# The version line is the reference's NOTEPAD_PLUS_VERSION slot
+		# (AboutDlg.cpp:272) and it is the one place BOTH numbers appear together,
+		# because a reader who is given only one of them cannot tell which product it
+		# describes. So the check names both: the upstream notations still have to be
+		# the version block's, and they still have to be what plugins are told.
 		npp = d80.read(os.path.join(PORT, "Sources", "App", "NppAboutInfoDialogs.mm"))
 		if "NppCore::versionString()" not in npp:
 			bad("the Debug Info dialog no longer builds its first line from "
 			    "NppCore::versionString()")
 		else:
-			good("the Debug Info dialog's version line comes from the same block: %s"
-			     % forms["display"])
+			good("the Debug Info dialog's version line comes from both axes: %s"
+			     % display_form(port, forms))
+	src = d80.read(VERSION_SRC)
+	if "portVersion()" not in src:
+		bad("%s builds its version line without portVersion(), so the port's own "
+		    "release cannot appear in it" % VERSION_SRC)
+	if forms["internal"] not in src and "versionInternalString" not in src:
+		bad("%s no longer derives the internal notation — the number plugins gate on"
+		    % VERSION_SRC)
+	else:
+		good("the upstream axis is intact: %s / %s / %s, and %s is what "
+		     "NPPM_GETNPPVERSION answers"
+		     % (forms["product"], forms["short"], forms["internal"],
+		        forms["internal"]))
 
-	# The artifact names must follow the reference's scheme with this product's stem.
+	# The artifact names must follow the reference's scheme with this product's stem
+	# and the PORT's version — the reference names its packages after the release a
+	# person downloads, and for this project that release is 1.0.0, not the upstream
+	# number the code happens to have been ported from.
 	# The stem comes from the plan, because `tools/package.py` owns it: the check is
 	# that the file on disk has the reference's *shape* (`<stem>.<version>.<kind>.
 	# <arch>.<ext>`, installer/nppSetup.nsi:42-46), and a second copy of the stem in
@@ -584,15 +647,15 @@ def mode_plan(_argv):
 		bad("the plan carries no `artifact_stem`, so the artifact names cannot be "
 		    "checked against the product's own name")
 		stem = ""
-	for kind, want in (("dmg", "%s.%s.Installer.%s.dmg" % (stem, forms["product"], plan["arch"])),
-	                   ("zip", "%s.%s.portable.%s.zip" % (stem, forms["product"], plan["arch"]))):
+	for kind, want in (("dmg", "%s.%s.Installer.%s.dmg" % (stem, port, plan["arch"])),
+	                   ("zip", "%s.%s.portable.%s.zip" % (stem, port, plan["arch"]))):
 		got = os.path.basename(plan["artifacts"][kind]["path"])
 		if got != want:
-			bad("the %s is named %s; the reference's scheme with the product's stem "
-			    "gives %s" % (kind, got, want))
+			bad("the %s is named %s; the reference's scheme with this product's stem "
+			    "and the port's version gives %s" % (kind, got, want))
 		else:
 			good("%s is named %s — the reference's scheme, this product's stem, the "
-			     "platform's architecture and extension" % (kind, got))
+			     "port's release, the platform's architecture and extension" % (kind, got))
 
 	# The entitlements file must parse and must be the one the tool signs with.
 	with open(ENTITLEMENTS, "rb") as fh:
