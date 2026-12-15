@@ -1,5 +1,33 @@
 # Notepad++ for macOS
 
+> **Written by AI — all of the code, the tests and the docs.** No source file, QA harness or
+> page under `docs/` in this repository was hand-written by a human. They were produced by AI
+> coding agents working through the port phase by phase, under a human owner's direction. The
+> commits follow that fact rather than hiding it: 26 of the 28 carry a `Co-Authored-By` trailer
+> naming the model — **Qwen 3.8 Flash Next**, working in OpenCode — and say what it was asked to
+> do. The two that do not are named here rather than left to be found: `1334f53`, the initial
+> import, which squashed the earlier phases into one commit and so names no model, and `4ac0f91`,
+> a one-file edit to `AGENTS.md`. So read the whole tree as AI-generated, and the per-commit
+> record as starting after the import.
+>
+> What the AI did not do is the other half of the disclosure: it did not decide what this port
+> should be, and it did not decide when it was right. Every requirement, defect report,
+> screenshot, acceptance call and product decision came from the human owner — including the
+> defects that only daily use turns up, which is where most of the recent phases came from.
+> Two large parts of this were never AI-written at all: the vendored engines (Scintilla,
+> Lexilla, uchardet, pugixml, boostregex) and the Notepad++ logic this port ports, which are
+> their own authors' human work, kept byte-for-byte or with their copyright headers intact
+> under their own licences.
+>
+> Practical consequence for reading everything below: the prose is AI-generated and should be
+> read like any unreviewed claim. The numbers are a different matter — they are not typed by
+> anyone. The documents that carry counts (`docs/FEATURE_CHECKLIST.md`, `docs/REGRESSION.md`,
+> the release and state tables in `docs/HANDOVER.md` and `docs/RELEASE_NOTES.md`,
+> `docs/SHORTCUTS.md`) are generated from the code and the built artifacts, and their harnesses
+> fail when the two stop agreeing; every `file:line` citation anywhere in `docs/` is checked
+> against the file it names. Where a number is hand-written prose rather than a generated one,
+> treat it as the claim it is.
+
 > **Unofficial. Independent. Not affiliated.** This is not an official Notepad++
 > product and it is not endorsed, sponsored, reviewed or approved by Don Ho, the
 > Notepad++ authors, or the Notepad++ project — none of them were involved in it in
