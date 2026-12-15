@@ -26,12 +26,6 @@ below is equally important: this would not exist without
 [Notepad++](https://notepad-plus-plus.org/) and [Scintilla](https://www.scintilla.org/), largely
 written by hand.
 
-- **Not a shim, wrapper, or Wine container.** This is a native macOS application (Objective-C++ / AppKit + C++) that uses the *same* Scintilla editing engine (5.6.9, Cocoa frontend) and the *same* Lexilla lexers (5.5.5) as the Windows build, with the platform-independent Notepad++ C++ logic ported from the original source and the Win32 UI layer recreated in AppKit to look and behave the same.
-- **Reference source (read-only):** `~/Desktop/notepad-plus-plus` — never modified.
-- **Target:** macOS 15 Sequoia (Apple Silicon).
-- **Open & build:** `NotepadPlusPlus.xcodeproj` in Xcode 16+, then ⌘R — the scheme
-  defaults to **Release**, the shipping configuration; Debug is a flip in Edit Scheme.
-
 ## Documentation
 
 | Document | Purpose |
@@ -52,6 +46,19 @@ written by hand.
 | [`docs/REGRESSION.md`](docs/REGRESSION.md) | Phase 82: the final regression — every earlier harness re-run with its totals, the 21 screenshot pairs against the Windows original re-measured, every caption joined to the resource that owns it, and the one visual delta that was left |
 | [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | Phase 83: the release itself — version, artifacts, checksums, signing truth, install and verification, and the known limitations, every number generated from the artifacts |
 | [`docs/HANDOVER.md`](docs/HANDOVER.md) | Phase 83: the handover — what the port is, how to build and test it, the ladder of every runnable harness, the 1:1 audit with its gaps counted, why there is no open issue left, and what will hurt a new maintainer |
+
+## Build & requirements
+
+- **Target:** macOS 15 Sequoia (Apple Silicon).
+- **Open & build:** `NotepadPlusPlus.xcodeproj` in Xcode 16+, then ⌘R — the scheme defaults to
+  **Release**, the shipping configuration; Debug is a flip in Edit Scheme. Full guide:
+  [`docs/BUILD.md`](docs/BUILD.md).
+- **Same engines as the Windows build:** the *same* Scintilla editing engine (5.6.9, Cocoa
+  frontend) and the *same* Lexilla lexers (5.5.5), vendored under `Vendor/`; the
+  platform-independent Notepad++ C++ logic is ported from the original source, and the Win32 UI
+  layer is recreated in AppKit to look and behave the same. Not a shim, wrapper or Wine
+  container.
+- **Reference source (read-only):** `~/Desktop/notepad-plus-plus` — never modified.
 
 ## QA harness
 
