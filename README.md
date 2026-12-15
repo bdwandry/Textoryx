@@ -1,64 +1,31 @@
 # Notepad++ for macOS
 
-> **Written by AI — all of the code, the tests and the docs.** No source file, QA harness or
-> page under `docs/` in this repository was hand-written by a human. They were produced by AI
-> coding agents working through the port phase by phase, under a human owner's direction. The
-> commits follow that fact rather than hiding it: 26 of the 28 carry a `Co-Authored-By` trailer
-> naming the model — **Qwen 3.8 Flash Next**, working in OpenCode — and say what it was asked to
-> do. The two that do not are named here rather than left to be found: `1334f53`, the initial
-> import, which squashed the earlier phases into one commit and so names no model, and `4ac0f91`,
-> a one-file edit to `AGENTS.md`. So read the whole tree as AI-generated, and the per-commit
-> record as starting after the import.
->
-> What the AI did not do is the other half of the disclosure: it did not decide what this port
-> should be, and it did not decide when it was right. Every requirement, defect report,
-> screenshot, acceptance call and product decision came from the human owner — including the
-> defects that only daily use turns up, which is where most of the recent phases came from.
-> Two large parts of this were never AI-written at all: the vendored engines (Scintilla,
-> Lexilla, uchardet, pugixml, boostregex) and the Notepad++ logic this port ports, which are
-> their own authors' human work, kept byte-for-byte or with their copyright headers intact
-> under their own licences.
->
-> Practical consequence for reading everything below: the prose is AI-generated and should be
-> read like any unreviewed claim. The numbers are a different matter — they are not typed by
-> anyone. The documents that carry counts (`docs/FEATURE_CHECKLIST.md`, `docs/REGRESSION.md`,
-> the release and state tables in `docs/HANDOVER.md` and `docs/RELEASE_NOTES.md`,
-> `docs/SHORTCUTS.md`) are generated from the code and the built artifacts, and their harnesses
-> fail when the two stop agreeing; every `file:line` citation anywhere in `docs/` is checked
-> against the file it names. Where a number is hand-written prose rather than a generated one,
-> treat it as the claim it is.
+## AI full disclosure
 
-> **Unofficial. Independent. Not affiliated.** This is not an official Notepad++
-> product and it is not endorsed, sponsored, reviewed or approved by Don Ho, the
-> Notepad++ authors, or the Notepad++ project — none of them were involved in it in
-> any way. **"Notepad++" is a trademark of its owner**, and it appears here only to
-> describe what this software ports, the way "compatible with" does; it is not a claim
-> about who made this, and nothing here should be read as coming from them. Please
-> take support questions and bug reports to the maintainers of *this* repository, not
-> to theirs.
->
-> **What it is:** a native macOS **recreation** of Notepad++ — written in Objective-C++
-> and AppKit against the original C++ source, not a wrapper, not an emulator, not a
-> Wine/CrossOver bottle, not a re-skin. **What it is for:** to *resemble* the Windows
-> program as closely as macOS allows. Same windows, menus, keys, dialogs, config files
-> and behaviour, deliberately including the original's quirks, so that a person moving
-> between the two does not have to relearn an editor. Where macOS genuinely will not
-> allow something, the difference is written down rather than quietly faked
-> ([`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md)).
+This software is developed with strong assistance from AI coding agents, and with humans
+leading the ideas, testing and debugging. We say this openly because it shaped how the project
+was built. If you are not happy with AI-developed code, this software is not for you.
 
-A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a faithful 1:1 logic and functionality port of the Windows original.
+The acknowledgement below is equally important: this would not exist without
+[Notepad++](https://notepad-plus-plus.org/) and [Scintilla](https://www.scintilla.org/) — the
+application this is a port of, and the editing engine inside it — both largely written by hand.
 
-> **Ported from one commit, not from a description of the app.**
-> [`289282a6e36fddfbb0f3a0a4f29d840597bc5373`](https://github.com/notepad-plus-plus/notepad-plus-plus/commit/289282a6e36fddfbb0f3a0a4f29d840597bc5373)
-> — upstream `master`, 2026-11-19, *"Fix moving doc tab forward/backward not respect pinned doc
-> condition"*, 18 commits past the `v8.9.9.1` tag. Every ported routine, every golden table and
-> every `file:line` citation in these docs resolves against **that** checkout, and the vendored
-> Scintilla 5.6.9 and Lexilla 5.5.5 were copied from the same commit
-> (`Vendor/scintilla/VENDORED.md`, `Vendor/lexilla/VENDORED.md`). The version the application
-> reports — `8.9.9.1` — is that release's own version string, kept in the reference's four
-> notations from one struct; it is not this port's age. The version story, and the gate that
-> refuses a package whose notations disagree, are in
-> [`docs/PACKAGING.md`](docs/PACKAGING.md), "One version, in the reference's four notations".
+**Unofficial, and not affiliated.** This is not an official Notepad++ product, and it is not
+endorsed, approved or reviewed by Don Ho or the Notepad++ project, none of whom were involved
+in it. "Notepad++" is a trademark of its owner and appears here only to say what this software
+is a port of. Bug reports belong in this repository, not in theirs.
+
+**What it is:** a native macOS recreation of Notepad++, written in Objective-C++ and AppKit
+against the original C++ source — not a wrapper, an emulator or a Wine bottle. **What it is
+for:** to resemble the Windows program — the same windows, menus, keys, dialogs, config files
+and behaviour — so nobody has to relearn an editor. Where macOS genuinely refuses something,
+the difference is written down rather than faked
+([`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md)).
+
+**Ported from:** [`289282a6e36f…`](https://github.com/notepad-plus-plus/notepad-plus-plus/commit/289282a6e36fddfbb0f3a0a4f29d840597bc5373)
+— upstream `master`, 2026-11-19, 18 commits past `v8.9.9.1`. The version the app reports
+(`8.9.9.1`) is that release's own, not this port's age; see
+[`docs/PACKAGING.md`](docs/PACKAGING.md).
 
 - **Not a shim, wrapper, or Wine container.** This is a native macOS application (Objective-C++ / AppKit + C++) that uses the *same* Scintilla editing engine (5.6.9, Cocoa frontend) and the *same* Lexilla lexers (5.5.5) as the Windows build, with the platform-independent Notepad++ C++ logic ported from the original source and the Win32 UI layer recreated in AppKit to look and behave the same.
 - **Reference source (read-only):** `~/Desktop/notepad-plus-plus` — never modified.
