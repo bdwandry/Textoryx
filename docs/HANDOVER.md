@@ -37,8 +37,8 @@ first week discovering what should have been written down.
 |---|---|
 | version (the reference's `VERSION_PRODUCT_VALUE`) | **8.9.9.1** |
 | architecture | arm64 |
-| `textoryx.8.9.9.1.Installer.arm64.dmg` | 10,030,983 bytes, sha256 `3d7f9508e358c18ea4a018460927bfbe…`, built 2026-12-15 16:05 |
-| `textoryx.8.9.9.1.portable.arm64.zip` | 9,663,323 bytes, sha256 `26c142f8c75f00dc6977b6ea8e8651d1…`, built 2026-12-15 16:05 |
+| `textoryx.8.9.9.1.Installer.arm64.dmg` | 8,594,898 bytes, sha256 `31559d3c786ab437683743c312553ddb…`, built 2026-12-15 16:32 |
+| `textoryx.8.9.9.1.portable.arm64.zip` | 7,873,148 bytes, sha256 `d998d86acae74c3699b855dd3cc81ad9…`, built 2026-12-15 16:32 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
 | the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-15 16:26; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
