@@ -8347,7 +8347,14 @@ on the upstream mutation — it cannot see the reference's `resource.h`, and a h
 that blamed it would be testing the wrong gate.
 
 **Measured.** Both configurations rebuilt at 0 warnings and 0 errors; the DMG and the
-portable zip re-packaged and re-verified. `qa/phase98` 3/3, `qa/phase81` 12/12 (the
+portable zip re-packaged and re-verified, and the DMG was downloaded back off the
+published release and hashed against the local build — identical, which is the only
+proof a user's bytes are the tested bytes. `qa/phase84` through `qa/phase95` were then
+re-run in full on 2026-12-15, one at a time, because their Dock counts had been
+re-recorded by Phase 97's rewrite of `dock_count()` and nothing since had exercised
+them: 12 harnesses, 38 steps, 0 `FAIL` lines, each one reporting the owner's tree,
+`session.xml` and Dock untouched. Phase 96 has no harness to re-run — its proof is the
+shipped suite, which `qa/phase83 suite` ran in the packaged bundle on the same day. `qa/phase98` 3/3, `qa/phase81` 12/12 (the
 suite's 3,460 checks inside it), `qa/phase83` 11/11, `qa/phase97` 7/7, `qa/phase91`
 and `qa/phase92` 3/3, the six `qa/phase80` document gates PASS, the suite totals
 unmoved at 159 / 199 / 3,460, 0 instances left, the owner's `config.xml` and
