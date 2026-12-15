@@ -1,5 +1,23 @@
 # Notepad++ for macOS
 
+> **Unofficial. Independent. Not affiliated.** This is not an official Notepad++
+> product and it is not endorsed, sponsored, reviewed or approved by Don Ho, the
+> Notepad++ authors, or the Notepad++ project — none of them were involved in it in
+> any way. **"Notepad++" is a trademark of its owner**, and it appears here only to
+> describe what this software ports, the way "compatible with" does; it is not a claim
+> about who made this, and nothing here should be read as coming from them. Please
+> take support questions and bug reports to the maintainers of *this* repository, not
+> to theirs.
+>
+> **What it is:** a native macOS **recreation** of Notepad++ — written in Objective-C++
+> and AppKit against the original C++ source, not a wrapper, not an emulator, not a
+> Wine/CrossOver bottle, not a re-skin. **What it is for:** to *resemble* the Windows
+> program as closely as macOS allows. Same windows, menus, keys, dialogs, config files
+> and behaviour, deliberately including the original's quirks, so that a person moving
+> between the two does not have to relearn an editor. Where macOS genuinely will not
+> allow something, the difference is written down rather than quietly faked
+> ([`docs/PLATFORM_MAPPING.md`](docs/PLATFORM_MAPPING.md)).
+
 A native macOS port of [Notepad++](https://notepad-plus-plus.org/), built as a faithful 1:1 logic and functionality port of the Windows original.
 
 > **Ported from one commit, not from a description of the app.**
