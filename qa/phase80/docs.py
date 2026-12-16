@@ -97,7 +97,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 100				# Phase 0 .. Phase 99. 84 was the count when the pipeline
+PHASE_COUNT = 101				# Phase 0 .. Phase 100. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found

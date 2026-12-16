@@ -479,7 +479,7 @@ def gen_artifacts():
 	rows = ["| Artifact | Kind | The reference's counterpart |", "|---|---|---|"]
 	# The counterpart column names the REFERENCE's file, so `<ver>` is the UPSTREAM
 	# version, not this product's: `npp.8.9.9.1.Installer.x64.exe` is what the
-	# reference actually shipped, and writing the port's 1.0.0 there would invent a
+	# reference actually shipped, and writing the port's own number there would invent a
 	# Windows release that never happened. The artifact column carries the port's own
 	# number, because that is the release a person downloads here.
 	v = version_block()
@@ -636,8 +636,10 @@ def mode_plan(_argv):
 
 	# The artifact names must follow the reference's scheme with this product's stem
 	# and the PORT's version — the reference names its packages after the release a
-	# person downloads, and for this project that release is 1.0.0, not the upstream
-	# number the code happens to have been ported from.
+	# person downloads, and for this project that release is `NppPortVersion`, not
+	# the upstream number the code happens to have been ported from. Neither number
+	# is written in this file: naming it here would make this comment a second home
+	# for it, and the first release cut would leave it describing an old build.
 	# The stem comes from the plan, because `tools/package.py` owns it: the check is
 	# that the file on disk has the reference's *shape* (`<stem>.<version>.<kind>.
 	# <arch>.<ext>`, installer/nppSetup.nsi:42-46), and a second copy of the stem in

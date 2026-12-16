@@ -92,7 +92,7 @@ def release_version():
 
 	It reads the built bundle's `CFBundleVersion` rather than repeating the number,
 	so the release notes cannot drift from the artifact they describe. Note this is
-	the PORT's number (1.0.0), not the upstream one: `docs/PACKAGING.md` "Two
+	the PORT's number, not the upstream one: `docs/PACKAGING.md` "Two
 	versions, because a port has two things to say", and `cmd_reference` checks each
 	axis against the source that owns it.
 	"""
@@ -871,14 +871,14 @@ def cmd_reference_version(_args):
 	# releases" — and it was wrong in a way that only a port can get into. A port
 	# has two versions and they answer different questions:
 	#
-	#   the UPSTREAM version (8.9.9.1) says which release of the Windows program
-	#   this code was ported from. It is what NppCore::version() returns, what
-	#   NPPM_GETNPPVERSION answers in its internal notation, and the number this
-	#   gate exists to watch: if the reference moves on and nobody notices, the
-	#   release notes are quietly describing a different program.
-	#   the PORT version (1.0.0) says which release of THIS repository a person
-	#   downloaded. It is what the bundle declares, what the artifacts are named
-	#   after and what the GitHub release is tagged.
+	#   the UPSTREAM version (`NppCore::version()`) says which release of the
+	#   Windows program this code was ported from. It is what that function
+	#   returns, what NPPM_GETNPPVERSION answers in its internal notation, and the
+	#   number this gate exists to watch: if the reference moves on and nobody
+	#   notices, the release notes are quietly describing a different program.
+	#   the PORT version (`NppPortVersion`) says which release of THIS repository a
+	#   person downloaded. It is what the bundle declares, what the artifacts are
+	#   named after and what the GitHub release is tagged.
 	#
 	# Equating them meant the second number could not exist. So: two checks, one per
 	# axis, each comparing against the source that owns it rather than against a

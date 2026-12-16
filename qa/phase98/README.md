@@ -15,14 +15,19 @@ of `1.0.0` and could not tell which of the two was broken.
 The fix was not to replace one number with the other. Both are true, and they answer
 different questions:
 
-| Axis | Value | Its one home | Answers |
-|---|---|---|---|
-| **upstream** | `8.9.9.1` | `NppCore/src/NppCore.cpp`'s `version()` | which release of the Windows program this code was ported from |
-| **port** | `1.0.0` | `NppCore/include/NppProductName.h`'s `NppPortVersion` | which release of *this repository* a person downloaded |
+| Axis | Its one home | Answers |
+|---|---|---|
+| **upstream** | `NppCore/src/NppCore.cpp`'s `version()` | which release of the Windows program this code was ported from |
+| **port** | `NppCore/include/NppProductName.h`'s `NppPortVersion` | which release of *this repository* a person downloaded |
 
-The upstream axis is what plugins ask about: `NPPM_GETNPPVERSION` still answers
-`8.991`, derived from the four digits by the reference's own rule, because a plugin
-gating on `8.991` is asking about the code that was ported. Bumping it to advertise
+Neither number is written in this file. `python3 qa/phase98/version.py axes` prints
+what both say right now, and this README naming them would make it a second home for
+two numbers whose whole rule is that they have one home each.
+
+The upstream axis is what plugins ask about: `NPPM_GETNPPVERSION` answers it in the
+reference's own `X.YYY` notation, derived from the four digits by the reference's own
+rule, because a plugin gating on that notation is asking about the code that was
+ported. Bumping it to advertise
 the port's release would tell a plugin it was running against a build of Notepad++
 that has never existed. The port axis is what a person acts on: the bundle's two
 version fields, both artifact file names, the mounted volume's name, the release
@@ -33,7 +38,7 @@ ledger and the GitHub tag.
 seam's name:
 
 ```
-Textoryx v1.0.0 (port of Notepad++ 8.9.9.1)
+Textoryx v<port> (port of Notepad++ <upstream>)
 ```
 
 Neither number is a literal anywhere but its own home. That is what makes a rebase
@@ -51,7 +56,7 @@ rule. This folder is where the rule is checked.
 | `plan` | `run.sh`'s `ALL_STEPS` and this table are the same list — the convention every harness in `qa/` keeps. |
 | `axes` | `golden/axes.tsv` names every consumer of a version number and which axis owns it: the bundle's `CFBundleVersion` and `CFBundleShortVersionString`, both artifact file names, the mounted volume's name, the release ledger's rows, the reference's counterpart column in `docs/PACKAGING.md`, and the number `NPPM_GETNPPVERSION` answers. Each is read from the live tree and the live build and compared with the axis that owns it. The table pins **which consumers are watched**, so re-recording it cannot bless a rename: the assertion is always `consumer == its axis`. |
 | `panel` | The string the standard About panel actually **draws**. AppKit composes that line as `Version <application version> (<build version>)` from the two bundle fields, and this product carries the port's release in both, so left alone the panel reads `Version 1.0.0 (1.0.0)` — the owner's screenshot of 2026-12-15. The seam (`NPP_QA_PHASE98`, `AppDelegate._qa98Act`) opens the panel through the same road the Help menu's row takes, reads the text fields back out of the live window, and closes it again; the harness compares that with the line `version.py panel-line` derives from the two homes. **This step exists because the first fix was a no-op that looked correct**: the options were passed to `orderFrontStandardAboutPanel:`, which takes a *sender* — it compiled, ran, and changed nothing. A gate that read the source would have called that a fix. |
-| `drift` | The breaking test. Move the port's number to `9.9.9` and require `qa/phase81/pkg.py plan` **and** `qa/phase83/release.py reference` to fail; move the upstream block to `8,9,9,2` and require the reference gate to fail *and* the plugin-facing notation to follow to `8.992`, which is what proves the notations are derived rather than typed. Then restore both files byte-for-byte and require both gates green again. A version check that has never failed is not a version check. |
+| `drift` | The breaking test. Move the port's number to `9.9.9` and require `qa/phase81/pkg.py plan` **and** `qa/phase83/release.py reference` to fail; bump the upstream block's last field and require the reference gate to fail *and* the plugin-facing notation to follow the block, which is what proves the notations are derived rather than typed. Then restore both files byte-for-byte and require both gates green again. A version check that has never failed is not a version check. **Both edits are found in the source by shape, not by name** — the first version of this step searched for the current release number and so broke the day v1.0.1 replaced v1.0.0, which is the clearest possible demonstration that a gate must not know the number it is checking. |
 
 ```sh
 zsh qa/phase98/run.sh            # all four

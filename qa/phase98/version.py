@@ -10,12 +10,13 @@ Phase 98's claim is small enough to state in one sentence and easy to undo by
 accident: **a port has two version numbers, each written down in exactly one
 place, and everything else reads it from there.**
 
-    upstream  8.9.9.1   NppCore/src/NppCore.cpp's version()
+    upstream              NppCore/src/NppCore.cpp's version()
                         which release of the Windows program this code was ported
-                        from. What NPPM_GETNPPVERSION answers (as 8.991) and what
+                        from. What NPPM_GETNPPVERSION answers, in the reference's
+                        own notation, and what
                         a plugin gates its features on.
 
-    port      1.0.0     NppProductName.h's NppPortVersion
+    port                  NppProductName.h's NppPortVersion
                         which release of THIS repository a person downloaded.
                         What the bundle declares, what the artifacts are named
                         after, what the mounted volume is called, what the GitHub
@@ -24,7 +25,7 @@ place, and everything else reads it from there.**
 Before this phase there was one number and it was the upstream one, so the
 artifacts, the bundle and the tag all said 8.9.9.1 — which told a reader who
 compared the download with the About dialog that something was broken, and told a
-plugin nothing it needed to know. The fix was not "use 1.0.0 instead"; it was to
+plugin nothing it needed to know. The fix was not "use the port's number"; it was to
 separate the axes, because either number alone is a wrong answer to one of the two
 questions.
 
@@ -376,6 +377,72 @@ def restore(orig):
 	shutil.move(orig, orig[: -len(".p98orig")])
 
 
+def seam_spelling():
+	"""The exact text of the line that declares the port's release.
+
+	`drift` has to patch that line, so it has to know how it is spelled — but it
+	learns the spelling from the file, never from a number written into this harness.
+	The first version searched for `NppPortVersion = L"1.0.0"`, and cutting the next
+	release an hour later broke the breaking test. A sabotage step that knows the
+	current release is a step that has to be edited on every release, which is the
+	moment such a gate starts being edited wrongly instead of being run.
+	"""
+	m = re.search(r'NppPortVersion\s*=\s*L"[0-9][^"]*"', read(SEAM))
+	if not m:
+		bad("the port axis is no longer a `NppPortVersion = L\"…\"` line in "
+		    "NppProductName.h, and `drift` patches it by that shape — teach this "
+		    "function the new shape. Do not put the current number back in here: "
+		    "knowing it is what made a release cut fail this step.")
+		return None
+	return m.group(0)
+
+
+def core_spelling():
+	"""The exact text of NppCore::version()'s four-field block, for the same reason."""
+	m = re.search(r"return\s*\{\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\}",
+	              read(CORE))
+	if not m:
+		bad("NppCore.cpp no longer returns a four-field block from version(), and "
+		    "`drift` patches it by that shape — teach this function the new shape")
+		return None
+	return m.group(0)
+
+
+def bumped_upstream():
+	"""The upstream block with its last field moved, plus the notation that implies.
+
+	The replacement is derived from the live block rather than written down, and the
+	candidate is chosen so the plugin-facing notation CHANGES: bumping a field that
+	the reference's rule strips as a trailing zero would leave `8.991` on both sides
+	and let a hardcoded number pass the check that exists to catch hardcoding.
+	"""
+	digits = upstream_digits()
+	if not digits:
+		return None
+	major, minor, patch, rev = [int(d) for d in digits]
+	current = upstream_forms()["internal"]
+	for candidate in (rev + 1, rev - 1, rev + 2):
+		if not 0 <= candidate <= 9:
+			continue
+		notation = "%s.%s" % (major,
+		                      ("%d%d%d" % (minor, patch, candidate)).rstrip("0") or "0")
+		if notation != current:
+			return {
+				"text": "return {%d, %d, %d, %d};" % (major, minor, patch, candidate),
+				"product": "%d.%d.%d.%d" % (major, minor, patch, candidate),
+				"internal": notation,
+			}
+	bad("no single-field bump of %d.%d.%d.%d changes the plugin-facing notation, so "
+	    "this step cannot prove the notation is derived — check it by hand"
+	    % (major, minor, patch, rev))
+	return None
+
+
+# A release number this product will never have. What matters is that it is not the
+# current one, so it must not be written as the current one.
+BROKEN_PORT = "9.9.9"
+
+
 def mode_drift(_argv):
 	"""Break each axis on purpose and require the gates to fail.
 
@@ -384,14 +451,11 @@ def mode_drift(_argv):
 	VERSION_PRODUCT_VALUE with NppCore::version() and the artifact names with the
 	seam. Both are static, so this breaks them in seconds rather than by rebuilding.
 	"""
-	seam_old = 'NppPortVersion = L"1.0.0"'
-	core_old = "return {8, 9, 9, 1};"
-	if read(SEAM).count(seam_old) != 1:
-		bad("the port axis is not spelled %r any more — update this step so the "
-		    "breaking test keeps breaking the same thing" % seam_old)
-		return 1
-	if read(CORE).count(core_old) != 1:
-		bad("the upstream axis is not spelled %r any more — update this step" % core_old)
+	seam_old = seam_spelling()
+	core_old = core_spelling()
+	broken = bumped_upstream()
+	port = port_axis()
+	if not seam_old or not core_old or not broken:
 		return 1
 
 	# Snapshot the two files as they are NOW, not as HEAD has them: this phase is
@@ -402,24 +466,26 @@ def mode_drift(_argv):
 	gates = (["qa/phase81/pkg.py", "plan"], ["qa/phase83/release.py", "reference"])
 	try:
 		# 1. move the PORT axis and require both gates to notice
-		orig = patch(SEAM, seam_old, 'NppPortVersion = L"9.9.9"')
+		seam_broken = re.sub(r'L"[^"]*"', 'L"%s"' % BROKEN_PORT, seam_old, count=1)
+		orig = patch(SEAM, seam_old, seam_broken)
 		for g in gates:
 			rc, out = run_gate(g)
 			if rc == 0:
-				bad("%s stayed green with the port's release number moved to 9.9.9 — "
-				    "it is not watching the seam" % " ".join(g))
+				bad("%s stayed green with the port's release moved from %s to %s — "
+				    "it is not watching the seam"
+				    % (" ".join(g), port, BROKEN_PORT))
 			else:
 				good("%s fails when the port's own number moves: %s"
 				     % (" ".join(g), verdict(out)))
 		restore(orig)
 
 		# 2. move the UPSTREAM axis and require the reference gate to notice
-		orig = patch(CORE, core_old, "return {8, 9, 9, 2};")
+		orig = patch(CORE, core_old, broken["text"])
 		rc, out = run_gate(["qa/phase83/release.py", "reference"])
 		if rc == 0:
 			bad("qa/phase83/release.py reference stayed green with the upstream "
-			    "version moved to 8.9.9.2 — the reference could move on and nobody "
-			    "would notice here")
+			    "version moved to %s — the reference could move on and nobody would "
+			    "notice here" % broken["product"])
 		else:
 			good("qa/phase83/release.py reference fails when the upstream number "
 			     "moves: %s" % verdict(out))
@@ -428,13 +494,15 @@ def mode_drift(_argv):
 		# watches the upstream axis is the one that reads it. What plan must do is
 		# derive the notations from the block rather than type them, which is what the
 		# next line proves — the plugin-facing number moved with the block.
-		if upstream_forms()["internal"] != "8.992":
-			bad("with the version block at 8,9,9,2 the internal notation is %r, not "
-			    "8.992 — something is typing the plugin-facing number instead of "
-			    "deriving it" % upstream_forms()["internal"])
+		if upstream_forms()["internal"] != broken["internal"]:
+			bad("with the version block at %s the internal notation is %r, not %r — "
+			    "something is typing the plugin-facing number instead of deriving it"
+			    % (broken["product"], upstream_forms()["internal"],
+			       broken["internal"]))
 		else:
-			good("the plugin-facing notation is derived: 8,9,9,2 gives 8.992, so the "
-			     "number NPPM_GETNPPVERSION answers cannot drift from the block")
+			good("the plugin-facing notation is derived: %s gives %s, so the number "
+			     "NPPM_GETNPPVERSION answers cannot drift from the block"
+			     % (broken["product"], broken["internal"]))
 		restore(orig)
 	finally:
 		for p in (SEAM, CORE):

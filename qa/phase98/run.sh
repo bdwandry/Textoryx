@@ -17,23 +17,30 @@
 # The fix was not to replace one number with the other. Both are true and they
 # answer different questions:
 #
-#   upstream  8.9.9.1   NppCore/src/NppCore.cpp's version()
+#   upstream            NppCore/src/NppCore.cpp's version()
 #                       which release of the Windows program this code was ported
-#                       from. What NPPM_GETNPPVERSION answers, as 8.991, and what a
-#                       plugin gates its features on. Changing it here would
+#                       from. What NPPM_GETNPPVERSION answers, in the reference's
+#                       own notation, and what a plugin gates its features on.
+#                       Changing it here would
 #                       advertise a build of Notepad++ that has never existed.
 #
-#   port      1.0.0     NppProductName.h's NppPortVersion
+#   port                  NppProductName.h's NppPortVersion
 #                       which release of THIS repository a person downloaded. What
 #                       the bundle declares, what the artifacts are named after,
 #                       what the mounted volume is called, what the GitHub release
 #                       is tagged, and what the About dialog puts first.
 #
 # Both appear in the About dialog and the Debug Info line, which
-# NppCore::versionString() builds from the two: `Textoryx v1.0.0 (port of Notepad++
-# 8.9.9.1)`. Neither number is typed anywhere but its own home — the notations are
-# derived, so a rebase (upstream moves) and a release cut (this project moves) are
-# different edits, which is the whole point of having two.
+# NppCore::versionString() builds from the two:
+#
+#   Textoryx v<port> (port of Notepad++ <upstream>)
+#
+# Neither number is typed anywhere but its own home — not here, not in README.md, not
+# in the breaking test below — so a rebase (upstream moves) and a release cut (this
+# project moves) are different edits, which is the whole point of having two. The
+# first version of the drift step searched for the current number by name and so
+# broke the day v1.0.1 replaced v1.0.0: a sabotage step that knows the current
+# release is a step that has to be edited on every release.
 #
 # The steps:
 #
@@ -49,10 +56,12 @@
 #
 #   drift     the breaking test. Move the port's number to 9.9.9 and require
 #             `qa/phase81/pkg.py plan` and `qa/phase83/release.py reference` to
-#             fail; move the upstream block to 8,9,9,2 and require the reference
-#             gate to fail and the plugin-facing notation to follow to 8.992. Then
-#             put both files back byte-for-byte and require both gates green again.
-#             A version check that has never failed is not a version check.
+#             fail; bump the upstream block's last field and require the reference
+#             gate to fail and the plugin-facing notation to follow the block. Both
+#             edits are found in the source by shape rather than by name, so the
+#             step survives a release cut. Then put both files back byte-for-byte
+#             and require both gates green again. A version check that has never
+#             failed is not a version check.
 #
 # Nothing here launches the application: both axes are readable from the source, the
 # bundle's Info.plist and the packaging tool's plan, and the launch line itself is

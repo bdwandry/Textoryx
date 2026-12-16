@@ -145,8 +145,8 @@ reproducible, every Release build dirties `qa/phase83/golden/release.tsv`,
 them if the build was only a test.
 
 Artifacts go to `build/pkg/<version>/` and are named the way the reference names
-its own (`nppSetup.nsi:42-46`): `textoryx.1.0.0.Installer.arm64.dmg` and
-`textoryx.1.0.0.portable.arm64.zip`. The `<version>` there is the **port's** release
+its own (`nppSetup.nsi:42-46`): `textoryx.1.0.1.Installer.arm64.dmg` and
+`textoryx.1.0.1.portable.arm64.zip`. The `<version>` there is the **port's** release
 — `NppProductName.h`'s `NppPortVersion`, which is also what the bundle declares —
 not the upstream number `NppCore::version()` reports to plugins. A port has two
 versions and they answer different questions; `docs/PACKAGING.md`, "Two versions,

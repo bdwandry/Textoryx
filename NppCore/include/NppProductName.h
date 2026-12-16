@@ -81,23 +81,23 @@ inline constexpr const wchar_t* NppReleasesUrl =
 // `NPPM_GETNPPVERSION` answers and what plugins gate their features on, so bumping
 // them here would tell a plugin it is running against a build of Notepad++ that has
 // never existed. What a person downloads and installs, though, is a release of THIS
-// project, and that number is 1.0.0: it is what the bundle declares, what the
+// project, and that number is the two lines below — the only place it is written: it is what the bundle declares, what the
 // artifact files are named after, what the mounted volume is called and what the
 // GitHub release is tagged.
 //
 // Both facts are in the one line the About dialog shows. That is deliberate — a
-// reader who is given only "1.0.0" cannot tell which product the number belongs to,
+// reader who is given only the port's number cannot tell which product it is,
 // and a reader given only "8.9.9.1" will look for a Windows updater that is not here.
-inline constexpr const wchar_t* NppPortVersion = L"1.0.0";
-inline constexpr const char* NppPortVersionUtf8 = "1.0.0";
+inline constexpr const wchar_t* NppPortVersion = L"1.0.1";
+inline constexpr const char* NppPortVersionUtf8 = "1.0.1";
 
 // What the parenthetical half of a version display should say about the OTHER
 // number. macOS's standard About panel builds its line as
 // `Version <short> (<build>)`, and for this product both bundle fields carry the
-// port's release — so left alone the panel reads `Version 1.0.0 (1.0.0)`, which is
+// port's release — so left alone the panel prints that number twice, which is
 // true, means nothing, and wastes the only place a user looks to find out what the
-// application is a port of. The panel's build field therefore says this instead:
-// `Version 1.0.0 (Notepad++ Port 8.9.9.1)`.
+// application is a port of (measured 2026-12-15: `Version 1.0.0 (1.0.0)`). The
+// panel's build field therefore says this label plus the upstream number instead.
 //
 // It names Notepad++ because that is what the number belongs to. The number itself
 // is not written here: it comes from `NppCore::versionProductString()`, so the day
