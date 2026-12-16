@@ -163,16 +163,16 @@ the sandboxes again; a red one prints the paths it kept.
 | `qa/phase78` | 78 | 12 | 159,199,3460,3559 | 0 | 0 | untouched | Phase 78: OK — 12 step(s) green; 566 rows in parity, 6 decided, 0 unexplained |
 | `qa/phase79` | 79 | 8 | 159,199,3460,3559 | 0 | 0 | untouched | Phase 79: OK — 8 step(s) green; 100 stops in parity, 0 unexplained, 55 chrome items pinned |
 | `qa/phase80` | 80 | 8 | 159,199,3460,3559 | 0 | 0 | untouched | Phase 80: OK — 8 step(s) green; the fourteen documents' links, citations and generated tables agree with the code |
-| `qa/phase81` | 81 | 12 | 159,199,3460 | 0 | 0 | untouched | Phase 81: OK — 12 step(s) green; 1.0.1 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle |
+| `qa/phase81` | 81 | 12 | 159,199,3460 | 0 | 0 | untouched | Phase 81: OK — 12 step(s) green; 1.0.2 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle |
 
 *How long each invocation took is not a column here on purpose.* `qa/phase82/golden/sweep.tsv` carries a `seconds` column and is rewritten by every sweep, so it describes the most recent run; the first certification sweep said `phase73` took 7 min and the second said 11 min with nothing in the port changed between them, because the duration measures how loaded the machine was, not what the port did. A table that moves every run without anything being wrong is a table nobody can diff, so this one holds only what a reader can check against a log: `qa/phase82/golden/logs`.
 **9 harnesses, 9 of them green, 0 failed.** The suite totals column is every `self-test: ALL <n> checks` line those harnesses printed, so the row shows the numbers rather than asserting them: 159, 199, 3460, 3505, 3514, 3559, which are the two totals the family has always pinned — **3460** with no corpora loaded and **3559** with both. ``73`` covers seven harnesses because `qa/phase73/run.sh` is itself the family's regression: it re-runs 66, 67, 68, 70, 71 and 72, so nine invocations cover fifteen without running six of them twice.
 <!-- END GENERATED: sweep -->
 
 The suite totals are themselves evidence, and `sweep.py show` proves the
-arithmetic: **199 harnesses, 159 of them shell or Python, 3457 checks** as the
-baseline, **3502** once Phase 76's corpus harness joined, **3511** with Phase 77's,
-and **3556** with both. A total that no longer decomposes that way means a harness
+arithmetic: **199 harnesses, 159 of them shell or Python, 3460 checks** as the
+baseline, **3505** once Phase 76's corpus harness joined, **3514** with Phase 77's,
+and **3559** with both. A total that no longer decomposes that way means a harness
 stopped reporting, which is the failure mode a suite of this size actually has.
 
 ## The screenshot catalogue

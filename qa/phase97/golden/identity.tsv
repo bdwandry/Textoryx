@@ -46,5 +46,5 @@ menu-project	upstream	Notepad++ Project Page
 menu-manual	upstream	Notepad++ Online User Manual
 menu-forum	upstream	Notepad++ Community (Forum)
 menu-udl-collection	upstream	Notepad++ User Defined Languages Collection
-version-line	both	Textoryx v1.0.1 (port of Notepad++ 8.9.9.1)
+version-line	both	Textoryx v1.0.2 (port of Notepad++ 8.9.9.1)
 settings-dir	neutral	%SETTINGS_DIR%

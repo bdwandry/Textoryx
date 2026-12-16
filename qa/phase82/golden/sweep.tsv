@@ -8,4 +8,4 @@ run	covers	steps	ok	totals	seconds	rc	fails	tree	headline
 78	78	12	1	159,199,3460,3559	28	0	0	unchanged	Phase 78: OK — 12 step(s) green; 566 rows in parity, 6 decided, 0 unexplained
 79	79	8	1	159,199,3460,3559	29	0	0	unchanged	Phase 79: OK — 8 step(s) green; 100 stops in parity, 0 unexplained, 55 chrome items pinned
 80	80	8	1	159,199,3460,3559	48	0	0	unchanged	Phase 80: OK — 8 step(s) green; the fourteen documents' links, citations and generated tables agree with the code
-81	81	12	1	159,199,3460	137	0	0	unchanged	Phase 81: OK — 12 step(s) green; 1.0.1 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle
+81	81	12	1	159,199,3460	137	0	0	unchanged	Phase 81: OK — 12 step(s) green; 1.0.2 signed with the hardened runtime, the seal proven by breaking it, the entitlement proven by its absence, 3460 checks in the packaged bundle

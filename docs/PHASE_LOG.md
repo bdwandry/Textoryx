@@ -8595,9 +8595,10 @@ roads, `assoc` reading 76 in `defExtArray` and 77 in the bundle), `qa/phase80`'s
 document gates plus `suite` and `baseline` (199 / 159 / 3559 and 3460), `qa/phase97` 7/7,
 `qa/phase98` 4/4, `qa/phase81` 12/12. `qa/phase81` rebuilds the artifacts, so its run
 moved the release ledger and the two document blocks that quote it to a 1.0.1 build made
-from this uncommitted code; all three are left as they were, because those names point at
-the v1.0.1 that is published and its digests are the ones a reader can check against
-GitHub. The next cut re-records them. `qa/phase82` was not re-run: its sweep's coverage
+from this uncommitted code; all three were left as they were that afternoon, because those
+names pointed at the v1.0.1 that is published and its digests are the ones a reader can
+check against GitHub. The cut the next morning re-recorded them, and what that found is
+below. `qa/phase82` was not re-run: its sweep's coverage
 list stops at Phase 81 and reports 16 harnesses uncovered — a gap that predates this
 phase (it lists 83 through 98 beside this one), and widening it means running every
 harness in the repository, including the ones that drive the CrossOver reference.
@@ -8610,3 +8611,51 @@ only hung when a person clicked it, because every caller so far had disabled wri
 default button that only mattered to someone pressing Return, because the strings read
 correctly either way. A harness that reproduces the *convenient* case is a harness that
 agrees with the code that was already there.
+
+**Cut as v1.0.2 (2026-12-16).** The owner asked for the three fixes as a release, so the
+port's axis moved: `NppPortVersion` and `NppPortVersionUtf8` in
+`NppCore/include/NppProductName.h` to `1.0.2`, and the bundle's two fields with them. The
+upstream axis did not move — this is still Notepad++ 8.9.9.1, and `NPPM_GETNPPVERSION`
+still answers `8.991`, which is the whole reason `qa/phase98` keeps the two axes apart.
+Everything that *derives* from the number followed it without being edited: the two
+artifact names, the mounted volume's name, the release tag. Everything that *quotes* it
+was re-recorded rather than retyped — `qa/phase83/golden/release.tsv`,
+`qa/phase83/golden/suite.tsv`, `qa/phase98/golden/axes.tsv` (9 consumers), the version-line
+row of `qa/phase97/golden/identity.tsv`, the Phase 81 row of `qa/phase82/golden/sweep.tsv`
+and the row of `docs/REGRESSION.md` that quotes it — and `docs/PACKAGING.md`'s four
+hand-written values and the release notes' opening and history row were rewritten by hand,
+because those are prose and no generator owns them.
+
+**The cut found two things, and both are about who writes what down.** First, the ledger
+recorded a file that did not exist yet. Its first 1.0.2 row gave the `.dmg` as 9,201,234
+bytes with a digest no file on disk matches, while the `.zip` row had the right size and the
+wrong digest: the numbers were true of *half-written* artifacts, because a second packaging
+harness had been started while the first was still building. `hdiutil` grows a `.dmg` as it
+writes, so a manifest taken mid-run is a manifest of a partial file — and it is not
+detectable from the row itself, only by comparing the digest with the bytes afterwards. The
+rule is the one this project already had, now with a reason attached: one harness at a
+time, and the ledger is recorded *after* the last packaging run, never beside it.
+
+Second, the release notes went on claiming the previous release's build. `qa/phase81`'s
+`suite` step runs the editor suite inside the staged, signed bundle and reports 199 / 159 /
+3460, but it is `qa/phase83`'s `suite` step that writes `golden/suite.tsv` — so two full
+packaging runs of the 1.0.2 code left the ledger's companion table still dated 2026-12-15
+20:10, and the generated "self-test road" row in both documents quoting it. A reader of the
+1.0.2 notes would have been told, truthfully but uselessly, that the checks passed in a
+bundle built the day before the release. Re-measured in the 1.0.2 staged bundle (2026-12-16
+07:19), the row now names the artifact a person would actually download.
+
+**And the same disease Phase 100 named, in prose no gate reads.** Three present-tense
+claims still carried the totals from before Phase 99 moved them — 3,457 with no corpora and
+3,556 with both, where the code reports 3,460 and 3,559 — in `docs/RELEASE_NOTES.md`,
+`docs/HANDOVER.md` and `docs/REGRESSION.md`. No document gate reads a count, so every gate
+was green around them; they are fixed here, the corpus variants with them (3,505 and 3,514),
+and dated measurements are left dated, because a number attached to a date is a record
+rather than a claim.
+
+**Measured.** `qa/phase81` 12/12, `qa/phase83` 11/11, `qa/phase80` 8/8, `qa/phase97` 7/7,
+`qa/phase98` 4/4 — its `drift` step failing both gates when the port's number is moved and
+restoring both files byte-for-byte — and `qa/phase101` 6/6, plus `qa/phase82/sweep.py show`
+reporting 0 problems with the totals still decomposing. Both configurations rebuild at 0
+warnings, the ledger's two digests equal the bytes on disk, 0 instances are left running,
+and the owner's `config.xml` and both `session.xml` files are byte-identical.
