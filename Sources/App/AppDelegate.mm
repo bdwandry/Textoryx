@@ -105,6 +105,7 @@
 #include "NppUpdater.h"         // Phase 71 — the auto-update mechanism (NppCore)
 #include "NppNotepadPlusMsgs.h" // Phase 71 — NPPM_DISABLEAUTOUPDATE (self-test)
 #import "NppCrashRecovery.h"    // Phase 71 — emergency/dumpFiles (self-test)
+#import "NppDefaultEditorOffer.h" // Phase 101 — the first-run default-editor offer
 #include <stdexcept>            // Phase 71 — the cppthrow QA seam
 
 #include <csignal>            // Phase 71 — sigaction (the end-session roads)
@@ -277,6 +278,8 @@ static NSString *NppW2NS(const std::wstring &w)
 - (void)_qa90Act;
 // Phase 98: what the standard About panel actually puts on screen.
 - (void)_qa98Act;
+// Phase 101: the Save As extension rule and the first-run default-editor offer.
+- (void)_qa101Act;
 - (void)_qa93Act:(NSString *)mode;
 - (void)_qa94Act:(NSString *)mode;
 - (void)_qa95Act:(NSString *)mode;
@@ -324,6 +327,12 @@ static NSString *NppW2NS(const std::wstring &w)
 // (the "Load langs.xml failed!" box from NppParameters::loadLangsXml) calls
 // this instead of presenting a modal. nil in normal use.
 @property (nonatomic, copy, nullable) void (^hostOkHandler)(NSString *text, NSString *title);
+// Phase 101 — the cold launch's documents (see -application:openURLs: and
+// -openEarlyDocuments). Declared here because the boot calls the replay before the
+// @implementation reaches it.
+- (std::vector<std::wstring>)pathsFromURLs:(NSArray<NSURL *> *)urls;
+- (std::wstring)quotedPathsFromURLs:(NSArray<NSURL *> *)urls;
+- (void)openEarlyDocuments;
 - (void)updateWindowTitleFromBuffer:(Buffer *)buf;
 // Status bar part refreshers (Notepad_plus::updateStatusBar/setLangStatus/
 // setDisplayFormat/setUniModeText — Phase 16).
@@ -871,6 +880,10 @@ private:
 	NSMutableArray<NSURL *> *_pendingDroppedURLs;
 	NppEditorView *_pendingDroppedView;
 	BOOL _pendingDropFlushScheduled;
+	// Phase 101 — the documents that arrived before there was anywhere to put them
+	// (see -application:openURLs:). Ivars are zero/nil by construction.
+	NSMutableArray<NSURL *> *_earlyOpenedURLs;
+	BOOL _documentsHaveAHome;
 }
 
 // Phase 75 — the QA demo document, installed only by NppQaDemoDocumentRequested().
@@ -2120,6 +2133,15 @@ private:
 	// "do the work and quit" modes.
 	[self consumeBootCmdLineFileList];
 
+	// Phase 101 — the documents Launch Services handed this process at launch (the
+	// cold-launch `odoc` event: a double-clicked file, "Open With…", a file dropped on
+	// the Dock tile). They arrive before -applicationDidFinishLaunching:, i.e. before
+	// this method built the window they open into, so they were parked; this is the
+	// reference's own point for them (Notepad_plus_Window.cpp:326, the line above),
+	// which is also the last point before NPPN_READY where a plugin can be told which
+	// document the user asked for.
+	[self openEarlyDocuments];
+
 	// Notepad_plus_Window.cpp:353-358 — "Notify plugins that Notepad++ is ready",
 	// at the reference's own point in the startup: the session is loaded (:183-190
 	// above) and the command line's files are open (:326 above, which is
@@ -2140,6 +2162,16 @@ private:
 	// which is the reference's behaviour as well: winmain.cpp answers --help and
 	// the loading-time box before the window that would notify ever exists.
 	[self.dispatcher notifyPlugins:NPPN_READY idFrom:0];
+
+	// Phase 101 — the first-run offer to become the default text editor, on the next turn
+	// of the run loop rather than here: it is a dialog, and a dialog run from the middle
+	// of the boot would hold up everything the lines above still have to do (the plugin
+	// host's READY handlers, and the QA seams below). It stays out of the way of a
+	// harness launch and of a person who has already answered — see
+	// NppDefaultEditorOffer.h for both guards.
+	dispatch_async(dispatch_get_main_queue(), ^{
+		nppOfferBecomingTheDefaultTextEditor();
+	});
 
 	if (qa24 != nil)
 		[self _qa24Act:qa24];
@@ -2653,6 +2685,20 @@ private:
 		}];
 	}
 
+	// NPP_QA_PHASE101 (qa/phase101): the Save dialog's extension and the first-run
+	// offer. The timer is the same one Phase 98 needs for the same reason — the seam
+	// opens a Save As and reads the buffer back, so the boot's documents and the
+	// dispatcher have to be finished first. See _qa101Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE101"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa101Act];
+		}];
+	}
+
 	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
 	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
 	// needs the launch to be fully over, because it dispatches a click through the
@@ -3141,6 +3187,172 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	_qa89Settle(0.3);
 	NSLog(@"p98: about-closed=%d", (int)!panel.isVisible);
 	NSLog(@"p98: reported");
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE101 (qa/phase101) — the three things the owner asked for on
+// 2026-12-15, read back from the live application rather than from the source.
+//
+//   1. the extension the Save dialog puts on a name (NppCommandDispatcher's
+//      fileSaveAs, answered through the saveAsPanelHandler seam: a harness cannot
+//      type into a real panel, and the seam hands the block exactly the string the
+//      panel would have shown, so the pre-fill is measured too, not just the append);
+//   2. the first-run offer to become the default text editor — its decision table
+//      and its wording;
+//   3. nothing here for the third feature: a file arriving at a cold launch is a
+//      cross-process fact, and qa/phase101/run.sh measures it with the real
+//      `open -a` and the p68-qa-opened: marker, which is the road's own report.
+//
+// What this seam deliberately does NOT do: show the offer's dialog. The dialog is
+// the mechanism by which a window appears on the user's screen, and the seam runs
+// in the user's session. So the seam reads `nppDefaultEditorOfferWorldDecision()` —
+// the same decision the production call computes before it decides whether to draw
+// anything — and the two strings it would put in the dialog, and never calls the
+// presenter. The remembered-answer pair is exercised against an in-memory
+// NSUserDefaults, never the real one.
+//
+// The files it writes go where NPP_QA_PHASE101_DIR says, in /private/tmp.
+// ---------------------------------------------------------------------------
+
+- (void)_qa101Act
+{
+	NSString *dir = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE101_DIR"];
+	if (dir.length == 0)
+		return;
+	[[NSFileManager defaultManager] createDirectoryAtPath:dir
+	                          withIntermediateDirectories:YES attributes:nil error:nil];
+
+	// ---- 1. the first-run offer: the decision, the memory, the words ------------
+	NSLog(@"p101: offer-extension=%@", NppDefaultEditorOfferExtension());
+	NSLog(@"p101: decision-fresh=%@",
+	      NppDefaultEditorOfferDecisionName(nppDefaultEditorOfferDecision(NO, NO)));
+	NSLog(@"p101: decision-answered=%@",
+	      NppDefaultEditorOfferDecisionName(nppDefaultEditorOfferDecision(NO, YES)));
+	NSLog(@"p101: decision-qa=%@",
+	      NppDefaultEditorOfferDecisionName(nppDefaultEditorOfferDecision(YES, NO)));
+	NSLog(@"p101: qa-run-detected=%d", (int)nppThisLaunchIsAQaRun());
+	NSLog(@"p101: world-decision=%@",
+	      NppDefaultEditorOfferDecisionName(nppDefaultEditorOfferWorldDecision()));
+
+	// The remembered-answer rule, as the four cases the storage can hand back. The
+	// storage itself is one setObject:forKey: into the person's real preferences, so the
+	// gate proves the rule that sits on top of it and leaves the preferences alone —
+	// which is also why `real-defaults-touched` below must stay 0: a harness launch that
+	// answered for the person would silence the offer on their own machine.
+	NSLog(@"p101: answered=%d%d%d%d",
+	      (int)nppDefaultEditorOfferCountsAsAnswered(nil),
+	      (int)nppDefaultEditorOfferCountsAsAnswered(@""),
+	      (int)nppDefaultEditorOfferCountsAsAnswered(NppDefaultEditorOfferAnswerDeclined),
+	      (int)nppDefaultEditorOfferCountsAsAnswered(NppDefaultEditorOfferAnswerAccepted));
+	NSLog(@"p101: real-defaults-touched=%d",
+	      (int)[NSUserDefaults.standardUserDefaults stringForKey:
+	            NppDefaultEditorOfferDefaultsKey].length);
+
+	NSLog(@"p101: offer-message=%@", NppDefaultEditorOfferMessageText());
+	NSLog(@"p101: offer-informative=%@", NppDefaultEditorOfferInformativeText(@"TextEdit"));
+	NSLog(@"p101: offer-accept=%@", NppDefaultEditorOfferAcceptButtonTitle());
+	NSLog(@"p101: offer-decline=%@", NppDefaultEditorOfferDeclineButtonTitle(@"TextEdit"));
+
+	// The dialog as an object. Reading the buttons is the part a person actually meets —
+	// which one Return answers, and whether the conservative choice is the default — and
+	// it is checkable without a window, because only the presenter attaches (`addChildWindow:ordered:`,
+	// which orders the child in) and runs it. `alert-drawn` below is the proof nothing was
+	// ordered in: a harness that put this dialog on the user's screen would report 1.
+	if (NSAlert *a = nppDefaultEditorOfferBuildAlert())
+	{
+		NSArray<NSButton *> *buttons = a.buttons;
+		NSLog(@"p101: alert-buttons=%lu", (unsigned long)buttons.count);
+		for (NSUInteger i = 0; i < buttons.count; ++i)
+			NSLog(@"p101: alert-button-%lu=%@", (unsigned long)i, buttons[i].title);
+		NSLog(@"p101: alert-default=%@", a.window.defaultButtonCell.title ?: @"");
+		NSLog(@"p101: alert-drawn=%d", (int)a.window.isVisible);
+	}
+	else
+	{
+		NSLog(@"p101: alert-buttons=none");
+	}
+
+	// ---- 2. the Save dialog's extension ----------------------------------------
+	// One Save As, answered by the seam. The dictionary is what the panel and the
+	// buffer together ended up with: the name the panel opened showing, the path the
+	// buffer carries, whether that path is really on disk, and the language the buffer
+	// ended on — the last one being the owner's second half ("then it will
+	// automatically enact a syntax highlighting depending on a language"), which is
+	// Buffer::setFileName deciding the lexer from the extension it was just given.
+	__weak AppDelegate *ws101 = self;
+	NSDictionary *(^saveAs)(NSString *) = ^NSDictionary *(NSString *typed) {
+		AppDelegate *as = ws101;
+		__block NSString *proposed = nil;
+		as.dispatcher.saveAsPanelHandler = ^NSString *(NSString *name) {
+			proposed = [name copy];
+			return typed;
+		};
+		const BOOL ok = [as.dispatcher fileSaveAs:BUFFER_INVALID isSaveCopy:NO];
+		as.dispatcher.saveAsPanelHandler = nil;
+
+		const BufferID id = [as.viewManager.editView getCurrentBufferID];
+		Buffer *buf = MainFileManager.getBufferByID(id);
+		NSString *path = (buf && buf->getFullPathName())
+			? NSStringFromW(buf->getFullPathName()) : @"";
+		return @{ @"proposed": proposed ?: @"",
+		          @"ok": @(ok),
+		          @"path": path,
+		          @"untitled": @(buf ? buf->isUntitled() : true),
+		          @"lang": buf ? NSStringFromW(nppGetLangName(buf->getLangType())) : @"",
+		          @"exists": @([[NSFileManager defaultManager] fileExistsAtPath:path]) };
+	};
+
+	// (a) a brand-new document, saved by a name with no extension
+	[self.dispatcher command:IDM_FILE_NEW];
+	NSDictionary *r1 = saveAs([dir stringByAppendingPathComponent:@"p101 notes"]);
+	NSLog(@"p101: new-proposed=%@", r1[@"proposed"]);
+	NSLog(@"p101: new-ok=%d", [r1[@"ok"] intValue]);
+	NSLog(@"p101: new-exists=%d", [r1[@"exists"] intValue]);
+	NSLog(@"p101: new-untitled=%d", [r1[@"untitled"] intValue]);
+	NSLog(@"p101: new-path=%@", r1[@"path"]);
+
+	// (b) the same document saved under a name that carries its own extension
+	NSDictionary *r2 = saveAs([dir stringByAppendingPathComponent:@"p101 python.py"]);
+	NSLog(@"p101: py-path=%@", r2[@"path"]);
+	NSLog(@"p101: py-lang=%@", r2[@"lang"]);
+	NSLog(@"p101: py-exists=%d", [r2[@"exists"] intValue]);
+
+	// (c) a name whose last dot is not a language: the reference's hasExt is any dot,
+	// so this one is left exactly as it was typed
+	NSDictionary *r3 = saveAs([dir stringByAppendingPathComponent:@"p101 archive.tar"]);
+	NSLog(@"p101: tar-path=%@", r3[@"path"]);
+	NSLog(@"p101: tar-lang=%@", r3[@"lang"]);
+
+	// (d) the extension follows the LANGUAGE, not a hardcoded txt: a new document put
+	// into Python by the Language menu proposes and writes .py
+	[self.dispatcher command:IDM_FILE_NEW];
+	[self.dispatcher command:IDM_LANG_PYTHON];
+	NSDictionary *r4 = saveAs([dir stringByAppendingPathComponent:@"p101 follow"]);
+	NSLog(@"p101: lang-proposed=%@", r4[@"proposed"]);
+	NSLog(@"p101: lang-path=%@", r4[@"path"]);
+	NSLog(@"p101: lang-lang=%@", r4[@"lang"]);
+	NSLog(@"p101: lang-exists=%d", [r4[@"exists"] intValue]);
+
+	// (e) Cancel: nothing is written, the document stays untitled (the reference's
+	// cancel branch, NppIO.cpp:2076-2080 — checkModifiedDocument and NO)
+	[self.dispatcher command:IDM_FILE_NEW];
+	NSDictionary *r5 = saveAs(nil);
+	NSLog(@"p101: cancel-ok=%d", [r5[@"ok"] intValue]);
+	NSLog(@"p101: cancel-untitled=%d", [r5[@"untitled"] intValue]);
+
+	// (f) a document that already carries an extension must not be offered a second
+	// one. The buffer saved just above is named `p101 keep.txt`, so the field has to
+	// come back exactly that — the reference's `hasExt` gate (CustomFileDialog.cpp:101)
+	// is what stops `p101 keep.txt.txt`, and the same gate is what let `p101 notes`
+	// become `p101 notes.txt` in (a).
+	NSDictionary *r6 = saveAs([dir stringByAppendingPathComponent:@"p101 keep"]);
+	NSLog(@"p101: keep-proposed=%@", r6[@"proposed"]);
+	NSLog(@"p101: keep-path=%@", r6[@"path"]);
+	NSDictionary *r7 = saveAs([dir stringByAppendingPathComponent:@"p101 keep"]);
+	NSLog(@"p101: again-proposed=%@", r7[@"proposed"]);
+	NSLog(@"p101: again-path=%@", r7[@"path"]);
+
+	NSLog(@"p101: reported");
 }
 
 // ---------------------------------------------------------------------------
@@ -4508,28 +4720,104 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 	      server.socketPath().c_str());
 }
 
-// Launch-by-file (double-clicked document, "Open With…", `open -a`): Windows
-// starts notepad++.exe with the file on the command line, and the new process
-// either opens it itself or hands it to the running one — both roads end in
-// loadCommandlineParams (winmain.cpp:871-887 + NppBigSwitch.cpp:954-957). macOS
-// starts no second process for a running app: LaunchServices calls this method on
-// the instance that is already up, so the port feeds the list into the same
-// function the handoff feeds it into. The old implementation looped over doOpen,
-// which lost every command-line rule the same file names would have had on
-// Windows (-ro, -l, -udl=, -n, -c, -p, -r, -monitor, -openSession).
+// Launch-by-file (double-clicked document, "Open With…", `open -a`, a file dropped on
+// the Dock tile): Windows starts notepad++.exe with the file on the command line, and
+// the new process either opens it itself or hands it to the running one — both roads
+// end in loadCommandlineParams (winmain.cpp:871-887 + NppBigSwitch.cpp:954-957). macOS
+// starts no second process for a running app: LaunchServices calls this method on the
+// instance that is already up, so the port feeds the list into the same function the
+// handoff feeds it into. The old implementation looped over doOpen, which lost every
+// command-line rule the same file names would have had on Windows (-ro, -l, -udl=,
+// -n, -c, -p, -r, -monitor, -openSession).
+//
+// Phase 101 — the OTHER half of that paragraph, which the port was missing: when the
+// app is NOT already up, AppKit delivers this method BEFORE
+// -applicationDidFinishLaunching:, not after. Measured on the v1.0.1 build, a cold
+// `open -a` with a file — the same Apple event a file dropped on the Dock tile sends:
+//
+//	21:08:41.166 p68-qa-opened: road=openurls names="…/hello.txt"  current=-
+//	21:08:41.166 p68-qa-frame: 0,0,0,0        ← self.mainWindow is still nil
+//	21:08:41.229 NppPluginsManager: 0 plugin(s) loaded …  ← the boot continues AFTER
+//	21:08:41.278 NppInstance: receiver listening
+//
+// The window, the view manager and the dispatcher are all built inside
+// -applicationDidFinishLaunching:, so the open went to a nil dispatcher: `[nil
+// loadCommandlineParams:]` returns nil and says nothing. The file was not opened
+// slowly, it was never opened at all — double-clicking a document, choosing Textoryx
+// in "Open With…", and dropping a file on the Dock tile each launched the app and
+// left it showing an empty "new 1". A file handed to a RUNNING instance worked (that
+// is the road qa/phase68's `openurls` mode proves, and it waits for "receiver
+// listening" first, so it can only ever test the running case), which is why the gap
+// reads as "dragging to the Dock does nothing" instead of as a crash: the one case
+// nobody measured is the case where the app had to start first.
+//
+// The fix is the reference's own ordering, not a new rule. On Windows a cold launch's
+// file names ARE the command line, and Notepad_plus_Window::init opens them at :326 —
+// after the window exists, after the session, before NPPN_READY (the comment Phase 86
+// left on the READY call explains why that order matters: a plugin asking
+// NPPM_GETFULLCURRENTPATH in its READY handler gets the file the user typed). So an
+// open that arrives before the documents have a home is parked here and replayed at
+// that point by -openEarlyDocuments, which makes the launch behave exactly like the
+// same names arriving in argv.
 - (void)application:(NSApplication *)application openURLs:(NSArray<NSURL *> *)urls
 {
 	(void)application;
 
+	if (!_documentsHaveAHome)
+	{
+		// The cold launch. Parked, not dropped: see the note above.
+		if (!_earlyOpenedURLs)
+			_earlyOpenedURLs = [NSMutableArray array];
+		for (NSURL *url in urls)
+		{
+			if (url.path.length != 0)
+				[_earlyOpenedURLs addObject:url];
+		}
+		[self qa68Opened:@"odoc-early" fileNames:[self quotedPathsFromURLs:urls]];
+		return;
+	}
+
+	[self openFileNamesViaCmdLinePath:[self pathsFromURLs:urls]];
+}
+
+// The two conversions the two halves above need, kept next to each other because they
+// must stay ONE conversion: the same NSURL list must not become two different
+// file-name lists depending on which side of the boot it arrived on.
+- (std::vector<std::wstring>)pathsFromURLs:(NSArray<NSURL *> *)urls
+{
 	std::vector<std::wstring> paths;
 	paths.reserve(urls.count);
-	for (NSURL* url in urls)
+	for (NSURL *url in urls)
 	{
-		NSString* path = [url path];
+		NSString *path = [url path];
 		if (path)
 			paths.push_back(string2wstring(std::string([path UTF8String])));
 	}
-	[self openFileNamesViaCmdLinePath:paths];
+	return paths;
+}
+
+- (std::wstring)quotedPathsFromURLs:(NSArray<NSURL *> *)urls
+{
+	ParamVector tokens;
+	for (const std::wstring &path : [self pathsFromURLs:urls])
+		tokens.push_back(path);
+	return nppQuotedFileNames(tokens);
+}
+
+// Phase 101 — the parked opens, replayed where the reference opens a cold launch's
+// file names (Notepad_plus_Window.cpp:326, which is where -consumeBootCmdLineFileList
+// just ran). Called once, immediately after it, so the documents are up before
+// NPPN_READY and before anything can ask what is open.
+- (void)openEarlyDocuments
+{
+	_documentsHaveAHome = YES;
+
+	if (_earlyOpenedURLs.count == 0)
+		return;
+
+	NSMutableArray<NSURL *> *urls = _earlyOpenedURLs;
+	_earlyOpenedURLs = nil;
+	[self openFileNamesViaCmdLinePath:[self pathsFromURLs:urls] road:@"odoc"];
 }
 
 // A Dock click (and `open -a Notepad++` with no documents) on a running app.

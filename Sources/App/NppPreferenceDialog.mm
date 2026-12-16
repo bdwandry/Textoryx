@@ -6251,11 +6251,18 @@ const wchar_t *const kRegExtGroups[kRegExtGroupCount][kRegExtMax] = {
 // cap on both mover paths; nbExtMax is the column bound of every walk below.
 
 @interface NppFileAssociationStore ()
-// setDefaultApplicationAtURL:toOpenContentType:completionHandler: is
-// asynchronous, so the completion flag is collected behind a semaphore before
-// the helper returns: the page's optimistic list update then still mirrors the
-// reference's synchronous registry write.
-- (BOOL)setDefaultHandlerForExtension:(NSString *)extension bundleId:(NSString *)bundleId;
+// The two shapes of the same write. The completion form is the one a UI caller must
+// use: NSWorkspace.h:140 says that for a type needing consent "the system will ask the
+// user asynchronously BEFORE invoking the completion handler", so the handler can sit
+// behind a person reading a system prompt — and a caller that waits for it on the main
+// thread stops the run loop that has to draw and answer that prompt. Measured on
+// 2026-12-15: a real takeover of `.mak` produced the system's own
+// "Do you want all documents with the extensions .make and .mak to open with …"
+// dialog, which is exactly the wait the semaphore used to impose.
+- (void)setDefaultHandlerForExtension:(NSString *)extension
+                             bundleId:(NSString *)bundleId
+                    completionHandler:(void (^)(BOOL accepted))completion;
+- (void)rememberPreviousHandlerForExtension:(NSString *)extension;
 @end
 
 // defExtArray's extension names carry the leading dot ('.txt'); UTType's
@@ -6299,12 +6306,17 @@ static UTType *NppUTTypeForExtension(NSString *extension)
 // UTType's default role handler, as the bundle identifier Notepad++'s own is
 // compared against. -[NSWorkspace URLForApplicationToOpenContentType:] is the
 // current form of the read LSCopyDefaultRoleHandlerForContentType used to do.
-- (nullable NSString *)handlerBundleIdForExtension:(NSString *)extension
+- (nullable NSURL *)handlerURLForExtension:(NSString *)extension
 {
 	UTType *type = NppUTTypeForExtension(extension);
 	if (!type)
 		return nil;
-	NSURL *appUrl = [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:type];
+	return [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:type];
+}
+
+- (nullable NSString *)handlerBundleIdForExtension:(NSString *)extension
+{
+	NSURL *appUrl = [self handlerURLForExtension:extension];
 	if (!appUrl)
 		return nil;
 	return [[NSBundle bundleWithURL:appUrl] bundleIdentifier];
@@ -6329,18 +6341,51 @@ static UTType *NppUTTypeForExtension(NSString *extension)
 	return out;
 }
 
+// addExt (regExtDlg.cpp:339-379) — record the current handler, then point the
+// extension at this application.
+//
+// The synchronous shape is kept for the off-main callers (the suite, which runs with
+// writes disabled and so never reaches the wait). On the main thread it refuses: see
+// the interface note above.
 - (BOOL)registerExtension:(NSString *)extension
 {
 	if (_writesDisabled || extension.length == 0)
 		return NO;
 
-	// addExt's REG_OPENED_EXISTING_KEY half (regExtDlg.cpp:356-362): remember
-	// who handled it before taking it over, so remove can give it back.
-	NSString *previous = [self handlerBundleIdForExtension:extension];
-	if (previous.length && ![_previousHandlers objectForKey:extension])
-		_previousHandlers[extension] = previous;
+	if ([NSThread isMainThread])
+	{
+		NSLog(@"NppFileAssociation: the synchronous write is not available on the main "
+		      @"thread - use -registerExtension:completion: (the system may ask the user "
+		      @"before it answers, and waiting for it here would stop that prompt)");
+		return NO;
+	}
 
+	[self rememberPreviousHandlerForExtension:extension];
 	return [self setDefaultHandlerForExtension:extension bundleId:_applicationBundleId];
+}
+
+- (void)registerExtension:(NSString *)extension completion:(void (^)(BOOL))completion
+{
+	if (_writesDisabled || extension.length == 0)
+	{
+		if (completion != nil)
+			dispatch_async(dispatch_get_main_queue(), ^{ completion(NO); });
+		return;
+	}
+
+	[self rememberPreviousHandlerForExtension:extension];
+
+	__weak NppFileAssociationStore *weakSelf = self;
+	[self setDefaultHandlerForExtension:extension bundleId:_applicationBundleId
+	                completionHandler:^(BOOL accepted) {
+		NppFileAssociationStore *aself = weakSelf;
+		// A nil error means the request was accepted, not that the choice landed; the
+		// read-back is the answer that can be shown to a person.
+		const BOOL applied = accepted &&
+		    [aself isExtension:extension handledByThisApplication:aself.applicationBundleId];
+		if (completion != nil)
+			dispatch_async(dispatch_get_main_queue(), ^{ completion(applied); });
+	}];
 }
 
 - (BOOL)unregisterExtension:(NSString *)extension
@@ -6348,6 +6393,12 @@ static UTType *NppUTTypeForExtension(NSString *extension)
 	if (_writesDisabled || extension.length == 0)
 		return NO;
 
+	if ([NSThread isMainThread])
+	{
+		NSLog(@"NppFileAssociation: the synchronous write is not available on the main "
+		      @"thread - use -unregisterExtension:completion:");
+		return NO;
+	}
 	// deleteExts (regExtDlg.cpp:381-408): hand the extension back to whatever
 	// Notepad++ recorded before taking it, and when nothing was recorded the
 	// reference deletes its own key outright \u2014 the macOS counterpart of that is
@@ -6363,28 +6414,52 @@ static UTType *NppUTTypeForExtension(NSString *extension)
 	return YES;
 }
 
-// The one place the deprecated API would appear. setDefaultApplicationAtURL:
-// toOpenContentTypeOfFileAtURL:completionHandler: is the replacement, and it is
-// asynchronous: the completion flag is collected before returning so the page's
-// optimistic list update still mirrors the reference's synchronous write.
+- (void)unregisterExtension:(NSString *)extension completion:(void (^)(BOOL))completion
+{
+	NSString *previous = [_previousHandlers objectForKey:extension];
+	if (_writesDisabled || extension.length == 0)
+	{
+		if (completion != nil)
+			dispatch_async(dispatch_get_main_queue(), ^{ completion(NO); });
+		return;
+	}
+
+	// Nothing recorded means nothing to give back - the reference's no-key case, which
+	// the synchronous form above answers YES for, for the same reason.
+	if (previous.length == 0)
+	{
+		if (completion != nil)
+			dispatch_async(dispatch_get_main_queue(), ^{ completion(YES); });
+		return;
+	}
+
+	__weak NppFileAssociationStore *weakSelf = self;
+	[self setDefaultHandlerForExtension:extension bundleId:previous completionHandler:^(BOOL accepted) {
+		if (accepted)
+			[weakSelf.previousHandlers removeObjectForKey:extension];
+		if (completion != nil)
+			dispatch_async(dispatch_get_main_queue(), ^{ completion(accepted); });
+	}];
+}
+
+// addExt's REG_OPENED_EXISTING_KEY half (regExtDlg.cpp:356-362): remember who handled
+// it before taking it over, so remove can give it back. Recorded once - the first
+// takeover of a session owns the memory, however many times the page moves the same
+// extension between its two lists.
+- (void)rememberPreviousHandlerForExtension:(NSString *)extension
+{
+	NSString *previous = [self handlerBundleIdForExtension:extension];
+	if (previous.length && ![_previousHandlers objectForKey:extension])
+		_previousHandlers[extension] = previous;
+}
+
+// The synchronous wrapper over the one write, for off-main callers only.
 - (BOOL)setDefaultHandlerForExtension:(NSString *)extension bundleId:(NSString *)bundleId
 {
-	if (bundleId.length == 0)
-		return NO;
-
-	UTType *type = NppUTTypeForExtension(extension);
-	if (!type)
-		return NO;
-
-	NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-	NSURL *appUrl = [ws URLForApplicationWithBundleIdentifier:bundleId];
-	if (!appUrl)
-		return NO;
-
 	__block BOOL ok = NO;
 	dispatch_semaphore_t gate = dispatch_semaphore_create(0);
-	[ws setDefaultApplicationAtURL:appUrl toOpenContentType:type completionHandler:^(NSError *error) {
-		ok = (error == nil);
+	[self setDefaultHandlerForExtension:extension bundleId:bundleId completionHandler:^(BOOL accepted) {
+		ok = accepted;
 		dispatch_semaphore_signal(gate);
 	}];
 	if (dispatch_semaphore_wait(gate, DISPATCH_TIME_FOREVER) != 0)
@@ -6392,7 +6467,80 @@ static UTType *NppUTTypeForExtension(NSString *extension)
 	return ok;
 }
 
+// The one write, and the one place the API appears. setDefaultApplicationAtURL:
+// toOpenContentType:completionHandler: is the replacement for the deprecated
+// LSSetDefaultRoleHandlerForContentType, which this port refuses on purpose: it is
+// marked API_TO_BE_DEPRECATED and would break the zero-warning build (see
+// NppPreferenceDialog.h).
+//
+// Phase 101 - the completion is no longer collected behind a semaphore here. For a type
+// that needs the person's consent, and taking a type away from the app that owns it is
+// one, the handler runs only after the system's own dialog is answered (NSWorkspace.h:
+// 140 - "the system will ask the user asynchronously before invoking the completion
+// handler"). The wait was written when the only caller was a suite that disables
+// writes; the moment a real click reached it, the page's Add button would have frozen
+// the app with that dialog on screen and no run loop left to answer it.
+- (void)setDefaultHandlerForExtension:(NSString *)extension
+                             bundleId:(NSString *)bundleId
+                    completionHandler:(void (^)(BOOL accepted))completion
+{
+	void (^done)(BOOL) = completion ?: ^(BOOL accepted){ (void)accepted; };
+
+	if (bundleId.length == 0)
+	{
+		done(NO);
+		return;
+	}
+
+	UTType *type = NppUTTypeForExtension(extension);
+	if (!type)
+	{
+		done(NO);
+		return;
+	}
+
+	NSWorkspace *ws = [NSWorkspace sharedWorkspace];
+	NSURL *appUrl = [ws URLForApplicationWithBundleIdentifier:bundleId];
+	if (!appUrl)
+	{
+		// Launch Services does not know this bundle identifier - which is what happens
+		// to a build tree that was never registered, and the reason a harness that
+		// wants the truth about a takeover has to ask a registered copy.
+		NSLog(@"NppFileAssociation: no application found for bundle id '%@', so the "
+		      @"write cannot be made", bundleId);
+		done(NO);
+		return;
+	}
+
+	[ws setDefaultApplicationAtURL:appUrl toOpenContentType:type completionHandler:^(NSError *error) {
+		if (error != nil)
+			NSLog(@"NppFileAssociation: the system refused the takeover of '%@' (%s)",
+			      extension, error.localizedDescription.UTF8String);
+		done(error == nil);
+	}];
+}
+
 @end
+
+
+// The one line that says what a takeover attempt really did, for both the File
+// Association page and the first-run offer (NppDefaultEditorOffer.mm).
+//
+// It exists because "the button was clicked" is not "the file type moved". The system
+// can still say no: the person can answer its own dialog with "Keep", and a copy Launch
+// Services has never registered cannot take anything over (measured 2026-12-15:
+// URLForApplicationWithBundleIdentifier: answers nil for an unregistered bundle, and the
+// write then fails with "The file couldn't be opened"). The page's row goes in either
+// way — regExtDlg.cpp:190 appends after the write unconditionally, and this port keeps
+// that optimism — so without this line nothing in the run would say which of the two
+// happened.
+static void NppLogFileAssociationWrite(NSString *extension, BOOL applied, BOOL registering)
+{
+	NSLog(@"NppFileAssociation: %@ %@ — %@", extension,
+	      registering ? @"register" : @"unregister",
+	      applied ? @"Launch Services now sends this type to Textoryx"
+	              : @"the handler is unchanged");
+}
 
 
 // ---------------------------------------------------------------------------
@@ -9811,7 +9959,9 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 		if (text.length > kRegExtNameMax - 1)
 			return;
 		ext2Add = text;
-		[store registerExtension:ext2Add];
+		[store registerExtension:ext2Add completion:^(BOOL applied) {
+			NppLogFileAssociationWrite(ext2Add, applied, YES);
+		}];
 		[_langExtList deleteStringAtIndex:index2Add];
 	}
 	else
@@ -9821,7 +9971,9 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 			return;
 		if ([_registeredList findStringExact:ext2Add fromIndex:0] != -1)
 			return;   // already registered — the reference's LB_FINDSTRINGEXACT guard
-		[store registerExtension:ext2Add];
+		[store registerExtension:ext2Add completion:^(BOOL applied) {
+			NppLogFileAssociationWrite(ext2Add, applied, YES);
+		}];
 		_customEdit.stringValue = @"";
 	}
 
@@ -9845,25 +9997,36 @@ static const NSInteger fileUpdateChoiceDisable = 2;
 	if (ext2Sup.length > kRegExtNameMax - 1)
 		return;
 
-	if ([store unregisterExtension:ext2Sup])
-		[_registeredList deleteStringAtIndex:index2Sup];
+	// Unlike Add, this row does move only when the write lands — the reference's
+	// `if (ERROR_SUCCESS == …)` already says so (regExtDlg.cpp:200-218), and here the
+	// answer can sit behind the system's own dialog, so the two lists wait for it
+	// instead of showing a handover that has not been agreed to yet.
 	const NSInteger langIndex = [_langList curSel];
-
 	_removeButton.enabled = NO;
 
-	// A removed extension that belongs to the selected group goes back into the
-	// supported list (regExtDlg.cpp:205-217).
-	if (langIndex != -1)
-	{
-		for (NSInteger i = 1; i < kRegExtMax && kRegExtGroups[langIndex][i]; ++i)
+	__weak NppFileAssociationPreferencePage *wself = self;
+	[store unregisterExtension:ext2Sup completion:^(BOOL applied) {
+		NppLogFileAssociationWrite(ext2Sup, applied, NO);
+		NppFileAssociationPreferencePage *aself = wself;
+		if (!aself || !applied)
+			return;
+
+		[aself->_registeredList deleteStringAtIndex:index2Sup];
+
+		// A removed extension that belongs to the selected group goes back into the
+		// supported list (regExtDlg.cpp:205-217).
+		if (langIndex != -1)
 		{
-			if ([ext2Sup caseInsensitiveCompare:NppNSStringFromW(kRegExtGroups[langIndex][i])] == NSOrderedSame)
+			for (NSInteger i = 1; i < kRegExtMax && kRegExtGroups[langIndex][i]; ++i)
 			{
-				[_langExtList addString:ext2Sup];
-				return;
+				if ([ext2Sup caseInsensitiveCompare:NppNSStringFromW(kRegExtGroups[langIndex][i])] == NSOrderedSame)
+				{
+					[aself->_langExtList addString:ext2Sup];
+					return;
+				}
 			}
 		}
-	}
+	}];
 }
 
 // EN_CHANGE on the custom-extension edit (regExtDlg.cpp:228-242) — the "."

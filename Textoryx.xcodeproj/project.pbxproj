@@ -594,6 +594,7 @@
 		A89279B9E33F54BCC4BE0B5B /* NppFunctionParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9DC6AE66FCCBCD99E116A4D1 /* NppFunctionParser.cpp */; };
 		A8DC9C7E46FB687B5937EB13 /* proj-folder-close.png in Resources */ = {isa = PBXBuildFile; fileRef = 4EC8083AA87AD0E0CB392729 /* proj-folder-close.png */; };
 		A8E7DC6FBD06A02EFA4EB7FD /* fil-zoomOut_off.png in Resources */ = {isa = PBXBuildFile; fileRef = E8391A9014EE873F7EFA1D9C /* fil-zoomOut_off.png */; };
+		A8F79F58E15E78ABD34332D0 /* NppDefaultEditorOffer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A52D8AE4231ECFF77085DE3 /* NppDefaultEditorOffer.mm */; };
 		A919063E17176AC597BC2F36 /* std-playRecord@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4871C5711FFD1D623D9EC3AB /* std-playRecord@2x.png */; };
 		A9512C2A88259C831107544F /* Scintilla.iface in Resources */ = {isa = PBXBuildFile; fileRef = 5C70E37325757595F089D5DD /* Scintilla.iface */; };
 		A9A2E93F36BF5DE7E192E073 /* nsEscSM.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 71C38690833E300F43E5ECEF /* nsEscSM.cpp */; };
@@ -1283,6 +1284,7 @@
 		49D6F2DDA94AE53787E0D23C /* funclist-root-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "funclist-root-dark.png"; sourceTree = "<group>"; };
 		4A09D484977645C3899A7328 /* mac_cursor_flipped@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "mac_cursor_flipped@2x.png"; sourceTree = "<group>"; };
 		4A34B7F8CF47982D195E80AF /* LexRegistry.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexRegistry.cxx; sourceTree = "<group>"; };
+		4A52D8AE4231ECFF77085DE3 /* NppDefaultEditorOffer.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppDefaultEditorOffer.mm; sourceTree = "<group>"; };
 		4AA0523C7D1485D93D9A30BF /* LexModula.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexModula.cxx; sourceTree = "<group>"; };
 		4AC21DEB54D44A54298A35BF /* Indicator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Indicator.h; sourceTree = "<group>"; };
 		4AC6A8F5ED3F2B4F036DDE9E /* fil-startrecord_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-startrecord_off.png"; sourceTree = "<group>"; };
@@ -1554,6 +1556,7 @@
 		891BC9B0475147802E649465 /* LexGui4Cli.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexGui4Cli.cxx; sourceTree = "<group>"; };
 		896D68D62EC64B827A17CE56 /* stylers.model.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = stylers.model.xml; sourceTree = "<group>"; };
 		897681577EFBA4A1188951CB /* PerLine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PerLine.h; sourceTree = "<group>"; };
+		89D8C6FD19E7426653891D06 /* NppDefaultEditorOffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppDefaultEditorOffer.h; sourceTree = "<group>"; };
 		89F6DF398E39F9208E55E6B5 /* fil-startrecord_dis-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-startrecord_dis-dark@2x.png"; sourceTree = "<group>"; };
 		8A1AFE6DB6E4CEC88C05F2E7 /* std-startRecord@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-startRecord@2x.png"; sourceTree = "<group>"; };
 		8A28E97E1284847890C8692D /* NppRunMacroDialog.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppRunMacroDialog.mm; sourceTree = "<group>"; };
@@ -3444,6 +3447,8 @@
 				7F129637B2C8169FD2C767AA /* NppCrashRecovery.mm */,
 				A76E6BABF79197CBDF3CF24B /* NppDarkModeSupport.h */,
 				25473BD6DEC418CC7B2961A2 /* NppDarkModeSupport.mm */,
+				89D8C6FD19E7426653891D06 /* NppDefaultEditorOffer.h */,
+				4A52D8AE4231ECFF77085DE3 /* NppDefaultEditorOffer.mm */,
 				A7C7410879EE58C3504FA403 /* NppDemoDockPanel.h */,
 				C521488DB8A569E330BD6D0D /* NppDemoDockPanel.mm */,
 				AB3B4A5F30B98F9A2BCE9B98 /* NppDockGripper.h */,
@@ -4470,6 +4475,7 @@
 				B012E2F9E090D1CF411F7624 /* NppContextMenuBuilder.mm in Sources */,
 				05B6077A92A1ECC418470AA4 /* NppCrashRecovery.mm in Sources */,
 				9594A45CD25C8421BD2408A0 /* NppDarkModeSupport.mm in Sources */,
+				A8F79F58E15E78ABD34332D0 /* NppDefaultEditorOffer.mm in Sources */,
 				A2B6B1A3071F236DD91C404F /* NppDemoDockPanel.mm in Sources */,
 				CCAE8E028D1A84FD505102BA /* NppDocListPanel.mm in Sources */,
 				7C54ED9FD997208C6FD013E6 /* NppDockGripper.mm in Sources */,

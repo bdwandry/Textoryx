@@ -7732,6 +7732,188 @@ static void NppClearChangesHistory(NppEditorView *view)
 // default); persisted with config.xml in Phase 21.
 static NSString *s_lastUsedSaveDir = nil;
 
+// ---------------------------------------------------------------------------
+// Phase 101 — the extension the Save dialog puts on the name.
+//
+// The reference's save dialog is `CustomFileDialog` (IFileSaveDialog), and it
+// carries the file's type in a control the panel has and NSSavePanel has not got
+// an equivalent of: the "Save as type" combo. `Notepad_plus::fileSaveAs` fills it
+// (`setFileOpenSaveDlgFilters`, NppIO.cpp:1026-1105 — "All types" at index 0, then
+// one entry per language, each built by `exts2Filters` from that language's
+// `ext=` list in langs.model.xml plus the user's `userExt=` from stylers.xml) and
+// selects the entry for the buffer's own language (`setExtIndex(langTypeIndex + 1)`,
+// NppIO.cpp:2007-2011). What that selection then does to the name is three lines of
+// CustomFileDialog.cpp:
+//
+//   hasExt(name)        :101  — "does the typed name already carry a dot"
+//   get1stExt(extSpec)  :71   — the first `.ext` of a "*.c;.cpp;.h" spec
+//   replaceExt(name,ext):89   — drop whatever was after the last dot, append this one
+//
+// and they are applied in two places: when the user changes the combo
+// (`onTypeChange` → `changeExt`, :293-295) and when the dialog is confirmed
+// (`onPreFileOk`, :503-536 — "Add file extension if missing", but only when the
+// typed name is not a folder). So on Windows, saving an unnamed document — whose
+// name is `new 1` and whose language is Text File, whose filter is `*.txt` —
+// produces `new 1.txt`, and typing `notes` produces `notes.txt` while typing
+// `notes.py` is left alone. That is the behaviour the owner asked for; it was
+// missing here because the port's panel had no combo, so nothing ever owned the
+// extension and the file was written with the bare tab name (`new 1`, with no
+// extension at all — which is why it also never got a language: the extension is
+// how `Buffer::setFileName` decides the lexer, NppIO.cpp/Buffer.cpp:317-336).
+//
+// The port has no combo to select, so it applies the SAME rule to the SAME name
+// with the SAME three helpers, using the entry the reference would have selected.
+// Two consequences worth stating: the extension is visible in the name field from
+// the start (macOS' panel has no other place to show the type), and the
+// "Append extension" checkbox (enableFileTypeCheckbox, NppIO.cpp:2059 — whose
+// remembered state is `NppGUI::_setSaveDlgExtFiltToAllTypes`) is not ported, so the
+// dialog always behaves as the checked default the reference ships with.
+// ---------------------------------------------------------------------------
+
+// Notepad_plus::exts2Filters (NppIO.cpp:969-1023) — "txt log" into
+// "*.txt;*.log". Verbatim, including the `maxExtsLen` cut that replaces the tail of
+// a long list with " ..." (the save dialog passes 40, NppIO.cpp:1072).
+static std::wstring nppExts2Filters(const std::wstring &exts, int maxExtsLen)
+{
+	std::wstring filters;
+	wchar_t aExt[NPP_MAX_PATH] = { '\0' };	// Windows MAX_PATH, NppConstants.h:401
+	int j = 0;
+	bool stop = false;
+
+	for (size_t i = 0, len = exts.length(); i < len && j < NPP_MAX_PATH - 1; ++i)
+	{
+		if (exts[i] == L' ')
+		{
+			if (!stop)
+			{
+				aExt[j] = L'\0';
+				stop = true;
+
+				if (aExt[0])
+				{
+					filters += L"*.";
+					filters += aExt;
+					filters += L";";
+				}
+				j = 0;
+
+				if (maxExtsLen != -1 && i >= static_cast<size_t>(maxExtsLen))
+				{
+					filters += L" ... ";
+					break;
+				}
+			}
+		}
+		else
+		{
+			aExt[j] = exts[i];
+			stop = false;
+			++j;
+		}
+	}
+
+	if (j > 0)
+	{
+		aExt[j] = L'\0';
+		if (aExt[0])
+		{
+			filters += L"*.";
+			filters += aExt;
+			filters += L";";
+		}
+	}
+
+	// remove the last ';'
+	if (!filters.empty())
+		filters = filters.substr(0, filters.length() - 1);
+	return filters;
+}
+
+// CustomFileDialog::_impl::get1stExt (CustomFileDialog.cpp:66-86) — the first
+// extension of a "*.c;.cpp;.h" spec, dot included; empty when the spec has none
+// (the "All types" entry is ".*", which `changeExt` refuses below).
+static std::wstring nppGet1stExt(const std::wstring &extSpec)
+{
+	const size_t pos = extSpec.find(L'.');
+	if (pos != std::wstring::npos)
+	{
+		const size_t posEnd = extSpec.find(L';', pos + 1);
+		if (posEnd != std::wstring::npos)
+			return extSpec.substr(pos, posEnd - pos);
+		return extSpec.substr(pos);
+	}
+	return std::wstring();
+}
+
+// CustomFileDialog::_impl::hasExt (:101-104) — any dot counts, which is why
+// ".gitignore" and "file.1" are both treated as already carrying an extension.
+static bool nppHasExt(const std::wstring &name)
+{
+	return name.find_last_of(L'.') != std::wstring::npos;
+}
+
+// CustomFileDialog::_impl::replaceExt (:88-100) — drop the old extension, put this
+// one on. Refuses an empty ext, exactly as the reference does.
+static bool nppReplaceExt(std::wstring &name, const std::wstring &ext)
+{
+	if (!name.empty() && !ext.empty())
+	{
+		const size_t posNameExt = name.find_last_of(L'.');
+		if (posNameExt != std::wstring::npos)
+			name.erase(posNameExt);
+		name += ext;
+		return true;
+	}
+	return false;
+}
+
+// CustomFileDialog::_impl::changeExt (:459-468) — the extension of filter number
+// `extIndex`, applied to the name, refusing the ".*" wildcard. Here the index is
+// always the one entry the reference would have selected, so the filter table is
+// replaced by that entry's own extension list.
+static bool nppChangeExt(std::wstring &name, const std::wstring &extList)
+{
+	if (extList.empty())
+		return false;
+	const std::wstring ext = nppGet1stExt(nppExts2Filters(extList, 40));
+	if (ext.ends_with(L".*"))
+		return false;
+	return nppReplaceExt(name, ext);
+}
+
+// The buffer's language's extension list, in the shape the reference builds it in
+// setFileOpenSaveDlgFilters (NppIO.cpp:1052-1070): the language's `ext=` from
+// langs.model.xml, then the user's `userExt=` from stylers.xml after a space. A
+// language with no entry — L_USER, whose extensions live in the .udl.xml files and
+// which langs.model.xml does not list at all, so the reference's walk never finds
+// it either — answers empty, and an empty answer means "no extension is added".
+static std::wstring nppLangExtList(LangType langType)
+{
+	NppParameters& nppParam = NppParameters::getInstance();
+	Lang *l = nppParam.getLangFromID(langType);
+	if (!l)
+		return std::wstring();
+
+	std::wstring list;
+	const wchar_t *defList = l->getDefaultExtList();
+	if (defList)
+		list += defList;
+
+	NppLexerStylerArray &lsa = nppParam.getLStylerArray();
+	NppLexerStyler *pLS = lsa.getLexerStylerByName(l->getLangName());
+	if (pLS)
+	{
+		const wchar_t *userList = pLS->getLexerUserExt();
+		if (userList && *userList)
+		{
+			if (!list.empty())
+				list += L' ';
+			list += userList;
+		}
+	}
+	return list;
+}
+
 // Notepad_plus::fileSaveAs (NppIO.cpp:1994).
 - (BOOL)fileSaveAs:(BufferID)bufferID isSaveCopy:(BOOL)isSaveCopy
 {
@@ -7745,9 +7927,24 @@ static NSString *s_lastUsedSaveDir = nil;
 
 	// CustomFileDialog -> NSSavePanel. Title = the localized menu strings
 	// ("Save As"/"Save a Copy As", no ellipsis — getNativeLangMenuString).
+	//
+	// Phase 101 — the name the panel opens with carries the extension the
+	// reference's filter combo owns (see the block above). `setDefFileName` gets the
+	// bare name on Windows (NppIO.cpp:2009) because the combo beside it says the
+	// type; NSSavePanel has no such place, so the type goes into the name — which is
+	// what the reference's dialog ends up writing anyway ("Add file extension if
+	// missing", CustomFileDialog.cpp:519-521). A name that already carries a dot is
+	// left exactly as it is: the reference only ever touches a name with no
+	// extension (hasExt, :101), so "Makefile" gets ".mak" and "notes.txt" does not
+	// get a second one.
+	const std::wstring saveDlgExtList = nppLangExtList(buf->getLangType());
+	std::wstring defFileName = buf->getFileName();
+	if (!nppHasExt(defFileName))
+		nppChangeExt(defFileName, saveDlgExtList);
+
 	NSSavePanel *panel = [NSSavePanel savePanel];
 	panel.title = isSaveCopy ? @"Save a Copy As" : @"Save As";
-	panel.nameFieldStringValue = NppNSStringFromW(buf->getFileName());
+	panel.nameFieldStringValue = NppNSStringFromW(defFileName);
 	panel.canCreateDirectories = YES;
 	panel.allowsOtherFileTypes = YES;	// "All types .*" (setExtFilter)
 
@@ -7768,7 +7965,29 @@ static NSString *s_lastUsedSaveDir = nil;
 	const int cdBefore = defaults._fileAutoDetection;
 	defaults._fileAutoDetection = cdDisabled;
 
-	const NSModalResponse panelResult = [panel runModal];
+	// PORT SEAM (Phase-101 suite, see NppCommandDispatcher.h): the panel answered by
+	// a block. The answer is resolved against the directory the panel was pointed at,
+	// because that is what panel.URL is when the real panel comes back; an absolute
+	// answer is taken as the whole path, which is what a real panel does with a name
+	// the user typed with a "/" in it.
+	NSModalResponse panelResult = NSModalResponseOK;
+	NSURL *panelURL = nil;
+	if (self.saveAsPanelHandler)
+	{
+		NSString *typed = self.saveAsPanelHandler(panel.nameFieldStringValue);
+		if (typed.length == 0)
+			panelResult = NSModalResponseCancel;
+		else if ([typed hasPrefix:@"/"])
+			panelURL = [NSURL fileURLWithPath:typed];
+		else
+			panelURL = [(panel.directoryURL ?: [NSURL fileURLWithPath:NSHomeDirectory()])
+				URLByAppendingPathComponent:typed];
+	}
+	else
+	{
+		panelResult = [panel runModal];
+		panelURL = panel.URL;
+	}
 
 	// Remember the selected state (_setSaveDlgExtFiltToAllTypes — the
 	// "Append extension" checkbox, Phase 35) — nothing to remember yet.
@@ -7784,10 +8003,33 @@ static NSString *s_lastUsedSaveDir = nil;
 		return NO;
 	}
 
-	const std::wstring fn = string2wstring(std::string([[panel.URL path] UTF8String]));
+	// onPreFileOk (CustomFileDialog.cpp:503-536) — the second half of the rule, and
+	// the one that catches a name the user typed himself: "Add file extension if
+	// missing", with the reference's two refusals — a name that already has a dot is
+	// left alone, and a name that turns out to be a folder is left alone too
+	// (`doesDirectoryExist(getAbsPath(fileName))`, :517). The panel is free to append
+	// the extension on its own (it knows the type it was opened with); when it does,
+	// the name has a dot by the time it gets here and this changes nothing.
+	NSURL *chosenURL = panelURL;
+	const std::wstring leaf = string2wstring(std::string([[chosenURL lastPathComponent] UTF8String]));
+	BOOL chosenIsDir = NO;
+	if ([[NSFileManager defaultManager] fileExistsAtPath:chosenURL.path isDirectory:&chosenIsDir] &&
+	    chosenIsDir)
+	{
+		// The reference's folder branch: the name is a place, not a document.
+	}
+	else
+	{
+		std::wstring extended = leaf;
+		if (!nppHasExt(extended) && nppChangeExt(extended, saveDlgExtList))
+			chosenURL = [[chosenURL URLByDeletingLastPathComponent]
+				URLByAppendingPathComponent:NppNSStringFromW(extended)];
+	}
+
+	const std::wstring fn = string2wstring(std::string([chosenURL.path UTF8String]));
 
 	// Remember the selected directory (shell MRU equivalent).
-	s_lastUsedSaveDir = [[panel.URL path] stringByDeletingLastPathComponent];
+	s_lastUsedSaveDir = [chosenURL.path stringByDeletingLastPathComponent];
 
 	// "Hold Shift while pressing Save to open the copy after saving"
 	// (CustomFileDialog.cpp:864 GetKeyState(VK_SHIFT)) — the Save button of

@@ -167,6 +167,15 @@ enum NppMenuIndex
 // fileOpsConfirmHandler is installed (nil = the panel was cancelled).
 @property (nonatomic, copy, nullable) NSString *fileOpsRenameAnswer;
 
+// PORT SEAM (Phase-101 suite): the Save As panel, answered by a block instead of by
+// a user. The block is handed the name the panel opens with — the buffer's own name
+// with the extension the reference's filter combo owns, which is the first half of
+// the rule — and answers what the user left in the field (nil = Cancel), which the
+// second half then runs on: "Add file extension if missing"
+// (CustomFileDialog.cpp:503-536). The two halves are only provable together, and no
+// suite can type into a real panel. nil in normal use, where the panel is shown.
+@property (nonatomic, copy, nullable) NSString *(^saveAsPanelHandler)(NSString *proposedName);
+
 // Phase 25 — the Find dialog controller (Notepad_plus.h:388 _findReplaceDlg).
 // The object always exists (like the Windows member object); its window is
 // created on the first doDialog — isCreated gates Find Next/Previous exactly

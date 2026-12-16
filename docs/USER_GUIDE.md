@@ -61,7 +61,7 @@ why `-n5`, `-ro` and `-lJava` mean the same thing whichever way the file arrived
 | Route | How | Notes |
 |---|---|---|
 | Open panel | **File ▸ Open…** (`⌘O`) | the native panel; multi-select works |
-| Drag and drop | onto the window, the tab bar, or the Dock tile | a folder drops as *Folder as Workspace* |
+| Drag and drop | onto the window, the tab bar, or the Dock tile — and a tile drop on an application that is not running starts it and opens the file, the same as a double-click | a folder drops as *Folder as Workspace* |
 | Double-clicked file | Finder ▸ **Open With** ▸ Textoryx | also the handoff route for a second launch |
 | Command line | `open -a "Textoryx" notes.txt` | or run the binary inside the bundle directly |
 
@@ -224,6 +224,15 @@ choose the encoding for the copy on disk. The port detects BOMs and valid UTF-8 
 load exactly as the reference does, in the same order, so a file that opens as UTF-8
 on Windows opens as UTF-8 here.
 
+**Save As…** opens with the extension already in the name field — “new 1.txt” for a new
+document, “new 1.py” once the document is Python — because the macOS panel has no “Save
+as type” popup to carry the type, so the name is where it can be seen. A name you type
+without an extension gets that extension; a name that already has one is left exactly as
+you typed it, including “archive.tar”, because the reference treats *any* dot as an
+extension. The highlighting then follows the name you ended up with: save an untitled
+document as “notes.py” and it is Python from that moment on, exactly as it becomes Python
+on Windows.
+
 ## The menus, one by one
 
 The labels below are the reference's, in the reference's order, with the reference's
@@ -358,6 +367,7 @@ full mechanism-by-mechanism map; this is the user-visible half.
 | `Ctrl` is the modifier | `⌘` is, and `⌃` is not used except where `⌘` is taken | the Mac convention, applied mechanically so muscle memory transfers |
 | `Alt+F4`, `Ctrl+H`, `Ctrl+M`, `Ctrl+Q`, `Ctrl+Ins`, `Shift+Ins` | unbound | macOS owns `⌘Q`/`⌘H`/`⌘M`, and a Mac keyboard has no Insert key — [the list](SHORTCUTS.md#keys-macos-would-not-let-the-port-take) |
 | Open, Save and Print use the Windows common dialogs | the native macOS panels | a Mac user expects them, and they carry the same fields |
+| The installer registers the file types, and the registry says what opens a `.txt` | **a first-run offer**, then **? ▸ Preferences ▸ File Association** | a DMG drag runs no setup program and there is no registry to write: the offer takes `.txt` once, macOS confirms it, and every other type is one deliberate click. Declining is remembered, so you are not asked again |
 | Settings in `%APPDATA%\Notepad++` | `~/Library/Application Support/Textoryx`, same XML | the macOS location for the same files; `-settingsDir=` moves the tree |
 | "Edit with Notepad++" in the Explorer context menu | **Open With**, a Services verb, and `open -a` | the reference's `NppShell` shell extension was deleted upstream (`2bcc32cb9`), so there is nothing to port |
 | Plugins are `.dll` folders | plugins are `.bundle` packages | a Mach-O image is not a PE image; [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) |

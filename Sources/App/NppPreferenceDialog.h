@@ -714,6 +714,12 @@ typedef NS_ENUM(NSInteger, NppPreferencePageId) {
 // open in this application?
 - (BOOL)isExtension:(NSString *)extension handledByThisApplication:(NSString *)bundleId;
 
+// Phase 101 — the handler's bundle URL, for a caller that has to say who the current
+// handler IS rather than only whether it is this app. The first-run offer needs the
+// display name to put in its own sentence ("Keep using TextEdit"), and the bundle
+// identifier alone would make the dialog say com.apple.TextEdit.
+- (nullable NSURL *)handlerURLForExtension:(NSString *)extension;
+
 // getRegisteredExts (:417-461) — the reference walks HKCR's whole sub-key tree
 // and keeps the ones pointing at Notepad++. The port has no way to enumerate
 // Launch Services, so it probes the extensions the page could register: the
@@ -722,10 +728,23 @@ typedef NS_ENUM(NSInteger, NppPreferencePageId) {
 
 // addExt (:339-379) — record the current handler, then point the extension at
 // this application.
+//
+// Phase 101 — the synchronous pair must not be called from the main thread once
+// writes are enabled: for a type that needs the person's consent the system answers
+// only after its own dialog is answered (NSWorkspace.h:140), so waiting for it on the
+// main thread would freeze the app with that dialog on screen. On the main thread the
+// synchronous pair logs why it declined and returns NO; UI callers use the completion
+// pair, which reports the same answer when it is really known.
 - (BOOL)registerExtension:(NSString *)extension;
 
 // deleteExts (:381-408) — hand the extension back to the recorded handler.
 - (BOOL)unregisterExtension:(NSString *)extension;
+
+// The same two writes, reported when Launch Services answers. The completion runs on
+// the main queue, and YES means the read-back after the write names this application —
+// not merely that the request was accepted.
+- (void)registerExtension:(NSString *)extension completion:(void (^_Nullable)(BOOL applied))completion;
+- (void)unregisterExtension:(NSString *)extension completion:(void (^_Nullable)(BOOL applied))completion;
 @end
 
 // One page: the DlgInfo record (ControlsTab.h:28-35) — the child window plus
