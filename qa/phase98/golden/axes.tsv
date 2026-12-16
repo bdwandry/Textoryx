@@ -6,5 +6,6 @@ port	the .dmg's file name	tools/package.py plan --json	1.0.0
 port	the .zip's file name	tools/package.py plan --json	1.0.0
 port	the mounted volume's name	tools/package.py plan --json	1.0.0
 port	the release ledger's rows	qa/phase83/golden/release.tsv	1.0.0
+port	the About panel's version line	the seam's two halves, as AppKit composes them (the `panel` step reads the live one)	Version 1.0.0 (Notepad++ Port 8.9.9.1)
 upstream	the reference's counterpart column	docs/PACKAGING.md	8.9.9.1
 upstream	NPPM_GETNPPVERSION	AppDelegate.mm's self-test	8.991

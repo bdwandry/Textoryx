@@ -65,8 +65,10 @@ setopt pipe_fail
 PORT=/Users/bwandrych/Desktop/notepad-plus-plus-macos
 TOOL="$PORT/qa/phase98/version.py"
 README="$PORT/qa/phase98/README.md"
+BIN="$PORT/build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx"
+WORK=/tmp/p98-qa
 
-ALL_STEPS=(plan axes drift)
+ALL_STEPS=(plan axes panel drift)
 
 fail=0
 say() { print -u2 -- "$@"; }
@@ -107,6 +109,52 @@ step_axes() {
 	run_tool axes axes
 }
 
+step_panel() {
+	say "--- panel: what the standard About panel actually draws"
+	# The owner's screenshot of 2026-12-15: the panel read `Version 1.0.0 (1.0.0)`,
+	# because AppKit composes that line from the two bundle version fields and this
+	# product carries the port's release in both. The fix hands the panel the
+	# upstream fact instead — and the only proof that matters is the string the panel
+	# draws, because the first attempt at the fix passed the options to
+	# `orderFrontStandardAboutPanel:`, which takes a SENDER: it compiled, ran, and
+	# changed nothing. A gate that read the source would have called that a fix.
+	[[ -x $BIN ]] || { bad "panel: no Debug bundle at $BIN — build Debug first"; return; }
+	local want
+	want=$(cd "$PORT" && python3 "$TOOL" panel-line)
+	[[ -n $want ]] || { bad "panel: version.py could not derive the expected line"; return; }
+
+	local cfg=$WORK/cfg-panel inst=$WORK/inst-panel log=$WORK/panel.log
+	mkdir -p "$WORK" "$cfg" "$inst"; rm -f "$log"
+	env NPP_QA_PHASE98=1 NPP_QA_NO_DOCK=1 NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$inst" \
+		"$BIN" "-settingsDir=$cfg" -nosession < /dev/null > "$log" 2>&1 &
+	local pid=$! ok=0 i
+	for i in $(seq 1 60); do
+		grep -q "p98: reported" "$log" 2>/dev/null && { ok=1; break; }
+		sleep 1
+	done
+	if [[ $ok != 1 ]]; then
+		bad "panel: the seam never reported — the launch died before it, or the panel never opened"
+		tail -6 "$log" 2>/dev/null | sed 's/^/        /' >&2
+	fi
+	kill -9 "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+
+	local got
+	got=$(grep -m1 -Eo "p98: about-version=.*" "$log" | sed 's/^p98: about-version=//')
+	if [[ $got == "$want" ]]; then
+		say "    the panel draws: $got"
+	else
+		bad "panel: the panel draws '$got', expected '$want'"
+		grep -E "p98: about-field=" "$log" | sed 's/^.*\] /        /' >&2
+	fi
+	# it puts away what it opened — the same rule every window-creating harness keeps,
+	# because a gate that leaves a dialog on the user's screen is a worse defect than
+	# the one it measures
+	grep -q "p98: about-closed=1" "$log" \
+		|| bad "panel: the seam left the About panel on screen"
+	[[ $(pgrep -f "notepad-plus-plus-macos/build/Products" | wc -l | tr -d ' ') == 0 ]] \
+		|| bad "panel: an instance of the port is still running"
+}
+
 step_drift() {
 	say "--- drift: break each axis and require the gates to catch it"
 	run_tool drift drift
@@ -132,6 +180,7 @@ for s in "${steps[@]}"; do
 	case $s in
 		plan)   step_plan ;;
 		axes)   step_axes ;;
+		panel)  step_panel ;;
 		drift)  step_drift ;;
 		*)      bad "no such step: $s (try --list)" ;;
 	esac
@@ -143,4 +192,4 @@ if (( fail > 0 )); then
 	exit 1
 fi
 say ""
-say "Phase 98: OK — ${#steps[@]} step(s) green; 2 axes, 8 consumers read from the live tree, both gates proven to fail when either axis moves, the tree restored byte-for-byte"
+say "Phase 98: OK — ${#steps[@]} step(s) green; 2 axes, 9 consumers read from the live tree, the About panel's line read off the live application, both gates proven to fail when either axis moves, the tree restored byte-for-byte"

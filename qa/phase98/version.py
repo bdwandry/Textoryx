@@ -174,6 +174,32 @@ def getnppversion():
 	return m.group(1) if m else "(no assertion to read)"
 
 
+def ported_from_label():
+	"""`NppPortedFromLabel` — the words the About panel puts in front of the
+	upstream number, because its parenthetical would otherwise repeat the port's
+	own release a second time."""
+	m = re.search(r'NppPortedFromLabel\s*=\s*L"([^"]*)"', read(SEAM))
+	if not m:
+		bad("NppProductName.h no longer declares NppPortedFromLabel")
+		return None
+	return m.group(1)
+
+
+def panel_line():
+	"""The version line AppKit's standard About panel must draw.
+
+	Composed the way AppKit composes it — `Version <application version>
+	(<build version>)` — from the two homes, so this line cannot claim an upstream
+	release that the version block does not carry. The `panel` step of this harness
+	reads the same line back out of the live panel; this function is what it is
+	compared with, and `mode_panel_line` prints it for the shell.
+	"""
+	port, label = port_axis(), ported_from_label()
+	if not port or not label:
+		return None
+	return "Version %s (%s%s)" % (port, label, upstream_forms()["product"])
+
+
 # Every consumer, with the axis that owns it and how this tool reads it. The third
 # column is part of the record: a reader should be able to tell whether a row is
 # stale because a consumer moved, without reading the source of the gate.
@@ -190,6 +216,9 @@ CONSUMERS = [
 	 lambda: (plan_json() or {}).get("volume_name", "(no plan)")),
 	("port", "the release ledger's rows", "qa/phase83/golden/release.tsv",
 	 ledger_version),
+	("port", "the About panel's version line",
+	 "the seam's two halves, as AppKit composes them (the `panel` step reads the "
+	 "live one)", panel_line),
 	("upstream", "the reference's counterpart column", "docs/PACKAGING.md",
 	 packaging_column),
 	("upstream", "NPPM_GETNPPVERSION", "AppDelegate.mm's self-test",
@@ -254,6 +283,8 @@ def mode_axes(argv):
 		want = expected(axis)
 		if axis == "upstream" and name == "NPPM_GETNPPVERSION":
 			want = forms["internal"]
+		if name == "the About panel's version line":
+			want = panel_line()
 		if got is None or str(got).startswith("("):
 			bad("%s: nothing to read (%s)" % (name, got))
 		elif got != want:
@@ -431,13 +462,24 @@ def mode_drift(_argv):
 	return 1 if FAILS else 0
 
 
+def mode_panel_line(_argv):
+	"""Print the line the About panel must draw, for the shell step to compare with."""
+	line = panel_line()
+	if not line:
+		return 1
+	print(line)
+	return 0
+
+
 def main(argv):
 	if not argv:
 		print(__doc__)
 		return 2
-	mode = {"axes": mode_axes, "drift": mode_drift}.get(argv[0])
+	mode = {"axes": mode_axes, "drift": mode_drift,
+	        "panel-line": mode_panel_line}.get(argv[0])
 	if not mode:
-		print("phase98: no such mode: %s (try axes, drift)" % argv[0], file=sys.stderr)
+		print("phase98: no such mode: %s (try axes, drift, panel-line)" % argv[0],
+		      file=sys.stderr)
 		return 2
 	return mode(argv[1:])
 

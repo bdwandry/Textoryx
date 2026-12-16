@@ -90,3 +90,16 @@ inline constexpr const wchar_t* NppReleasesUrl =
 // and a reader given only "8.9.9.1" will look for a Windows updater that is not here.
 inline constexpr const wchar_t* NppPortVersion = L"1.0.0";
 inline constexpr const char* NppPortVersionUtf8 = "1.0.0";
+
+// What the parenthetical half of a version display should say about the OTHER
+// number. macOS's standard About panel builds its line as
+// `Version <short> (<build>)`, and for this product both bundle fields carry the
+// port's release — so left alone the panel reads `Version 1.0.0 (1.0.0)`, which is
+// true, means nothing, and wastes the only place a user looks to find out what the
+// application is a port of. The panel's build field therefore says this instead:
+// `Version 1.0.0 (Notepad++ Port 8.9.9.1)`.
+//
+// It names Notepad++ because that is what the number belongs to. The number itself
+// is not written here: it comes from `NppCore::versionProductString()`, so the day
+// the port is rebased this line moves with it and cannot claim an old upstream.
+inline constexpr const wchar_t* NppPortedFromLabel = L"Notepad++ Port ";

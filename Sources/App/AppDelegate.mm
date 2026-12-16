@@ -275,6 +275,8 @@ static NSString *NppW2NS(const std::wstring &w)
 // seam is started from a timer block and the call would otherwise not compile.
 - (void)_qa89Act;
 - (void)_qa90Act;
+// Phase 98: what the standard About panel actually puts on screen.
+- (void)_qa98Act;
 - (void)_qa93Act:(NSString *)mode;
 - (void)_qa94Act:(NSString *)mode;
 - (void)_qa95Act:(NSString *)mode;
@@ -2637,6 +2639,20 @@ private:
 		}];
 	}
 
+	// NPP_QA_PHASE98 (qa/phase98): the string the standard About panel actually
+	// shows. Same timer reasoning as Phase 89 above — the panel is opened through
+	// the same road the Help menu's row takes, so the window, its layout and its
+	// text fields all have to exist first. See _qa98Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE98"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa98Act];
+		}];
+	}
+
 	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
 	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
 	// needs the launch to be fully over, because it dispatches a click through the
@@ -3060,6 +3076,71 @@ static unichar _qa89UniqueKeyIn(NSMenu *menu, NSInteger cmdID)
 	}
 
 	NSLog(@"p89: reported");
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE98 (qa/phase98) — the version line the standard About panel puts on
+// the screen.
+//
+// The owner's screenshot of 2026-12-15: the panel read `Version 1.0.0 (1.0.0)`.
+// AppKit composes that line as `Version <short> (<build>)` from the two bundle
+// version fields, and this product carries the PORT's release in both, so the
+// parenthetical repeated the number in front of it. The dispatcher now hands the
+// panel the upstream fact instead (NppCommandDispatcher.mm's IDM_ABOUT), and the
+// only proof that matters is the string the panel actually draws — not the
+// dictionary that was passed to it. So this seam opens the panel the way the Help
+// menu's row does, reads the text fields back out of the live window, and closes
+// it again.
+//
+// The line is found by its `Version` prefix rather than by position: the panel's
+// layout is AppKit's, it has no reason to stay put, and a positional read would
+// report "the version is wrong" for a panel that had merely reflowed. Every field
+// is logged too, so a failure says what the panel really said.
+// ---------------------------------------------------------------------------
+
+static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
+{
+	if ([view isKindOfClass:[NSTextField class]])
+	{
+		NSTextField *tf = (NSTextField *)view;
+		if (tf.stringValue.length)
+			[out addObject:tf.stringValue];
+	}
+	for (NSView *sub in view.subviews)
+		qa98CollectText(sub, out);
+}
+
+- (void)_qa98Act
+{
+	// No activation on purpose. Phase 89 needs the app frontmost because it drives
+	// the menu bar's modal tracking loop; this seam only opens a panel and reads it
+	// back, and stealing the user's focus to do it would be a worse defect than the
+	// one being measured.
+	NSSet<NSNumber *> *before = _qa89VisibleWindows();
+	[self.dispatcher command:IDM_ABOUT];
+	_qa89Settle(0.8);
+	NSWindow *panel = _qa89NewlyVisibleAfter(before);
+	if (!panel)
+	{
+		NSLog(@"p98: about-panel=none");
+		return;
+	}
+
+	NSMutableArray<NSString *> *fields = [NSMutableArray array];
+	qa98CollectText(panel.contentView, fields);
+	NSString *line = @"";
+	for (NSString *s in fields)
+		if ([s hasPrefix:@"Version"])
+			line = s;
+	NSLog(@"p98: about-version=%@", line);
+	NSLog(@"p98: about-fields=%ld", (long)fields.count);
+	for (NSString *s in fields)
+		NSLog(@"p98: about-field=%@", s);
+
+	[panel performClose:nil];
+	_qa89Settle(0.3);
+	NSLog(@"p98: about-closed=%d", (int)!panel.isVisible);
+	NSLog(@"p98: reported");
 }
 
 // ---------------------------------------------------------------------------

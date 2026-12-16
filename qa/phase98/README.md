@@ -50,10 +50,12 @@ rule. This folder is where the rule is checked.
 |---|---|
 | `plan` | `run.sh`'s `ALL_STEPS` and this table are the same list — the convention every harness in `qa/` keeps. |
 | `axes` | `golden/axes.tsv` names every consumer of a version number and which axis owns it: the bundle's `CFBundleVersion` and `CFBundleShortVersionString`, both artifact file names, the mounted volume's name, the release ledger's rows, the reference's counterpart column in `docs/PACKAGING.md`, and the number `NPPM_GETNPPVERSION` answers. Each is read from the live tree and the live build and compared with the axis that owns it. The table pins **which consumers are watched**, so re-recording it cannot bless a rename: the assertion is always `consumer == its axis`. |
+| `panel` | The string the standard About panel actually **draws**. AppKit composes that line as `Version <application version> (<build version>)` from the two bundle fields, and this product carries the port's release in both, so left alone the panel reads `Version 1.0.0 (1.0.0)` — the owner's screenshot of 2026-12-15. The seam (`NPP_QA_PHASE98`, `AppDelegate._qa98Act`) opens the panel through the same road the Help menu's row takes, reads the text fields back out of the live window, and closes it again; the harness compares that with the line `version.py panel-line` derives from the two homes. **This step exists because the first fix was a no-op that looked correct**: the options were passed to `orderFrontStandardAboutPanel:`, which takes a *sender* — it compiled, ran, and changed nothing. A gate that read the source would have called that a fix. |
 | `drift` | The breaking test. Move the port's number to `9.9.9` and require `qa/phase81/pkg.py plan` **and** `qa/phase83/release.py reference` to fail; move the upstream block to `8,9,9,2` and require the reference gate to fail *and* the plugin-facing notation to follow to `8.992`, which is what proves the notations are derived rather than typed. Then restore both files byte-for-byte and require both gates green again. A version check that has never failed is not a version check. |
 
 ```sh
-zsh qa/phase98/run.sh            # all three
+zsh qa/phase98/run.sh            # all four
+zsh qa/phase98/run.sh panel      # just the About panel (needs a Debug build)
 zsh qa/phase98/run.sh drift      # just the breaking test
 python3 qa/phase98/version.py axes --write     # after adding a consumer
 ```

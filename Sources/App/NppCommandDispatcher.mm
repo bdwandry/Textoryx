@@ -6095,7 +6095,26 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 			for (NSWindow *w in NSApplication.sharedApplication.windows)
 				if (w.isVisible)
 					[visibleBefore addObject:@(w.windowNumber)];
-			[NSApplication.sharedApplication orderFrontStandardAboutPanel:nil];
+			// The panel composes its line as `Version <application version>
+			// (<build version>)`, and both bundle fields carry the PORT's release,
+			// so passing nil rendered `Version 1.0.0 (1.0.0)` — true, meaningless,
+			// and it spent the one place a user looks to learn what this is a port
+			// of. The parenthetical is therefore handed the other fact instead:
+			// `Version 1.0.0 (Notepad++ Port 8.9.9.1)`. Neither half is typed here;
+			// they come from NppPortVersion and versionProductString(), which is
+			// what makes the line survive a rebase and a release cut independently.
+			const std::wstring portedFrom
+				= std::wstring(NppPortedFromLabel)
+				  + string2wstring(NppCore::versionProductString());
+			// `orderFrontStandardAboutPanel:` takes a SENDER, not options — passing
+			// a dictionary there compiles, runs and does nothing, which is how this
+			// first attempt failed while looking correct in the source. The
+			// options-taking selector is `...WithOptions:`.
+			[NSApplication.sharedApplication
+				orderFrontStandardAboutPanelWithOptions:@{
+					NSAboutPanelOptionApplicationVersion
+						: NppNSStringFromW(NppPortVersion),
+					NSAboutPanelOptionVersion : NppNSStringFromW(portedFrom)}];
 			for (NSWindow *w in NSApplication.sharedApplication.windows)
 				if (w.isVisible && ![visibleBefore containsObject:@(w.windowNumber)])
 					NppOwnDialogToMainWindow(w);
