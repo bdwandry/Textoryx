@@ -85,6 +85,8 @@
 #include "NppAppDefaults.h" // _userPath — config dir (Phase 21)
 #include "NppCmdLine.h"        // Phase 68 — the parsed command line + -loadingTime
 #include "NppInstanceHandoff.h" // Phase 68 — the single instance + the handoff
+#include "NppQuotes.h"         // Phase 102 — the quote table + getQuoteIndexFrom (boot -qn/-qt/-qf)
+#import "NppGhostTyping.h"     // Phase 102 — the ghost-typing player (boot -qn/-qt/-qf)
 #include "Parameters.h"     // NppParameters::load/saveConfig_xml (Phase 21)
 #include "NppPluginsManager.h" // the plugin loader (Phase 63)
 #include "NppPluginList.h"  // the plugin index: NppVersion, the list model, the parsers (Phase 65)
@@ -2699,6 +2701,22 @@ private:
 		}];
 	}
 
+	// NPP_QA_PHASE102 (qa/phase102): the ghost-typing easter eggs' in-app
+	// scenarios — the value names the scenario (lookup / about-* / cancel /
+	// troll); the boot -qn/-qt/-qf launches set it to "1" for the player's
+	// markers and need no scenario here. Same timer reasoning as Phase 101
+	// above: the scenarios drive the editor and a menu command, so the boot's
+	// documents and the dispatcher have to be finished first. See _qa102Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE102"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa102Act];
+		}];
+	}
+
 	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
 	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
 	// needs the launch to be fully over, because it dispatches a click through the
@@ -3353,6 +3371,206 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	NSLog(@"p101: again-path=%@", r7[@"path"]);
 
 	NSLog(@"p101: reported");
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE102 (qa/phase102) — the ghost-typing easter eggs, driven from
+// inside the app because the roads they test are menu commands and boot
+// flags, and the thing they type into is a live document.
+//
+// The value of NPP_QA_PHASE102 names the scenario:
+//
+//   lookup            the table and the lookup, checked row by row against
+//                     the reference's own facts (281 rows, the case-
+//                     insensitive match, "random"'s range, the -2 sentinel,
+//                     the #103 the table skips, the speedOfLight row, the
+//                     trolling constants)
+//   about-quote       a selection naming a quote: IDM_ABOUT must type it
+//                     (the dispatcher's about-path marker + the player's
+//                     quote-start/done markers + the dumped document)
+//   about-dialog      a selection naming nothing: the About panel road
+//   about-all         "Get them all!!!": the reference's empty showAllQuotes
+//   about-suppressed  the same selection with noEasterEggs.xml in the
+//                     settings dir: the reference returns WITHOUT typing and
+//                     WITHOUT the dialog (NppCommands.cpp:3775-3782)
+//   cancel            the quote starts, the buffer under it changes before
+//                     the first character lands: the player's own buffer
+//                     check must stop it (the reference's :8468-8470 road)
+//   troll             NPP_QA_PHASE102_TROLL=1 makes the first qualifying
+//                     character take the gag; the dumped document must come
+//                     back clean (the wtf text typed and deleted, all four
+//                     deletion methods end there)
+//
+// Any other value (the boot -qn/-qt/-qf launches use "1") needs no in-app
+// scenario: the boot road consumes the flags by itself, and the player's
+// markers are what the harness reads.
+// ---------------------------------------------------------------------------
+
+- (void)_qa102Act
+{
+	const NSString *mode = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE102"];
+	if ([mode isEqualToString:@"lookup"])
+		[self _qa102Lookup];
+	else if ([mode isEqualToString:@"about-quote"])
+		[self _qa102AboutWithName:@"Notepad++"];
+	else if ([mode isEqualToString:@"about-dialog"])
+		[self _qa102AboutWithName:@"Randome"];
+	else if ([mode isEqualToString:@"about-all"])
+		[self _qa102AboutWithName:@"Get them all!!!"];
+	else if ([mode isEqualToString:@"about-suppressed"])
+		[self _qa102AboutWithName:@"Notepad++"];
+	else if ([mode isEqualToString:@"cancel"])
+		[self _qa102Cancel];
+	else if ([mode isEqualToString:@"troll"])
+		[NppGhostTyping showQuoteFromIndex:0 dispatcher:self.dispatcher];
+	// anything else: the boot scenarios — nothing to drive here.
+	NSLog(@"p102: reported mode=%@", mode);
+}
+
+// The table and the lookup. Every expected value here is a fact of the
+// reference's table (Notepad_plus.cpp:8039-8322) or of its lookup
+// (:8640-8661), read out of the reference rather than out of the port.
+- (void)_qa102Lookup
+{
+	int failures = 0;
+	const auto check = [&failures](NSString *name, long long got, long long want) {
+		if (got != want)
+			++failures;
+		NSLog(@"p102: lookup-%@=%lld", name, got);
+	};
+
+	check(@"count", (long long)nppQuotesCount(), 281);
+	check(@"notepad++", nppGetQuoteIndexFrom(L"Notepad++"), 0);
+	check(@"notepad++-lower", nppGetQuoteIndexFrom(L"notepad++"), 0);
+	check(@"notepad++-upper", nppGetQuoteIndexFrom(L"NOTEPAD++"), 0);
+	check(@"get-them-all", nppGetQuoteIndexFrom(L"Get them all!!!"), -2);
+	check(@"get-them-all-lower", nppGetQuoteIndexFrom(L"get them all!!!"), -2);
+	// The owner's example, measured: the trigger word is "random", so
+	// "Randome" names nothing and the About road is the reference's answer.
+	check(@"randome", nppGetQuoteIndexFrom(L"Randome"), -1);
+	// The table skips #103 (:8183-8184 goes #102 → #104), and a name the
+	// table does not carry is -1 — the same answer an unknown name gets.
+	check(@"anonymous-103", nppGetQuoteIndexFrom(L"Anonymous #103"), -1);
+	check(@"anonymous-102-found", nppGetQuoteIndexFrom(L"Anonymous #102") >= 0 ? 1 : 0, 1);
+	check(@"anonymous-104-found", nppGetQuoteIndexFrom(L"Anonymous #104") >= 0 ? 1 : 0, 1);
+	check(@"null", nppGetQuoteIndexFrom(nullptr), -1);
+	check(@"empty", nppGetQuoteIndexFrom(L""), -1);
+
+	// "random" answers a row index, in range, twice (the seed is time(NULL),
+	// so two draws in the same second are the reference's own shape).
+	const int r1 = nppGetQuoteIndexFrom(L"random");
+	const int r2 = nppGetQuoteIndexFrom(L"RANDOM");
+	check(@"random-range", (r1 >= 0 && r1 < (int)nppQuotesCount()
+	                      && r2 >= 0 && r2 < (int)nppQuotesCount()) ? 1 : 0, 1);
+
+	// The accessor's own gate: one past the last row is nothing.
+	check(@"at-count", nppQuoteAt(nppQuotesCount()) == nullptr ? 1 : 0, 1);
+
+	// Row 0 — the reference's first row, fact for fact.
+	const QuoteParams *row0 = nppQuoteAt(0);
+	NSLog(@"p102: lookup-row0-quoter=%@", NSStringFromW(std::wstring(row0->_quoter)));
+	check(@"row0-speed-rapid", row0->_speed == QuoteParams::rapid ? 1 : 0, 1);
+	check(@"row0-trolling", row0->_shouldBeTrolling ? 1 : 0, 1);
+	check(@"row0-encoding-utf8", row0->_encoding == SC_CP_UTF8 ? 1 : 0, 1);
+	check(@"row0-lang-text", row0->_lang == L_TEXT ? 1 : 0, 1);
+
+	// The last row, and the one speedOfLight row ("Space Invaders").
+	const QuoteParams *last = nppQuoteAt(nppQuotesCount() - 1);
+	NSLog(@"p102: lookup-last-quoter=%@", NSStringFromW(last->_quoter));
+	int solIndex = -1, solCount = 0;
+	for (size_t i = 0; i < nppQuotesCount(); ++i)
+		if (nppQuoteAt(i)->_speed == QuoteParams::speedOfLight)
+		{
+			++solCount;
+			solIndex = (int)i;
+		}
+	check(@"speedoflight-count", solCount, 1);
+	NSLog(@"p102: lookup-speedoflight-index=%d", solIndex);
+	if (solIndex >= 0)
+		NSLog(@"p102: lookup-speedoflight-quoter=%@",
+		      NSStringFromW(std::wstring(nppQuoteAt((size_t)solIndex)->_quoter)));
+
+	// The trolling constants (:8326-8345) — the harness's troll step reads
+	// these to know what the gag may type.
+	check(@"nbwtf", nppNbWtf, 5);
+	check(@"nbact", nppNbAct, 30);
+	int trollingSlots = 0;
+	for (int i = 0; i < nppNbAct; ++i)
+		if (nppActionArray[i] == nppActTrolling)
+			++trollingSlots;
+	check(@"trolling-slots", trollingSlots, 1);   // 1/30, the reference's draw
+	check(@"maxrange", nppMaxRange, 200);
+	check(@"interval-200-slot", nppIntervalTime[4], 200);
+	check(@"pause-600-slot", nppPauseTime[2], 600);
+	NSLog(@"p102: lookup-wtf0=%@", NSStringFromW(std::wstring(nppWtf[0])));
+	NSLog(@"p102: lookup-wtf4=%@", NSStringFromW(std::wstring(nppWtf[4])));
+
+	// Every row is dispatchable: UTF-8 (the player's encoding branch) and a
+	// language the menu knows. A row that broke either would type into the
+	// wrong document shape, and the table is data — this is where a future
+	// row edit would be caught.
+	int badEncoding = 0, badLang = 0;
+	for (size_t i = 0; i < nppQuotesCount(); ++i)
+	{
+		const QuoteParams *q = nppQuoteAt(i);
+		if (q->_encoding != SC_CP_UTF8)
+			++badEncoding;
+		if (q->_lang != L_TEXT && q->_lang != L_CSS && q->_lang != L_SQL
+			&& q->_lang != L_BASH && q->_lang != L_CPP && q->_lang != L_C)
+			++badLang;
+	}
+	check(@"rows-bad-encoding", badEncoding, 0);
+	check(@"rows-bad-lang", badLang, 0);
+
+	NSLog(@"p102: lookup-failures=%d", failures);
+}
+
+// The IDM_ABOUT selection road: put `name` in the document, select it, send
+// the command. What the road does next is the dispatcher's about-path marker
+// plus (for the quote road) the player's own markers; the tab count brackets
+// the command so "a new tab appeared" is measured, not assumed.
+- (void)_qa102AboutWithName:(NSString *)name
+{
+	NppEditorView *ev = [self.dispatcher viewManager].editView;
+	[ev setText:name];
+	[ev execute:SCI_SELECTALL];
+
+	const size_t tabsBefore = [[self.dispatcher viewManager] docTab]->nbItem();
+	[self.dispatcher command:IDM_ABOUT];
+	// The quote road's new document is created by the player's start block,
+	// which showQuote queued behind this method — so the "after" count is read
+	// from a block queued now, which runs after that start block has created
+	// the tab (main-queue FIFO). Reading it synchronously here would see the
+	// pre-fileNew count and report a new tab that the typed document proves
+	// was in fact made.
+	__weak AppDelegate *weakSelf = self;
+	const size_t before = tabsBefore;
+	dispatch_async(dispatch_get_main_queue(), ^{
+		__strong AppDelegate *aself = weakSelf;
+		if (aself == nil)
+			return;
+		const size_t after = [[aself.dispatcher viewManager] docTab]->nbItem();
+		NSLog(@"p102: about-tabs=%lu->%lu", (unsigned long)before, (unsigned long)after);
+	});
+}
+
+// The cancel road: the quote starts, and before its first character lands the
+// view is switched to another buffer. The player's setup block and this
+// switch are queued in that order (showQuote queues the setup, this method
+// queues the switch right after it), and the first character is scheduled
+// behind both — so the player's own buffer check (:8468-8470) is what stops
+// it, deterministically, at zero characters.
+- (void)_qa102Cancel
+{
+	const BufferID origBuf = [[self.dispatcher viewManager].editView getCurrentBufferID];
+	[NppGhostTyping showQuoteFromIndex:0 dispatcher:self.dispatcher];
+	__weak AppDelegate *weakSelf = self;
+	dispatch_async(dispatch_get_main_queue(), ^{
+		__strong AppDelegate *aself = weakSelf;
+		if (aself == nil)
+			return;
+		[[aself.dispatcher viewManager] switchToFile:origBuf];
+	});
 }
 
 // ---------------------------------------------------------------------------
@@ -4333,13 +4551,49 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 		[self.dispatcher launchFileBrowser:fns selectedItemPath:std::wstring()
 		                      fromScratch:YES roots:nullptr];
 
-	// :361-415 — the ghost-typing easter eggs (-qn= / -qt= / -qf= / -qSpeed).
-	// Tier-4 (docs/PLATFORM_MAPPING.md, "Ghost typing"): the flags are parsed and
-	// stored verbatim by NppCmdLine.cpp, and the machinery they feed —
-	// Notepad_plus::showQuote, QuoteParams, the easterEgg.xml author table, the
-	// per-character typing animation — is not in the port at all. The flags still
-	// have to be CONSUMED here (they are, in nppParseCmdLine), or their arguments
-	// would open as file names.
+	// :361-417 — the ghost-typing easter eggs (-qn= / -qt= / -qf= / -qSpeed).
+	// Phase 102: the machinery this spot used to document as Tier-4 now
+	// exists — the table and the lookup in NppCore/NppQuotes, the player in
+	// NppGhostTyping — so the three roads are the reference's: -qn names a
+	// table row, -qt is the quote itself, -qf is a file whose content is the
+	// quote. The user-quote roads share one shape (- quoteFromText: below):
+	// reset(), the author "Anonymous #999" — the name the suffix skip looks
+	// for, which is why their author is never typed — no trolling, the -l
+	// flag's language, the -qSpeed speed. Note the reference checks no
+	// noEasterEggs.xml marker on THIS road (the marker gates only the
+	// selection road, NppCommands.cpp:3769-3781), and the port checks none
+	// either.
+	if (!p._easterEggName.empty())
+	{
+		if (p._quoteType == 0) // Easter Egg Name
+		{
+			const int iQuote = nppGetQuoteIndexFrom(p._easterEggName.c_str());
+			if (iQuote != -1)
+				[NppGhostTyping showQuoteFromIndex:iQuote dispatcher:self.dispatcher];
+		}
+		else if (p._quoteType == 1) // command line quote
+		{
+			[self quoteFromText:p._easterEggName lang:p._langType speed:p._ghostTypingSpeed];
+		}
+		else if (p._quoteType == 2) // content from file
+		{
+			if (nppDoesFileExist(p._easterEggName.c_str()))
+			{
+				bool bLoadingFailed = false;
+				const std::string content = getFileContent(p._easterEggName.c_str(), &bLoadingFailed);
+				if (!bLoadingFailed)
+				{
+					// The reference converts with wmc.char2wchar(content,
+					// SC_CP_UTF8) (:396-397); the port's strings and documents
+					// are UTF-8 throughout, so string2wstring is the same
+					// conversion.
+					const std::wstring userQuote = string2wstring(content);
+					if (!userQuote.empty())
+						[self quoteFromText:userQuote lang:p._langType speed:p._ghostTypingSpeed];
+				}
+			}
+		}
+	}
 
 	// The QA window dump, scheduled BEFORE the two boxes below: they appear now, and
 	// the dump lands 0.9 s later while they are up (qa68LogWindows explains why it
@@ -4378,6 +4632,35 @@ static NSString *_qa95NSStringFromW(const wchar_t *w)
 		[self.dispatcher funcListExportAndQuit];
 	if (nppParams.doPrintAndExit())
 		[self.dispatcher printAndExit];
+}
+
+// Notepad_plus_Window.cpp:371-414 — the shared shape of the two user-quote
+// roads (-qt the text, -qf the file content). The reference keeps _userQuote
+// and _quoteParams as window members because its showQuote stores a pointer
+// to them in the thread params (a latent dangling pointer when the window
+// dies mid-typing); the port's player copies both strings at spawn, so they
+// are locals here. reset() is the reference's (:374/:400): rapid, UTF-8,
+// L_TEXT, no trolling — then the author "Anonymous #999", the name the
+// suffix skip finds, the -l flag's language (L_EXTERNAL answers
+// IDM_LANG_TEXT here exactly as it does in langTypeToCommandID), and the
+// -qSpeed mapping 1/2/3 → slow/rapid/speedOfLight; anything else — including
+// -qSpeed's own -1 for absent or out of range — keeps reset()'s rapid.
+- (void)quoteFromText:(const std::wstring &)quoteText lang:(LangType)lang speed:(int)ghostSpeed
+{
+	QuoteParams quoteParams;
+	quoteParams.reset();
+	quoteParams._quote = quoteText.c_str();
+	quoteParams._quoter = L"Anonymous #999";
+	quoteParams._shouldBeTrolling = false;
+	quoteParams._lang = lang;
+	if (ghostSpeed == 1)
+		quoteParams._speed = QuoteParams::slow;
+	else if (ghostSpeed == 2)
+		quoteParams._speed = QuoteParams::rapid;
+	else if (ghostSpeed == 3)
+		quoteParams._speed = QuoteParams::speedOfLight;
+
+	[NppGhostTyping showQuote:quoteParams dispatcher:self.dispatcher];
 }
 
 // The receiver's side of a second instance's handoff, one confirmed message at a

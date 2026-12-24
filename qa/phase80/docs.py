@@ -97,7 +97,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # nobody checks is a set of instructions somebody will follow.
          "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
 
-PHASE_COUNT = 102				# Phase 0 .. Phase 101. 84 was the count when the pipeline
+PHASE_COUNT = 103				# Phase 0 .. Phase 102. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
@@ -137,6 +137,15 @@ PHASE_COUNT = 102				# Phase 0 .. Phase 101. 84 was the count when the pipeline
                             # the repaint the popup's teardown then empties, so the gate
                             # posts a real click and was validated by putting the crash
                             # back rather than by trusting its own first green run.
+                            # Phase 102 is the same shape from the owner's side of the
+                            # screen, 2026-12-23: highlight a name, ask About, and the
+                            # quote should type itself into a new tab the way Windows
+                            # types it - and the whole ghost-typing mechanism (the table,
+                            # the lookup, the player, the troll, the IDM_ABOUT road, the
+                            # -qn/-qt/-qf/-qSpeed boot roads) was absent and the ledger
+                            # said so. It is ported now, and the row that said "no
+                            # counterpart" lost the egg - and, on the same reading, the
+                            # -systemtray flag Phase 70's tray already answers.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:

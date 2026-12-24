@@ -43,6 +43,8 @@
 #import "NppPluginMessages.h"	// Phase 64 — the plugin host doorway (NPPN_* fan-out)
 #import "NppPluginsAdminDialog.h"	// Phase 65 — Plugins Admin (IDM_SETTING_PLUGINADM)
 #import "NppStatusItemController.h"	// Phase 70 — the tray icon (trayIconControler port)
+#import "NppGhostTyping.h"	// Phase 102 — the ghost-typing player (IDM_ABOUT's quote road)
+#include "NppQuotes.h"		// Phase 102 — the quote table + getQuoteIndexFrom (NppCore)
 #include "NppPluginsManager.h"	// Phase 64 — the loader + its integration half (NppCore)
 #include "NppNotepadPlusMsgs.h"	// Phase 64 — the NPPM_* ids this class dispatches
 #include "NppRunCommand.h"		// Phase 60 — RunDlg's Command pipeline (NppCore)
@@ -6079,45 +6081,92 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 
 		case IDM_ABOUT:
 		{
-			// NppCommands.cpp:3749 — the selection "quote" easter egg needs
-			// the quotes table (Phase 61 localization); until then Windows
-			// itself falls through to the About dialog, so this is 1:1.
-			// AboutDlg's build-info layout is Phase 23; the standard panel
-			// carries the app identity meanwhile.
-			//
-			// The reference shows its About through StaticDialog::create with
-			// the main window as parent (AboutDlg.cpp:246-252,
-			// StaticDialog.cpp:500), so it is owned: it cannot be pushed
-			// behind the frame. This panel is AppKit's object, so there is no
-			// dialog-side line to attach it from — diff the visible windows
-			// around the order and attach the one that appeared.
-			NSMutableSet<NSNumber *> *visibleBefore = [NSMutableSet set];
-			for (NSWindow *w in NSApplication.sharedApplication.windows)
-				if (w.isVisible)
-					[visibleBefore addObject:@(w.windowNumber)];
-			// The panel composes its line as `Version <application version>
-			// (<build version>)`, and both bundle fields carry the PORT's release,
-			// so passing nil rendered `Version 1.0.0 (1.0.0)` — true, meaningless,
-			// and it spent the one place a user looks to learn what this is a port
-			// of. The parenthetical is therefore handed the other fact instead:
-			// `Version 1.0.0 (Notepad++ Port 8.9.9.1)`. Neither half is typed here;
-			// they come from NppPortVersion and versionProductString(), which is
-			// what makes the line survive a rebase and a release cut independently.
-			const std::wstring portedFrom
-				= std::wstring(NppPortedFromLabel)
-				  + string2wstring(NppCore::versionProductString());
-			// `orderFrontStandardAboutPanel:` takes a SENDER, not options — passing
-			// a dictionary there compiles, runs and does nothing, which is how this
-			// first attempt failed while looking correct in the source. The
-			// options-taking selector is `...WithOptions:`.
-			[NSApplication.sharedApplication
-				orderFrontStandardAboutPanelWithOptions:@{
-					NSAboutPanelOptionApplicationVersion
-						: NppNSStringFromW(NppPortVersion),
-					NSAboutPanelOptionVersion : NppNSStringFromW(portedFrom)}];
-			for (NSWindow *w in NSApplication.sharedApplication.windows)
-				if (w.isVisible && ![visibleBefore containsObject:@(w.windowNumber)])
-					NppOwnDialogToMainWindow(w);
+			// NppCommands.cpp:3749-3789 — the selection "quote" easter egg.
+			// A selection whose text names a quote (case-insensitively, via
+			// nppGetQuoteIndexFrom) types it into a fresh document instead of
+			// opening the About dialog; "Get them all!!!" is the reference's -2
+			// (showAllQuotes — an empty body there, empty here). Both roads
+			// return without the dialog, and the noEasterEggs.xml marker
+			// (NppCommands.cpp:3769-3781) suppresses the typing but NOT the
+			// return, so a marked install does nothing at all on a known name.
+			// Only an empty selection or an unknown name reaches the panel.
+			NppEditorView *ev = _viewManager.editView;
+			bool doAboutDlg = false;
+			const auto textLen = [ev execute:SCI_GETSELTEXT];	// (0,0): the selection's byte count
+			if (textLen <= 0)
+				doAboutDlg = true;
+
+			if (!doAboutDlg)
+			{
+				int iQuote = -1;
+				const std::wstring authorW = string2wstring(
+					[[ev getSelectedTextToNSString:YES selCharNumber:nullptr] UTF8String] ?: "");
+				if (!authorW.empty())
+					iQuote = nppGetQuoteIndexFrom(authorW.c_str());
+
+				if (iQuote == -1)
+					doAboutDlg = true;
+				else if (iQuote == -2)
+				{
+					// qa/phase102: which road the selection took. The harness
+					// reads these; production never looks at the environment.
+					if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE102"] != nil)
+						NSLog(@"p102: about-path=all");
+					if (!nppNoEasterEggsMarkerExists())
+						[NppGhostTyping showAllQuotes];
+					return;
+				}
+				if (iQuote != -1)
+				{
+					if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE102"] != nil)
+					{
+						NSLog(@"p102: about-path=quote");
+						NSLog(@"p102: about-index=%d", iQuote);
+					}
+					if (!nppNoEasterEggsMarkerExists())
+						[NppGhostTyping showQuoteFromIndex:iQuote dispatcher:self];
+					return;
+				}
+			}
+
+			if (doAboutDlg)
+			{
+				if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE102"] != nil)
+					NSLog(@"p102: about-path=dialog");
+				// The reference shows its About through StaticDialog::create with
+				// the main window as parent (AboutDlg.cpp:246-252,
+				// StaticDialog.cpp:500), so it is owned: it cannot be pushed
+				// behind the frame. This panel is AppKit's object, so there is no
+				// dialog-side line to attach it from — diff the visible windows
+				// around the order and attach the one that appeared.
+				NSMutableSet<NSNumber *> *visibleBefore = [NSMutableSet set];
+				for (NSWindow *w in NSApplication.sharedApplication.windows)
+					if (w.isVisible)
+						[visibleBefore addObject:@(w.windowNumber)];
+				// The panel composes its line as `Version <application version>
+				// (<build version>)`, and both bundle fields carry the PORT's release,
+				// so passing nil rendered `Version 1.0.0 (1.0.0)` — true, meaningless,
+				// and it spent the one place a user looks to learn what this is a port
+				// of. The parenthetical is therefore handed the other fact instead:
+				// `Version 1.0.0 (Notepad++ Port 8.9.9.1)`. Neither half is typed here;
+				// they come from NppPortVersion and versionProductString(), which is
+				// what makes the line survive a rebase and a release cut independently.
+				const std::wstring portedFrom
+					= std::wstring(NppPortedFromLabel)
+					  + string2wstring(NppCore::versionProductString());
+				// `orderFrontStandardAboutPanel:` takes a SENDER, not options — passing
+				// a dictionary there compiles, runs and does nothing, which is how this
+				// first attempt failed while looking correct in the source. The
+				// options-taking selector is `...WithOptions:`.
+				[NSApplication.sharedApplication
+					orderFrontStandardAboutPanelWithOptions:@{
+						NSAboutPanelOptionApplicationVersion
+							: NppNSStringFromW(NppPortVersion),
+						NSAboutPanelOptionVersion : NppNSStringFromW(portedFrom)}];
+				for (NSWindow *w in NSApplication.sharedApplication.windows)
+					if (w.isVisible && ![visibleBefore containsObject:@(w.windowNumber)])
+						NppOwnDialogToMainWindow(w);
+			}
 			break;
 		}
 
