@@ -13,6 +13,7 @@
 #import "NppMenuBarView.h"       // in-window Windows-style menu bar (Phase 11)
 #import "NppChromeAccessibility.h" // drawn-chrome accessibility + dialog key loops (Phase 79)
 #import <objc/message.h>            // the create seams of dialogs that build on demand
+#import <CoreServices/CoreServices.h> // Phase 103 — FSEventStream (the updater's request watcher)
 #import "NppShellContentView.h"  // window client area: menu bar + content (Phase 11)
 #import "NppIncrementalSearchBar.h"  // incremental search band (Phase 27)
 #import "NppCommandDispatcher.h" // IDM_ command dispatch + menus (Phase 11)
@@ -316,6 +317,25 @@ static NSString *NppW2NS(const std::wstring &w)
 // process, so the flag is all that is left; applicationWillTerminate: spawns a
 // second instance when it is set.
 @property (nonatomic, assign) BOOL relaunchAfterQuit;
+// Phase 103 — the updater's request watcher (see -nppStartUpdaterRequestWatch):
+// the settings folder is watched for the two request files the helper writes,
+// and this flag records that the running session is being closed BY the
+// updater's install road — applicationWillTerminate: then skips the exit-time
+// updater (a second helper launched mid-swap would check the feed against a
+// bundle that is mid-replacement).
+@property (nonatomic, assign) BOOL nppUpdateHandoffInProgress;
+@property (nonatomic, assign) void *nppUpdaterFSEvents;   // FSEventStreamRef
+// Phase 103 — answer the two request files the updater helper writes into the
+// settings folder: "update-never.request" is NPPM_DISABLEAUTOUPDATE
+// (NppBigSwitch.cpp:807-812) in file form — the mode goes off and is saved at
+// once; "update-quit.request" is the WM_CLOSE loop (winmain.cpp:1231-1236) in
+// file form — the session ends gracefully, save prompts included. A quit
+// request found at BOOT is stale by definition (it was written for a session
+// that already ended) and is removed without being answered; a never request
+// found at boot is answered, the way the reference's saved config would be.
+- (void)nppStartUpdaterRequestWatch;
+- (void)nppHandleUpdaterRequestsAtBoot;
+- (void)nppHandleUpdaterRequests;
 // The Phase-3 demo document text, captured at startup — the Phase-23 suite
 // closes every document (its Close All tests), so this is what the restore
 // puts back into the surviving untitled buffer.
@@ -961,6 +981,13 @@ private:
 	[self _installMinimalSystemMenuBar]; // macOS-required system items (⌘Q etc.);
 	                                     // the visible Windows-style menu bar is
 	                                     // the in-window bar arriving in Phase 11.
+
+	// Phase 103 — the updater's request watcher: the settings folder is watched
+	// for the two request files the helper writes (never / quit), and anything
+	// left over from a previous session is answered or removed here (see the
+	// declarations above). Started before the first window paints: a request
+	// written while the app was down must not wait for the UI.
+	[self nppStartUpdaterRequestWatch];
 
 	// Windows default main-window size is ~900x580 client; scaled up here for
 	// Retina real-estate. Exact size comes from config.xml geometry in Phase 21.
@@ -21997,6 +22024,140 @@ public:
 	[NSApp setMainMenu:mainMenu];
 }
 
+// ---------------------------------------------------------------------------
+// Phase 103 — the updater's request watcher.
+//
+// The reference's updater talks to the running app through window messages:
+// NPPM_DISABLEAUTOUPDATE for "Never" (NppBigSwitch.cpp:807-812) and the
+// WM_CLOSE loop for the install's close step (winmain.cpp:1231-1236). This
+// port has no inter-process message channel, so the helper writes two request
+// files into the settings folder instead — the folder both sides already know
+// (the app hands out "-errLogPath=<settings>/log/securityError.log",
+// NppUpdater.cpp:216-218, and the helper derives the folder from it) — and
+// this watcher answers them. The file form is the reference's own marker-file
+// idiom (noEasterEggs.xml, disableNppAutoUpdate.xml) doing IPC's job.
+//
+// The two answers, and the one rule that keeps them honest:
+//   update-never.request → the mode goes off and is saved at once (the
+//       reference disables in memory and saves at exit; saving where the
+//       answer is given is the durable form of the same fact).
+//   update-quit.request  → the session ends gracefully (terminate:, save
+//       prompts included — the reference's WM_CLOSE road prompts for dirty
+//       buffers too), and the exit-time updater is skipped for this session
+//       (a second helper launched mid-swap would check the feed against a
+//       bundle that is mid-replacement).
+//   A quit request found at BOOT is stale by definition — it was written for
+//   a session that already ended — and is removed without being answered;
+//   answering it would end the new session moments after it opened.
+// ---------------------------------------------------------------------------
+
+static void nppUpdaterFSEventsCallback(ConstFSEventStreamRef streamRef,
+                                       void *clientCallBackInfo,
+                                       size_t numEvents,
+                                       void *eventPaths,
+                                       const FSEventStreamEventFlags eventFlags[],
+                                       const FSEventStreamEventId eventIds[])
+{
+	(void)streamRef;
+	(void)numEvents;
+	(void)eventPaths;
+	(void)eventFlags;
+	(void)eventIds;
+	AppDelegate *delegate = (__bridge AppDelegate *)clientCallBackInfo;
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[delegate nppHandleUpdaterRequests];
+	});
+}
+
+- (void)nppStartUpdaterRequestWatch
+{
+	const std::wstring settingsW = nppAppDefaults()._userPath;
+	if (settingsW.empty())
+		return;
+	NSString *settings = NppW2NS(settingsW);
+	if (![[NSFileManager defaultManager] fileExistsAtPath:settings])
+		return;   // no settings folder yet — nothing to watch, nothing to answer
+
+	// Anything left over from a previous session is answered or removed here,
+	// before the first window paints (a request written while the app was down
+	// must not wait for the UI).
+	[self nppHandleUpdaterRequestsAtBoot];
+
+	NSArray<NSString *> *watchPaths = @[settings];
+	FSEventStreamContext context = {0, (__bridge void *)self, nullptr, nullptr, nullptr};
+	FSEventStreamRef stream = FSEventStreamCreate(
+		kCFAllocatorDefault, nppUpdaterFSEventsCallback, &context,
+		(__bridge CFArrayRef)watchPaths,
+		kFSEventStreamEventIdSinceNow,
+		0.25,   // latency: the request file is a signal, not a stream
+		kFSEventStreamCreateFlagWatchRoot | kFSEventStreamCreateFlagNoDefer);
+	if (stream == nullptr)
+	{
+		NSLog(@"p103-qa: the settings folder could not be watched");
+		return;
+	}
+	self.nppUpdaterFSEvents = stream;
+	FSEventStreamScheduleWithRunLoop(stream, CFRunLoopGetMain(), kCFRunLoopDefaultMode);
+	FSEventStreamStart(stream);
+	NSLog(@"p103-qa: watching the settings folder for updater requests");
+}
+
+- (void)nppHandleUpdaterRequestsAtBoot
+{
+	const NSString *base = NppW2NS(nppAppDefaults()._userPath);
+	NSFileManager *fm = [NSFileManager defaultManager];
+
+	// A never request survives a boot as a fact to apply: the reference's
+	// saved config would carry the same mode-off, and the boot reads config.
+	NSString *never = [base stringByAppendingPathComponent:@"update-never.request"];
+	if ([fm fileExistsAtPath:never])
+	{
+		[fm removeItemAtPath:never error:nullptr];
+		NppParameters::getInstance().getNppGUI()._autoUpdateOpt._doAutoUpdate =
+			NppGUI::autoupdate_disabled;
+		NppParameters::getInstance().writeNoUpdateConfig();
+		NppParameters::getInstance().saveConfig_xml();
+		NSLog(@"p103-qa: never-applied-at-boot — auto-update disabled and saved");
+	}
+
+	// A quit request at boot is stale (see the block comment above): removed,
+	// never answered.
+	NSString *quit = [base stringByAppendingPathComponent:@"update-quit.request"];
+	if ([fm fileExistsAtPath:quit])
+	{
+		[fm removeItemAtPath:quit error:nullptr];
+		NSLog(@"p103-qa: stale quit request removed at boot");
+	}
+}
+
+- (void)nppHandleUpdaterRequests
+{
+	const NSString *base = NppW2NS(nppAppDefaults()._userPath);
+	if (base == nil)
+		return;
+	NSFileManager *fm = [NSFileManager defaultManager];
+
+	NSString *never = [base stringByAppendingPathComponent:@"update-never.request"];
+	if ([fm fileExistsAtPath:never])
+	{
+		[fm removeItemAtPath:never error:nullptr];
+		NppParameters::getInstance().getNppGUI()._autoUpdateOpt._doAutoUpdate =
+			NppGUI::autoupdate_disabled;
+		NppParameters::getInstance().writeNoUpdateConfig();
+		NppParameters::getInstance().saveConfig_xml();
+		NSLog(@"p103-qa: never-applied — auto-update disabled and saved");
+	}
+
+	NSString *quit = [base stringByAppendingPathComponent:@"update-quit.request"];
+	if ([fm fileExistsAtPath:quit])
+	{
+		[fm removeItemAtPath:quit error:nullptr];
+		self.nppUpdateHandoffInProgress = YES;
+		NSLog(@"p103-qa: quit-requested — the session is ending for the updater");
+		[NSApp terminate:nil];
+	}
+}
+
 - (void)applicationWillTerminate:(NSApplication *)sender
 {
 	NSLog(@"p21: applicationWillTerminate");
@@ -22037,7 +22198,19 @@ public:
 	// inside the run loop, which is the isException gate by construction —
 	// and the SIGTERM/power-off roads reach it with the session marked
 	// critical, which its guard shuts the updater off.
-	const bool updaterRanAtExit = nppupdater::exitRoad();
+	//
+	// Phase 103 — one more road never reaches here either: the updater's own
+	// install. When the helper asked this session to end (update-quit.request,
+	// answered by -nppHandleUpdaterRequests), a second helper launched here
+	// would check the feed against a bundle that is mid-replacement — the
+	// handoff flag keeps the exit road out of its own replacement.
+	bool updaterRanAtExit = false;
+	if (self.nppUpdateHandoffInProgress)
+	{
+		NSLog(@"p103-qa: exit-road skipped — the updater is replacing this bundle");
+	}
+	else
+		updaterRanAtExit = nppupdater::exitRoad();
 	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE71"] != nil)
 		NSLog(@"p71-qa: exit-road launched=%d", (int)updaterRanAtExit);
 }
@@ -37390,19 +37563,23 @@ enum {
 	}
 
 	// ---- 2. buildGupParams, token for token (Parameters.cpp:9526-9561) --------
+	// Phase 103: the -v token is the port's OWN release number (the feed is
+	// this repository's releases, tagged on the port's axis), and the feed and
+	// its domain are this repository's — the rest of the line is the
+	// reference's contract text, unchanged.
 	{
 		std::wstring params;
 		NppParameters::buildGupParams(params);
 		const std::wstring head =
-			L"-v"
-			+ nppReportedVersionString()
+			std::wstring(L"-v")
+			+ NppPortVersion
 #if defined(__aarch64__)
 			+ L" -parm64"
 #else
 			+ L" -px64"
 #endif
-			+ L" -infoUrl=https://notepad-plus-plus.org/update/getDownloadUrl.php"
-			+ L" -forceDomain=https://github.com/notepad-plus-plus/notepad-plus-plus/"
+			+ L" -infoUrl=https://api.github.com/repos/bdwandry/Textoryx/releases/latest"
+			+ L" -forceDomain=https://github.com/bdwandry/Textoryx/"
 			+ L" -chkCert4InfoXML"
 			+ L" -chkCertKeyId4XML=CC0D94922CDA3A18A7D286138525AF9C3942E9E7"
 			+ L" -chkCertSig=yes"
@@ -37414,8 +37591,8 @@ enum {
 			+ L" -errLogPath=\"";
 		check(params.rfind(head, 0) == 0,
 			@"p71: the parameter line is the reference's, in order, quotes folded to {QUOTE} (buildGupParams)");
-		check(params == head + nppParam.localSettingsFolder() + L"/log/securityError.log\"",
-			@"p71: the -errLogPath tail names the port's %LOCALAPPDATA% counterpart (Tier-2)");
+		check(params == head + nppAppDefaults()._userPath + L"/log/securityError.log\"",
+			@"p71: the -errLogPath tail names the effective settings folder (Phase 103)");
 	}
 
 	// ---- 3. needsElevation4Access (Common.cpp:2544-2570) ----------------------

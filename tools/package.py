@@ -211,11 +211,11 @@ class Plan:
 		if not self.adhoc:
 			# A secure timestamp is what keeps a signature valid after the
 			# certificate expires. An ad-hoc signature has no certificate to age, and
-			# codesign has no timestamp to fetch for it. No `--deep`: the app embeds
-			# no frameworks, no plugins and no app extensions (the three plugin
-			# targets are built beside the app, never inside it — Phase 63), so there
-			# is nothing nested to sign, and `--deep` would only hide it if something
-			# unsealed ever did get in.
+			# codesign has no timestamp to fetch for it. No `--deep`: the one code
+			# object nested in the bundle since Phase 103 — the updater helper at
+			# Contents/Resources/updater/gup — is signed innermost-first by
+			# cmd_sign, so `--deep` would only hide it if something unsealed ever
+			# did get in.
 			self.sign_args += ["--timestamp"]
 
 	def as_dict(self):
@@ -315,6 +315,25 @@ def cmd_sign(args, plan=None):
 		run(argv)
 		say("signed WITHOUT entitlements (the control arm)")
 		return plan
+	# Phase 103 — the bundle carries one nested code object now: the updater
+	# helper at Contents/Resources/updater/gup (the build's copy script puts it
+	# there; the app's own parameter line names that path — NppUpdater.cpp's
+	# pathsFrom). Innermost first, as codesign's model requires: the helper is
+	# signed with the same identity but WITHOUT the entitlements file (the
+	# helper loads no plugins and needs no library-validation relief) and
+	# WITHOUT the hardened runtime (it runs the file operations a hardened
+	# process would need entitlements for — and the reference's gup.exe carries
+	# no special rights either; it is the app's own updater, launched by the app
+	# with the app's trust). The bundle's seal then covers a nested code object
+	# that is signed, which is what makes the whole seal verifiable.
+	helper = os.path.join(plan.app, "Contents", "Resources", "updater", "gup")
+	if os.path.isfile(helper):
+		helper_args = ["--force", "--sign", plan.identity or "-"]
+		if not plan.adhoc:
+			helper_args += ["--timestamp"]
+		run(["codesign"] + helper_args + [helper])
+		say("signed the nested updater helper as %s"
+		    % ("ad-hoc" if plan.adhoc else plan.identity))
 	run(["codesign"] + plan.sign_args + [plan.app])
 	say("signed %s as %s%s" % (os.path.relpath(plan.app, PORT),
 	                           "ad-hoc" if plan.adhoc else plan.identity,
@@ -380,6 +399,14 @@ def cmd_verify(args, plan=None):
 	# launcher's permissions and the plist, not just that a signature exists.
 	run(["codesign", "--verify", "--strict", "--verbose=2", target])
 	say("codesign --verify --strict: the seal is intact")
+	# Phase 103 — the nested updater helper is part of the seal's story: the
+	# app's signature gate (NppUpdater.cpp's checkModule) verifies THIS file
+	# before it will run it, so a release that ships an unsealed helper would
+	# disable its own updater. Verify it here, where the seal is verified.
+	helper = os.path.join(target, "Contents", "Resources", "updater", "gup")
+	if os.path.isfile(helper):
+		run(["codesign", "--verify", "--strict", "--verbose=2", helper])
+		say("codesign --verify --strict: the nested updater helper is intact")
 	flags, flagtext = codesign_flags(target)
 	say("signature flags: %s (%s)" % (hex(flags), flagtext or "none"))
 	if plan.hardened and not flags & 0x10000:

@@ -28,32 +28,25 @@
 #include "NppCmdLine.h"
 #include "NppCommon.h"
 #include "NppFileStatus.h"
+#include "NppProductName.h"   // NppPortVersion — the -v token's source (Phase 103)
 #include "Parameters.h"
-
-#ifdef NDEBUG
-// The signing gate is the only thing here that talks to Security.framework,
-// and it is compiled out of a Debug build — the reference compiles its own
-// verification out of Debug too (verifySignedfile.cpp:33-40), so the headers
-// and the helpers join it inside the same guard and a Debug build carries
-// neither.
-#include <CoreFoundation/CoreFoundation.h>
-#include <Security/SecBase.h>
-#include <Security/SecCode.h>
-#include <Security/SecStaticCode.h>
-#endif
 
 extern char **environ;
 
 namespace
 {
 
-// resource.h:33-34 — verbatim. The first is what the helper queries for the
-// download URL of the newest release; the second is the only domain it may
-// then follow it to.
+// Phase 103 — the feed is this product's own, on GitHub. The reference's two
+// constants (resource.h:33-34, verbatim until now) named notepad-plus-plus.org's
+// comparator and its download domain; this port updates from this repository's
+// releases, so the app hands the helper the releases API (which answers JSON
+// the helper parses — tag_name + assets[], UpdateFeed.mm) and the domain the
+// asset URLs must live under. The shapes are the reference's: a URL the helper
+// queries for the newest release, and the only domain it may follow it to.
 constexpr const wchar_t *kInfoUrl =
-	L"https://notepad-plus-plus.org/update/getDownloadUrl.php";
+	L"https://api.github.com/repos/bdwandry/Textoryx/releases/latest";
 constexpr const wchar_t *kForcedDownloadDomain =
-	L"https://github.com/notepad-plus-plus/notepad-plus-plus/";
+	L"https://github.com/bdwandry/Textoryx/";
 
 // verifySignedfile.h:75-77 — the three publisher strings the reference hands
 // the helper so it can verify the XML answer and the downloaded installer
@@ -84,78 +77,6 @@ const wchar_t *archToken()
 #endif
 }
 
-#ifdef NDEBUG
-
-// The two helpers below exist only for the Release-only gate, which is why
-// they live inside its `#ifdef`: a Debug build neither calls nor carries
-// them.
-
-std::wstring cfString(CFStringRef s)
-{
-	if (s == nullptr)
-		return std::wstring();
-	const char *bytes = CFStringGetCStringPtr(s, kCFStringEncodingUTF8);
-	if (bytes != nullptr)
-		return string2wstring(std::string(bytes));
-	const CFIndex len = CFStringGetLength(s);
-	const CFIndex max = CFStringGetMaximumSizeForEncoding(len, kCFStringEncodingUTF8) + 1;
-	std::vector<char> buf(static_cast<size_t>(max));
-	if (CFStringGetCString(s, buf.data(), max, kCFStringEncodingUTF8))
-		return string2wstring(std::string(buf.data()));
-	return std::wstring();
-}
-
-// The Team Identifier of a signed code object, empty when it has none (an
-// ad-hoc or unsigned binary reports the empty string, which is exactly the
-// answer the gate below needs).
-std::wstring signingTeam(SecStaticCodeRef code)
-{
-	CFDictionaryRef info = nullptr;
-	const SecCSFlags flags = static_cast<SecCSFlags>(kSecCSDefaultFlags) |
-	                         static_cast<SecCSFlags>(kSecCSSigningInformation);
-	std::wstring team;
-	if (SecCodeCopySigningInformation(code, flags, &info) == errSecSuccess &&
-	    info != nullptr)
-	{
-		team = cfString(static_cast<CFStringRef>(
-			CFDictionaryGetValue(info, kSecCodeInfoTeamIdentifier)));
-		CFRelease(info);
-	}
-	return team;
-}
-
-// The host's own Team Identifier, read from the host's own executable through
-// the same static-code path the helper is read through, so the two answers are
-// comparable. Empty here means "this build is not signed by a team", and the
-// gate then has no publisher to compare against.
-std::wstring hostTeamIdentifier()
-{
-	uint32_t size = 0;
-	if (_NSGetExecutablePath(nullptr, &size) != 0 || size == 0)
-		return std::wstring();
-	std::vector<char> real(size);
-	if (_NSGetExecutablePath(real.data(), &size) != 0)
-		return std::wstring();
-
-	CFURLRef url = CFURLCreateFromFileSystemRepresentation(
-		kCFAllocatorDefault, reinterpret_cast<const UInt8 *>(real.data()),
-		static_cast<CFIndex>(::strlen(real.data())), false);
-	if (url == nullptr)
-		return std::wstring();
-
-	SecStaticCodeRef code = nullptr;
-	std::wstring team;
-	if (SecStaticCodeCreateWithPath(url, kSecCSDefaultFlags, &code) == errSecSuccess)
-	{
-		team = signingTeam(code);
-		CFRelease(code);
-	}
-	CFRelease(url);
-	return team;
-}
-
-#endif // NDEBUG
-
 } // namespace
 
 // Parameters.h:1794 / Parameters.cpp:9526-9561 — the reference's static
@@ -168,10 +89,15 @@ std::wstring hostTeamIdentifier()
 void NppParameters::buildGupParams(std::wstring& params)
 {
 	params = L"-v";
-	// VERSION_INTERNAL_VALUE (resource.h:26) — the port reports the
-	// reference's version for the same reason the plugin API does
-	// (NppAppDefaults.h:300-311): the feed must answer for 8.991.
-	params += nppReportedVersionString();
+	// Phase 103 — the version token is the port's OWN release number
+	// (NppProductName.h's NppPortVersion), not the reference's: the feed this
+	// parameter line queries is this repository's releases, tagged on the
+	// port's axis (v1.0.x), and the helper compares the tag against it. The
+	// reference passes VERSION_INTERNAL_VALUE (resource.h:26) because its feed
+	// answers for Notepad++'s version; the plugin API's answer
+	// (nppReportedVersionString, 8.991) is untouched — that one is for plugins,
+	// and this one is for the release feed.
+	params += NppPortVersion;
 	params += archToken();
 
 	params += L" -infoUrl=";
@@ -211,10 +137,17 @@ void NppParameters::buildGupParams(std::wstring& params)
 	// -errLogPath="\"%LOCALAPPDATA%\\Notepad++\\log\\securityError.log\"" —
 	// Tier-2: the reference hands the child the unexpanded %LOCALAPPDATA%
 	// form and lets the helper expand it; the port hands the path it already
-	// knows (the local settings folder, the reference's %LOCALAPPDATA%\
-	// Notepad++ counterpart), quoted the same way.
+	// knows, quoted the same way. Phase 103: the folder is the EFFECTIVE
+	// settings folder (nppAppDefaults()._userPath — where config.xml is
+	// written, and the folder -settingsDir= and the cloud choice redirect),
+	// not the pre-switch localSettingsFolder() snapshot: the reference
+	// recomputes its settings folder per call (Parameters.cpp:1283-1295), and
+	// the helper derives the request-file folder from this path, so under a
+	// QA -settingsDir the security log and the two request files must land in
+	// the sandbox, not in the user's real folder. Under a normal launch the
+	// two folders are the same, so this changes nothing for the shipped road.
 	params += L" -errLogPath=\"";
-	params += NppParameters::getInstance().localSettingsFolder();
+	params += nppAppDefaults()._userPath;
 	params += L"/log/securityError.log\"";
 }
 
@@ -247,58 +180,6 @@ bool needsElevation4Access(const std::wstring &path2check, bool bWriteAccess)
 	if (path.empty())
 		return false;
 	return ::access(path.c_str(), bWriteAccess ? W_OK : R_OK) != 0;
-}
-
-// verifySignedfile.cpp:28-41 — `SecurityGuard::checkModule`, including its
-// debug escape (the reference's own comment: "Do not check integrity if npp
-// is running in debug mode"). Tier-2: the publisher question is asked of
-// SecStaticCode — a valid signature, and the same Team Identifier as the
-// host when both sides have one. Tier-4: the pinned certificate identity
-// above, which has no macOS counterpart (an Apple signing chain carries a
-// Team Identifier, not an X.509 subject with a country name).
-bool checkModule(const std::wstring &filePath)
-{
-#ifdef NDEBUG
-	const std::string path = wstring2string(filePath);
-	if (path.empty())
-		return false;
-
-	CFURLRef url = CFURLCreateFromFileSystemRepresentation(
-		kCFAllocatorDefault, reinterpret_cast<const UInt8 *>(path.c_str()),
-		static_cast<CFIndex>(path.length()), false);
-	if (url == nullptr)
-		return false;
-
-	SecStaticCodeRef code = nullptr;
-	const bool created = SecStaticCodeCreateWithPath(url, kSecCSDefaultFlags,
-	                                                 &code) == errSecSuccess;
-	CFRelease(url);
-	if (!created)
-		return false;
-
-	// The signature must be valid. No requirement string is passed: the
-	// requirement the reference pins is "signed by the NOTEPAD++ Authenticode
-	// certificate", and this platform's form of that question is the team
-	// test below.
-	bool ok = SecStaticCodeCheckValidityWithErrors(code, kSecCSDefaultFlags,
-	                                               nullptr, nullptr) == errSecSuccess;
-	if (ok)
-	{
-		const std::wstring hostTeam = hostTeamIdentifier();
-		if (!hostTeam.empty())
-		{
-			// A helper without the host's team is not one we shipped — the
-			// reference's "not our module" answer.
-			ok = (signingTeam(code) == hostTeam);
-		}
-	}
-	CFRelease(code);
-	return ok;
-#else
-	// Do not check integrity if npp is running in debug mode (reference
-	// comment, verbatim — verifySignedfile.cpp:37-39)
-	return true;
-#endif
 }
 
 // Processus.cpp:22-25 — `Process::run`: one ShellExecute, no wait, no result

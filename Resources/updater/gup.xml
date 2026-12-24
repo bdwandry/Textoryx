@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<!--
+    gup.xml — the updater helper's own configuration, the port's counterpart of
+    the file wingup ships beside gup.exe (wingup/src/ConfigFiles/gup.xml, the
+    "<GUPInput>" document GupParameters reads from the helper's working
+    directory). The Windows install lays gup.exe, gup.xml, nativeLang.xml and
+    gupOptions.xml down in <install>\updater\ (nsisInclude/binariesComponents.nsh);
+    the port's bundle carries the same four slots — gup (the helper binary,
+    copied in by the build), this file, and the two roads this port does not
+    carry (nativeLang.xml: the helper speaks English alone, the way the shipped
+    bottle does; gupOptions.xml: the proxy document, see NppCommandDispatcher's
+    IDM_CONFUPDATERPROXY road — NSURLSession follows the system proxy on its
+    own, so there is nothing here to configure).
+
+    The two URLs are the feed this product actually updates from: the GitHub
+    releases API of this repository, answered as JSON rather than the
+    reference's GUP XML (the helper parses the API's shape — tag_name +
+    assets[] — and the app-side kInfoUrl in NppCore/src/NppUpdater.cpp hands
+    the same URL on every launch, so the value here is the fallback wingup's
+    schema calls for). Version is the fallback for a hand-run without -v; the
+    app always passes its own (NppPortVersion), the way Notepad++ always
+    passes VERSION_INTERNAL_VALUE (Parameters.cpp:9528-9530).
+-->
+<GUPInput>
+	<Version>1.0.3</Version>
+	<Param></Param>
+	<InfoUrl>https://api.github.com/repos/bdwandry/Textoryx/releases/latest</InfoUrl>
+	<SoftwareName>Textoryx</SoftwareName>
+	<ClassName2Close>Textoryx</ClassName2Close>
+	<MessageBoxTitle isModal="no">Textoryx update</MessageBoxTitle>
+	<SilentMode>yes</SilentMode>
+</GUPInput>

@@ -13,6 +13,7 @@
 		01068E113D1C15FFFE7E7AC1 /* fil-docList_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E65F14967A2F09E90B401CCD /* fil-docList_off-dark@2x.png */; };
 		0156867C7C79E4BDD229EE9D /* ansichar-panel.png in Resources */ = {isa = PBXBuildFile; fileRef = BF69D4548EB826495C1BC05E /* ansichar-panel.png */; };
 		016195C1DCB07E169FB2114F /* fil-find_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = EFED6BC88698E6392BBEE0F0 /* fil-find_off-dark.png */; };
+		01826A2D691196A27884F438 /* libNppCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C62D24CDDC6BA558239CBBF7 /* libNppCore.a */; };
 		01A08A2DDFE032741E409FAF /* reg-indentGuide_off.png in Resources */ = {isa = PBXBuildFile; fileRef = 47F382836C962CCAB004A799 /* reg-indentGuide_off.png */; };
 		01B06FEC7D81624CFA550B06 /* reg-redo_dis-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 68C40403B889D3C609DEDA07 /* reg-redo_dis-dark.png */; };
 		01E4B4CD008D60CC0F14DD8B /* std-paste.png in Resources */ = {isa = PBXBuildFile; fileRef = 517AFBF535B2DB00CB6B6519 /* std-paste.png */; };
@@ -413,6 +414,7 @@
 		7A05AA5AE46FE8C851398B23 /* std-indentGuide@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = F8C0F97C0951DA262B9DC573 /* std-indentGuide@2x.png */; };
 		7A08BF326A3386FC0B2C42AF /* LangCyrillicModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3EABC4ED838D4588DBD084BB /* LangCyrillicModel.cpp */; };
 		7A84C0407CE1085B15CD911B /* std-findReplace@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = FB9A5D264632081D136CC9BD /* std-findReplace@2x.png */; };
+		7A8E4856F588205833D89B08 /* NppUpdaterSign.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2E3DE65B31268292965FB8B4 /* NppUpdaterSign.cpp */; };
 		7AC9CF5E0F110B627122CB3C /* fav-expand-all.png in Resources */ = {isa = PBXBuildFile; fileRef = DDA8ECA34132A35AEC415071 /* fav-expand-all.png */; };
 		7AF28F41C0ACE8B64ED82ECE /* fil-cut_dis-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 8660129B05D691A8569470B5 /* fil-cut_dis-dark.png */; };
 		7B2784AD48531F32DF3EBB3C /* reg-close_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = E79B77949533B2E14656B2A4 /* reg-close_off-dark.png */; };
@@ -545,6 +547,7 @@
 		9B28DC0031024D7DA4FCD15D /* reg-cut_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = B68CDD53D5FD365990397471 /* reg-cut_off-dark.png */; };
 		9B54D3621580E807E35A1064 /* fil-find_off.png in Resources */ = {isa = PBXBuildFile; fileRef = 4FF562E752E6F03D7008FEAF /* fil-find_off.png */; };
 		9C42370623B3A57063B7F960 /* LexErrorList.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 4726DFFBFC881CB57C5ADE85 /* LexErrorList.cxx */; };
+		9C5D396FA2C25CD56CDAD16F /* UpdateInstall.mm in Sources */ = {isa = PBXBuildFile; fileRef = 40DD43812566FA264E5511D9 /* UpdateInstall.mm */; };
 		9CB5284A47E0FADDEE642F67 /* NppDocTabModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 73C38E24FA98709A36861793 /* NppDocTabModel.cpp */; };
 		9CCC84FA9185A6BB72B15B4E /* LexBibTeX.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 602E3D4655090206AD2BE25D /* LexBibTeX.cxx */; };
 		9D5D56C6BCED6790C61A4705 /* reg-startrecord_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 9C124E9F32F7F1152876ECC7 /* reg-startrecord_off-dark.png */; };
@@ -606,6 +609,7 @@
 		AB1CC09A6F95BC7CCD3351C0 /* LexerModule.cxx in Sources */ = {isa = PBXBuildFile; fileRef = C485D8EF0E77B04CEF6D90E5 /* LexerModule.cxx */; };
 		ABF850B2AA60226659768F6B /* reg-syncV_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = CBB5779EE65037EC4C02ED90 /* reg-syncV_off-dark.png */; };
 		AC165D159A17098BDCE745B4 /* reg-saverecord_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 701AAFB7C1C46A5454E5F8A1 /* reg-saverecord_off@2x.png */; };
+		AC363A99D3A3FEA8313312A2 /* UpdateDialogs.mm in Sources */ = {isa = PBXBuildFile; fileRef = 8E9933571554BE01CA48ABDC /* UpdateDialogs.mm */; };
 		AD1FACDC335A77291DCAC4F6 /* LexLaTeX.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 1A6C6D050C44950D9B8BC06E /* LexLaTeX.cxx */; };
 		ADAAD27881B887E9F5B4460B /* reg-closeall_off.png in Resources */ = {isa = PBXBuildFile; fileRef = 8773C1386CDE3556C460A08B /* reg-closeall_off.png */; };
 		ADAE8C1F41EC09E0DDE5736A /* fil-saverecord_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = B5F8842CD69E1D2507C28D62 /* fil-saverecord_off@2x.png */; };
@@ -619,6 +623,7 @@
 		B0388B3403FB39B859B25161 /* reg-open_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 85300EEB6BE0C9C8614BDE76 /* reg-open_off@2x.png */; };
 		B0523406162776A03C129FE2 /* fil-docList_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = B04AFD14E889F3268D9F378F /* fil-docList_off-dark.png */; };
 		B15AD0B921C7ABB86EF05158 /* fil-docMap_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = DB4A61257728A54A01910293 /* fil-docMap_off-dark@2x.png */; };
+		B175A0FAFB7BCF2C81594D81 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 30AEE29CD40015D47D1C7012 /* main.mm */; };
 		B193393A6E19CD0708B0FB33 /* fil-save_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A0C5FA926511A1D0B6115F4D /* fil-save_off-dark@2x.png */; };
 		B1C07EFB5B37F01F0A47099C /* fil-saverecord_dis.png in Resources */ = {isa = PBXBuildFile; fileRef = 0D272995EFFB0019F6B5C07F /* fil-saverecord_dis.png */; };
 		B20DF4BDB04C1371FA73B7B4 /* reg-redo_dis@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = C6B0795CC2EC49051A3E011E /* reg-redo_dis@2x.png */; };
@@ -689,6 +694,7 @@
 		C39998A22A071A50A65E261D /* reg-paste_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 2425F26C7E09D19913710170 /* reg-paste_off-dark.png */; };
 		C404187D1ADB72AFE1D46560 /* PluginDefinition.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3ADE33F2B625366F24E80B3F /* PluginDefinition.cpp */; };
 		C47DF0696B9B784EF1217A7A /* fil-redo_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = ADE2DC1E4CC4B827425AEB4D /* fil-redo_off@2x.png */; };
+		C488C21396E8625CC4C69AAD /* UpdateFeed.mm in Sources */ = {isa = PBXBuildFile; fileRef = E51E03BCF63DAD2950A6A7B9 /* UpdateFeed.mm */; };
 		C4A0042577021199F8E940A6 /* mac_cursor_flipped.png in Resources */ = {isa = PBXBuildFile; fileRef = 888CE4DA0D127B5A5225A338 /* mac_cursor_flipped.png */; };
 		C4EDA1D2C419E6CABB9F3ECD /* fil-undo_dis.png in Resources */ = {isa = PBXBuildFile; fileRef = DC4E0A4C2222D427C2ADF494 /* fil-undo_dis.png */; };
 		C559E5C30EC84576052FBCF2 /* LexForth.cxx in Sources */ = {isa = PBXBuildFile; fileRef = F829BDCAD2A5F7101E4A7FB9 /* LexForth.cxx */; };
@@ -925,6 +931,13 @@
 			remoteGlobalIDString = 174D01DEE560FFAF9F4007E5;
 			remoteInfo = NppCore;
 		};
+		38F6744008BB605EFFB53F69 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D25FD16E70E335D499B16887 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D90A2046D339A8D791C4E9BA;
+			remoteInfo = TextoryxUpdater;
+		};
 		4A140650A6E2CC7827D5C1CA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D25FD16E70E335D499B16887 /* Project object */;
@@ -966,6 +979,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1A5F3D068B14259C85B165B7;
 			remoteInfo = UchardetLib;
+		};
+		EEAFFBBA0E9731B8A5EE27E5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D25FD16E70E335D499B16887 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 174D01DEE560FFAF9F4007E5;
+			remoteInfo = NppCore;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -1158,6 +1178,7 @@
 		29CD83C532C2EBECD69A0460 /* reg-fileBrowser_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-fileBrowser_off-dark.png"; sourceTree = "<group>"; };
 		2A1FAFA05261D289369F7343 /* LexAda.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexAda.cxx; sourceTree = "<group>"; };
 		2A5ECE5D8C988C6650D436C7 /* NppAboutInfoDialogs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppAboutInfoDialogs.h; sourceTree = "<group>"; };
+		2A8FEFB54C018F1D8C0A9E39 /* TextoryxUpdater */ = {isa = PBXFileReference; includeInIndex = 0; path = TextoryxUpdater; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B48BEB5DBD2778F984CD8AB /* fil-findrep_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-findrep_off-dark.png"; sourceTree = "<group>"; };
 		2BCAEA829A2B3DF73D73137C /* fav-folder-close-light.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fav-folder-close-light.png"; sourceTree = "<group>"; };
 		2C06F61DA25E960B36D66B4A /* reg-indentGuide_off-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-indentGuide_off-dark.png"; sourceTree = "<group>"; };
@@ -1170,6 +1191,7 @@
 		2DE2759D5800DA51B0D40A82 /* reg-redo_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-redo_off-dark@2x.png"; sourceTree = "<group>"; };
 		2E3538AD79756F02CB6ABADB /* LexFortran.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexFortran.cxx; sourceTree = "<group>"; };
 		2E398A69BADE3EB7C9278D8A /* proj-project-light.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "proj-project-light.png"; sourceTree = "<group>"; };
+		2E3DE65B31268292965FB8B4 /* NppUpdaterSign.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppUpdaterSign.cpp; sourceTree = "<group>"; };
 		2E4E055199F9D1B92D5EE60E /* LineMarker.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LineMarker.cxx; sourceTree = "<group>"; };
 		2E69F035C82949D307B3D4FA /* fil-save_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-save_off@2x.png"; sourceTree = "<group>"; };
 		2E722FFF245C1621C7ED8BFD /* reg-print_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-print_off-dark@2x.png"; sourceTree = "<group>"; };
@@ -1185,6 +1207,7 @@
 		30626365EB9657411303D090 /* QuartzTextLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QuartzTextLayout.h; sourceTree = "<group>"; };
 		30712C6764A0FC9B138DB70B /* LexVHDL.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexVHDL.cxx; sourceTree = "<group>"; };
 		30835FD3003F82A5ADF1B69D /* NppGhostTyping.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppGhostTyping.h; sourceTree = "<group>"; };
+		30AEE29CD40015D47D1C7012 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
 		30CDE383C294AE5563C4460F /* UTF8DocumentIterator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UTF8DocumentIterator.h; sourceTree = "<group>"; };
 		30EC89F801CF4CC22C6DFEA8 /* JpCntx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = JpCntx.h; sourceTree = "<group>"; };
 		3130DB7A5E46F8269BA983AF /* nsLatin1Prober.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = nsLatin1Prober.h; sourceTree = "<group>"; };
@@ -1246,6 +1269,7 @@
 		402EF208FFD748D981F15E27 /* NppPluginsManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginsManager.h; sourceTree = "<group>"; };
 		40A037D4052390C8D87C3A50 /* LexerModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LexerModule.h; sourceTree = "<group>"; };
 		40D9F1E20D99FB459D322E7A /* Position.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Position.h; sourceTree = "<group>"; };
+		40DD43812566FA264E5511D9 /* UpdateInstall.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = UpdateInstall.mm; sourceTree = "<group>"; };
 		40F55FEC1443AB6486854DE8 /* NppRunMacroDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppRunMacroDialog.h; sourceTree = "<group>"; };
 		41213F18FEF8AED1219EF0F8 /* fav-root-close-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fav-root-close-dark.png"; sourceTree = "<group>"; };
 		4132FB07B929685390805B3F /* NppUserDefineDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppUserDefineDialog.h; sourceTree = "<group>"; };
@@ -1503,6 +1527,7 @@
 		7C221117180CC90E5EE51B5D /* PerLine.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PerLine.cxx; sourceTree = "<group>"; };
 		7C90FB171FCB3E63810863C9 /* nsMBCSGroupProber.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = nsMBCSGroupProber.cpp; sourceTree = "<group>"; };
 		7CA7474DA6DDA759717BB5A1 /* Document.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Document.h; sourceTree = "<group>"; };
+		7CEDDC23873E96F93D599F07 /* UpdateFeed.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UpdateFeed.h; sourceTree = "<group>"; };
 		7D36ACF7EDD3B89B9BAE2D1C /* std-newFile@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-newFile@2x.png"; sourceTree = "<group>"; };
 		7E5296FE7D9CEB7447431B2A /* reg-cut_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-cut_off.png"; sourceTree = "<group>"; };
 		7E74862C37E8BAAEEF6736CB /* reg-undo_dis.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-undo_dis.png"; sourceTree = "<group>"; };
@@ -1539,6 +1564,7 @@
 		8490925BF80A4FCAA2DF8193 /* fil-cut_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-cut_off@2x.png"; sourceTree = "<group>"; };
 		84BD75A6954CA3C6E45559DF /* DBCS.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DBCS.cxx; sourceTree = "<group>"; };
 		84F4963E5FA8BE982C70AB3C /* reg-undo_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-undo_off.png"; sourceTree = "<group>"; };
+		851E5C6262A08EE185F37432 /* UpdateDialogs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UpdateDialogs.h; sourceTree = "<group>"; };
 		85300EEB6BE0C9C8614BDE76 /* reg-open_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-open_off@2x.png"; sourceTree = "<group>"; };
 		85594A8059A0BBE43183B204 /* fil-syncH_dis@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-syncH_dis@2x.png"; sourceTree = "<group>"; };
 		85B4537933FA715CE945BC11 /* NppStatusBarView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppStatusBarView.h; sourceTree = "<group>"; };
@@ -1580,6 +1606,7 @@
 		8E4662BBC99B6976B7E26429 /* LexEScript.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexEScript.cxx; sourceTree = "<group>"; };
 		8E71A0EE1C860D0A7BA38A8E /* CallTip.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CallTip.cxx; sourceTree = "<group>"; };
 		8E72C51FBCEBFB0813D4A557 /* std-stopRecord@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-stopRecord@2x.png"; sourceTree = "<group>"; };
+		8E9933571554BE01CA48ABDC /* UpdateDialogs.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = UpdateDialogs.mm; sourceTree = "<group>"; };
 		8EBBEE2B227870BCC516D6AA /* nsUTF8Prober.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = nsUTF8Prober.h; sourceTree = "<group>"; };
 		8EFC6D7C02F1A66ED100F90A /* tabContextMenu_example.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = tabContextMenu_example.xml; sourceTree = "<group>"; };
 		8F5446564E1B59E8F21893DA /* LexPowerShell.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexPowerShell.cxx; sourceTree = "<group>"; };
@@ -1997,8 +2024,10 @@
 		E4BFA9739F56DEE4E7F4CD21 /* fil-zoomOut_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-zoomOut_off@2x.png"; sourceTree = "<group>"; };
 		E4C19D3020D1654C9B17E120 /* LexRebol.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexRebol.cxx; sourceTree = "<group>"; };
 		E4D5097776E16D02FF3DFB48 /* NppShortcut.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NppShortcut.cpp; sourceTree = "<group>"; };
+		E51E03BCF63DAD2950A6A7B9 /* UpdateFeed.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = UpdateFeed.mm; sourceTree = "<group>"; };
 		E57FB87863D44D50659632BD /* Document.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Document.cxx; sourceTree = "<group>"; };
 		E61338D507863B850DFB04EC /* reg-syncH_dis-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncH_dis-dark.png"; sourceTree = "<group>"; };
+		E62F1C3AF7E4C08EBC4E3062 /* UpdateInstall.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UpdateInstall.h; sourceTree = "<group>"; };
 		E65F14967A2F09E90B401CCD /* fil-docList_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-docList_off-dark@2x.png"; sourceTree = "<group>"; };
 		E6887FA7E72A8030DC54755B /* LexSQL.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexSQL.cxx; sourceTree = "<group>"; };
 		E6CFB4A8664E048B36E5EA2B /* NppCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppCore.h; sourceTree = "<group>"; };
@@ -2119,6 +2148,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		19B76D6714EDEB48AA638AC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01826A2D691196A27884F438 /* libNppCore.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FAD2A454921EE2DD539F6C4B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -2174,6 +2211,7 @@
 				7099F7C2C5C547F666AB43C9 /* NppShortcutMapper.cpp */,
 				B331B3AEE40CB2C4E9695FA6 /* NppTextUnicode.cpp */,
 				11B734E87668B4C256D0A032 /* NppUpdater.cpp */,
+				2E3DE65B31268292965FB8B4 /* NppUpdaterSign.cpp */,
 				A8322B52FCEC9C10363B341A /* NppUrlScanner.cpp */,
 				9C20A0939B1E5920E82C515B /* Parameters.cpp */,
 				8DA09FAC746DF8A1FA56A8A6 /* Utf8_16.cpp */,
@@ -2514,6 +2552,20 @@
 			path = project;
 			sourceTree = "<group>";
 		};
+		4694CEAA5226C265CDD000F6 /* Updater */ = {
+			isa = PBXGroup;
+			children = (
+				30AEE29CD40015D47D1C7012 /* main.mm */,
+				851E5C6262A08EE185F37432 /* UpdateDialogs.h */,
+				8E9933571554BE01CA48ABDC /* UpdateDialogs.mm */,
+				7CEDDC23873E96F93D599F07 /* UpdateFeed.h */,
+				E51E03BCF63DAD2950A6A7B9 /* UpdateFeed.mm */,
+				E62F1C3AF7E4C08EBC4E3062 /* UpdateInstall.h */,
+				40DD43812566FA264E5511D9 /* UpdateInstall.mm */,
+			);
+			path = Updater;
+			sourceTree = "<group>";
+		};
 		4E2DAEBB0E20208A7A14C6C0 /* fav */ = {
 			isa = PBXGroup;
 			children = (
@@ -2834,6 +2886,7 @@
 			isa = PBXGroup;
 			children = (
 				E0995A6551525E6869510DA1 /* App */,
+				4694CEAA5226C265CDD000F6 /* Updater */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -2860,6 +2913,7 @@
 				D6D4D17F2EF5C0007100EE0C /* NppTestPlugin.bundle */,
 				38732D7FF490B8E617D58B8D /* NppWinStylePlugin.bundle */,
 				9B42BA6470E9F2358DAFC3AC /* Textoryx.app */,
+				2A8FEFB54C018F1D8C0A9E39 /* TextoryxUpdater */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -3641,6 +3695,7 @@
 			buildConfigurationList = D8636D9D5DA00F9D66A42F45 /* Build configuration list for PBXNativeTarget "Textoryx" */;
 			buildPhases = (
 				0E60871D2BA5B5D49C531473 /* Sources */,
+				5D4448A9ECFC6E185316BC04 /* Copy the updater helper into the bundle */,
 				C6DE3A39C3820F4B78CC3F32 /* Package the DMG and portable zip */,
 				709EAE3CC85602721E1D6857 /* Resources */,
 				FAD2A454921EE2DD539F6C4B /* Frameworks */,
@@ -3653,6 +3708,7 @@
 				DAF68D5ECF7B7FE5F18D932C /* PBXTargetDependency */,
 				106E3677AF36F93FE9F54C9C /* PBXTargetDependency */,
 				186E327F20B6180747828475 /* PBXTargetDependency */,
+				43E4B470B84D377AE0B423AF /* PBXTargetDependency */,
 				1AEA9A8BCF5000582D27EB5B /* PBXTargetDependency */,
 				C6961E52A3240E44D241736F /* PBXTargetDependency */,
 				BCBE3BC0161C195A759A3EF8 /* PBXTargetDependency */,
@@ -3768,6 +3824,25 @@
 			productReference = A831E1D578633BE40F73A43C /* NppSamplePlugin.bundle */;
 			productType = "com.apple.product-type.bundle";
 		};
+		D90A2046D339A8D791C4E9BA /* TextoryxUpdater */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A760C2B627AD9B21F47E4F78 /* Build configuration list for PBXNativeTarget "TextoryxUpdater" */;
+			buildPhases = (
+				A76F75A5F2DC777ED962FDC4 /* Sources */,
+				19B76D6714EDEB48AA638AC3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2A2ACD92E67A1E7726750946 /* PBXTargetDependency */,
+			);
+			name = TextoryxUpdater;
+			packageProductDependencies = (
+			);
+			productName = TextoryxUpdater;
+			productReference = 2A8FEFB54C018F1D8C0A9E39 /* TextoryxUpdater */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -3804,6 +3879,9 @@
 					D02CB0D42AB2EB7B739B4EAC = {
 						ProvisioningStyle = Manual;
 					};
+					D90A2046D339A8D791C4E9BA = {
+						ProvisioningStyle = Manual;
+					};
 				};
 			};
 			buildConfigurationList = 8A246A12ED830D540310845E /* Build configuration list for PBXProject "Textoryx" */;
@@ -3828,6 +3906,7 @@
 				95CBFB72E477927EC40913E1 /* NppTestPlugin */,
 				D02CB0D42AB2EB7B739B4EAC /* NppSamplePlugin */,
 				6DD1706F3FD2E8993CAB2DFC /* NppWinStylePlugin */,
+				D90A2046D339A8D791C4E9BA /* TextoryxUpdater */,
 				684C345DA9A80ECFAE31DE63 /* Textoryx */,
 			);
 		};
@@ -4447,6 +4526,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		5D4448A9ECFC6E185316BC04 /* Copy the updater helper into the bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the updater helper into the bundle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -u\ncd \"$SRCROOT\" || exit 1\nAPP=\"build/Products/$CONFIGURATION/Textoryx.app\"\nHELPER=\"build/Products/$CONFIGURATION/TextoryxUpdater\"\n[ -d \"$APP\" ] || exit 0\nif [ ! -f \"$HELPER\" ]; then\n  echo \"textoryx: the updater helper was not built ($HELPER) — failing\"\n  exit 1\nfi\n# This script owns the bundle's Contents/Resources/updater/ entirely:\n# gup.xml is NOT a folder resource (Xcode would sync that directory\n# from source and delete gup), so both files are laid down here.\nmkdir -p \"$APP/Contents/Resources/updater\"\nditto \"$HELPER\" \"$APP/Contents/Resources/updater/gup\"\nchmod +x \"$APP/Contents/Resources/updater/gup\"\nditto \"Resources/updater/gup.xml\" \"$APP/Contents/Resources/updater/gup.xml\"\ncodesign --force --sign - \"$APP/Contents/Resources/updater/gup\" 2>/dev/null \\\n  || echo \"textoryx: warning — the helper's ad-hoc signature did not take (the bundle seal will say)\"\n";
+		};
 		C6DE3A39C3820F4B78CC3F32 /* Package the DMG and portable zip */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -4673,11 +4771,23 @@
 				AAE7BD6273B1355AD6EAD89D /* NppShortcutMapper.cpp in Sources */,
 				C0993E592F7259A9B88F3D20 /* NppTextUnicode.cpp in Sources */,
 				F4F9BA67CE09CA496D65FA50 /* NppUpdater.cpp in Sources */,
+				7A8E4856F588205833D89B08 /* NppUpdaterSign.cpp in Sources */,
 				DBC3881952F39D74B1B5006B /* NppUrlScanner.cpp in Sources */,
 				2564DFF8790B34EB1ECE66AF /* Parameters.cpp in Sources */,
 				815117F113BA0927CFC895DB /* Utf8_16.cpp in Sources */,
 				F36C36EF8522D593E135C547 /* WcharMbcsConvertor.cpp in Sources */,
 				1F00FB4D12748F3585B8E11F /* lastRecentFileList.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A76F75A5F2DC777ED962FDC4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC363A99D3A3FEA8313312A2 /* UpdateDialogs.mm in Sources */,
+				C488C21396E8625CC4C69AAD /* UpdateFeed.mm in Sources */,
+				9C5D396FA2C25CD56CDAD16F /* UpdateInstall.mm in Sources */,
+				B175A0FAFB7BCF2C81594D81 /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4869,6 +4979,16 @@
 			target = 95CBFB72E477927EC40913E1 /* NppTestPlugin */;
 			targetProxy = 84DD4BE3DA29AB59627301B9 /* PBXContainerItemProxy */;
 		};
+		2A2ACD92E67A1E7726750946 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 174D01DEE560FFAF9F4007E5 /* NppCore */;
+			targetProxy = EEAFFBBA0E9731B8A5EE27E5 /* PBXContainerItemProxy */;
+		};
+		43E4B470B84D377AE0B423AF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D90A2046D339A8D791C4E9BA /* TextoryxUpdater */;
+			targetProxy = 38F6744008BB605EFFB53F69 /* PBXContainerItemProxy */;
+		};
 		BCBE3BC0161C195A759A3EF8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6DD1706F3FD2E8993CAB2DFC /* NppWinStylePlugin */;
@@ -5036,6 +5156,31 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.textoryx.macos.sampleplugin;
 				PRODUCT_NAME = NppSamplePlugin;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		41A297E496003A303224177F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/NppCore/include",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-framework",
+					Security,
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.textoryx.TextoryxUpdater;
+				PRODUCT_NAME = TextoryxUpdater;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -5240,6 +5385,31 @@
 				SYMROOT = "$(SRCROOT)/build/Products";
 			};
 			name = Debug;
+		};
+		93BCBFCE3C436B3B7A21578D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/NppCore/include",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-framework",
+					Security,
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.textoryx.TextoryxUpdater;
+				PRODUCT_NAME = TextoryxUpdater;
+				SDKROOT = macosx;
+			};
+			name = Release;
 		};
 		A43B9CEC72BBECBEEB8D413F /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -5535,6 +5705,15 @@
 			buildConfigurations = (
 				8EC9E75277E6D72D51C3A160 /* Debug */,
 				BFDBE78A120A5AF90F7497F5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A760C2B627AD9B21F47E4F78 /* Build configuration list for PBXNativeTarget "TextoryxUpdater" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				41A297E496003A303224177F /* Debug */,
+				93BCBFCE3C436B3B7A21578D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

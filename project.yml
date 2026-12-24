@@ -297,6 +297,50 @@ targets:
           - $(SRCROOT)/Vendor/lexilla/include
 
   # ------------------------------------------------------------------
+  # TextoryxUpdater — the updater helper (Phase 103), the port's native
+  # counterpart of wingup's gup.exe (wingup/src/winmain.cpp). A plain
+  # executable, shipped inside the app bundle at
+  # Contents/Resources/updater/gup — the path NppUpdater's pathsFrom already
+  # computes (winmain.cpp:978-982's two lines) — where the app's parameter
+  # line, its signature gate and its Help-menu roads all expect it. Built
+  # with the app (a dependency, link:false), never linked into it: the helper
+  # is a second process, and the whole point of the reference's design is
+  # that the app hands the update to somebody else and is gone by the time
+  # the new bits land.
+  # ------------------------------------------------------------------
+  TextoryxUpdater:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/Updater
+    settings:
+      base:
+        PRODUCT_NAME: TextoryxUpdater
+        # The helper is signed by tools/package.py (innermost-first) and
+        # ad-hoc by the build's copy script; Xcode's own signing pass has no
+        # say in a tool that lives inside another target's bundle.
+        CODE_SIGNING_ALLOWED: "NO"
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/NppCore/include
+        OTHER_LDFLAGS:
+          - "-framework"
+          - Cocoa
+          # NppUpdater.cpp's checkModule (SecStaticCode) — Release-only code,
+          # but the static library's symbols resolve here either way, the same
+          # reason the app target carries it.
+          - "-framework"
+          - Security
+    dependencies:
+      - target: NppCore
+      # Phase 103 — the helper links NppCore's static library for exactly three
+      # objects: nppTrashFile (NppFileOps.o), the string converters (NppCommon.o)
+      # and the publisher gate (NppUpdaterSign.o — split out of NppUpdater.cpp
+      # so the helper does not drag the parameters object, and through it the
+      # engines, in with it). The engine libraries the app links are NOT here:
+      # nothing the helper references reaches them, and `-ObjC` on the link line
+      # would otherwise force ScintillaCocoa.o in and with it CoreAnimation.
+
+  # ------------------------------------------------------------------
   # Textoryx — the macOS application (Objective-C++ / AppKit UI shell)
   # ------------------------------------------------------------------
   Textoryx:
@@ -484,6 +528,14 @@ targets:
       # IDM_HELP_* handler yet, so wiring it now would invent an unmeasured surface.
       - path: Resources/about
         buildPhase: resources
+      # Phase 103: the updater helper's own configuration lives in the source
+      # tree at Resources/updater/gup.xml, but it is NOT a folder resource —
+      # Xcode would sync the bundle's Contents/Resources/updater/ from source
+      # (gup.xml alone) and delete the helper binary the build script copies
+      # in beside it, on every build where the Resources phase re-runs. The
+      # script below owns that directory entirely: it lays down both gup (the
+      # built helper) and gup.xml, and nothing else manages the folder.
+
       # Phase 81 (Packaging): the files the Windows installer lays down, which a
       # bundle has to carry because a bundle is the install directory
       # (`_nppPath` is Contents/Resources — the Phase-35 mapping the model XMLs,
@@ -515,6 +567,13 @@ targets:
       - target: BoostRegexLib
       - target: LexillaLib
       - target: UchardetLib
+      # Phase 103 — the updater helper: built with the app, but not linked or
+      # embedded (it is a second process living in the bundle's Resources —
+      # the build's script phase below copies it to Contents/Resources/
+      # updater/gup, the path NppUpdater's pathsFrom computes).
+      - target: TextoryxUpdater
+        link: false
+        embed: false
       # Phase 63 — the loader's .bundle fixture: built with the app, but not
       # linked or embedded (the suite dlopens it from the products dir).
       - target: NppTestPlugin
@@ -616,6 +675,39 @@ targets:
     # signed. It does need the input to be complete, and it is — resources, plugins and
     # Info.plist are all copied by earlier phases.
     postCompileScripts:
+      - name: "Copy the updater helper into the bundle"
+        # Phase 103 — the helper rides along in the bundle: the TextoryxUpdater
+        # target (a dependency, built first) produces it beside the app; this
+        # copies it to Contents/Resources/updater/gup — the path NppUpdater's
+        # pathsFrom computes and the app's parameter line names — and ad-hoc
+        # signs it, so the bundle's seal has a nested code object it can trust
+        # (tools/package.py re-signs it with the release identity, and
+        # qa/phase81 verifies both). Runs in BOTH configurations: the Debug
+        # harnesses launch the helper from this very path (qa/phase71's stub
+        # replaces it there), and the signature gate that would refuse an
+        # unsigned helper is compiled out of Debug builds exactly like the
+        # reference's is (NppUpdater.cpp's checkModule).
+        basedOnDependencyAnalysis: false
+        script: |
+          set -u
+          cd "$SRCROOT" || exit 1
+          APP="build/Products/$CONFIGURATION/Textoryx.app"
+          HELPER="build/Products/$CONFIGURATION/TextoryxUpdater"
+          [ -d "$APP" ] || exit 0
+          if [ ! -f "$HELPER" ]; then
+            echo "textoryx: the updater helper was not built ($HELPER) — failing"
+            exit 1
+          fi
+          # This script owns the bundle's Contents/Resources/updater/ entirely:
+          # gup.xml is NOT a folder resource (Xcode would sync that directory
+          # from source and delete gup), so both files are laid down here.
+          mkdir -p "$APP/Contents/Resources/updater"
+          ditto "$HELPER" "$APP/Contents/Resources/updater/gup"
+          chmod +x "$APP/Contents/Resources/updater/gup"
+          ditto "Resources/updater/gup.xml" "$APP/Contents/Resources/updater/gup.xml"
+          codesign --force --sign - "$APP/Contents/Resources/updater/gup" 2>/dev/null \
+            || echo "textoryx: warning — the helper's ad-hoc signature did not take (the bundle seal will say)"
+
       - name: "Package the DMG and portable zip"
         # Always run. Xcode must not call this redundant: its inputs are the bundle it
         # just produced, and it declares none.
