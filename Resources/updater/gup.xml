@@ -22,7 +22,7 @@
     passes VERSION_INTERNAL_VALUE (Parameters.cpp:9528-9530).
 -->
 <GUPInput>
-	<Version>1.0.4</Version>
+	<Version>1.0.5</Version>
 	<Param></Param>
 	<InfoUrl>https://api.github.com/repos/bdwandry/Textoryx/releases/latest</InfoUrl>
 	<SoftwareName>Textoryx</SoftwareName>
