@@ -13880,12 +13880,19 @@ static std::wstring NppTitleBarAdd(void)
 		// like the reference's Debug Info does.
 		const BOOL anyPlugins = self.dispatcher.pluginsManager
 		                          && self.dispatcher.pluginsManager->hasPlugins();
+		// Phase 103: the updater helper ships, so the WinGUp line reads
+		// "present" on a shipped install — read the live state (as the plugin
+		// line above does) rather than pinning either word.
+		const BOOL updaterPresent =
+		    NppParameters::getInstance().getNppGUI()._doesExistUpdater;
 		check([[di debugInfoString] containsString:anyPlugins
 		              ? @"Plugins: \r\n    "
 		              : @"Plugins: none"]
-		      && [[di debugInfoString] containsString:@"WinGUp: absent"]
+		      && [[di debugInfoString] containsString:updaterPresent
+		              ? @"WinGUp: present"
+		              : @"WinGUp: absent"]
 		      && [[di debugInfoString] containsString:@"Current ANSI codepage: 65001"],
-		      @"p31: the Tier-4 documented lines (plugins = Phase 47, no updater, UTF-8)");
+		      @"p31: the documented lines (plugins = Phase 47, updater state live, UTF-8)");
 		[di hideWindow];
 
 		[disp command:IDM_CMDLINEARGUMENTS];
