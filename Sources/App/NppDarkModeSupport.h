@@ -33,6 +33,19 @@
 #import <Cocoa/Cocoa.h>
 
 #include "NppColors.h"
+#include <string>
+
+// The host's current AppKit appearance as a token the updater helper can
+// reproduce (Phase 103 palette fix): "aqua" or "darkaqua". The helper is a
+// separate process and cannot inherit the app's appearance, so the app hands
+// it this at spawn and the helper sets its own NSApp.appearance to match —
+// the update dialog then carries the app's palette, not the system's.
+inline std::wstring nppCurrentAppearanceToken()
+{
+	return NSApp.effectiveAppearance.name == NSAppearanceNameDarkAqua
+		? std::wstring(L"darkaqua")
+		: std::wstring(L"aqua");
+}
 
 // Notepad_plus::refreshDarkMode (Notepad_plus.cpp:8717-8880) posts one
 // NPPM_INTERNAL_REFRESHDARKMODE at every top-level surface. The port's

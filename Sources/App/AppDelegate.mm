@@ -7,6 +7,7 @@
 #import "AppDelegate.h"
 
 #import "NppProductName.h"   // the product's own name, settings folder, releases page
+#import "NppDarkModeSupport.h"  // Phase 103 — nppCurrentAppearanceToken (the helper's palette)
 
 #import "NppEditorView.h"    // Notepad++ editor view (macOS equiv. of ScintillaEditView)
 #import "NppViewManager.h"   // dual view machinery (macOS equiv. of Notepad_plus's)
@@ -1204,6 +1205,17 @@ private:
 	// Phase 38: the ThemeSwitcher boot scan (Notepad_plus_Window::init
 	// :229-276 — see -bootstrapThemeSwitcher for the full port notes).
 	[self bootstrapThemeSwitcher];
+
+	// Phase 103 — the startup updater check spawns here, after the theme has
+	// applied its appearance, so the helper is handed the app's current
+	// appearance and its dialog matches the app's palette (the helper is a
+	// separate process and cannot inherit it otherwise).
+	if (nppupdater::startupUpdaterDue())
+	{
+		nppupdater::setStartupUpdaterDue(false);
+		nppupdater::launchUpdater(nppupdater::pathsFrom(nppAppDefaults()._nppPath),
+		                          nppCurrentAppearanceToken());
+	}
 
 	// Phase 39 — "Add User Defined Languages Entry" (Notepad_plus::init
 	// :667-675): the config-loaded UDL names go into the live Language menu
@@ -22217,7 +22229,7 @@ static void nppUpdaterFSEventsCallback(ConstFSEventStreamRef streamRef,
 		NSLog(@"p103-qa: exit-road skipped — the updater is replacing this bundle");
 	}
 	else
-		updaterRanAtExit = nppupdater::exitRoad();
+		updaterRanAtExit = nppupdater::exitRoad(nppCurrentAppearanceToken());
 	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE71"] != nil)
 		NSLog(@"p71-qa: exit-road launched=%d", (int)updaterRanAtExit);
 }
@@ -37750,7 +37762,7 @@ enum {
 
 		// today < nextUpdateDate -> the updater stays asleep, the date stays.
 		nppgui._autoUpdateOpt._nextUpdateDate = Date(3650);
-		check(!nppupdater::launchUpdater(noHelper),
+		check(!nppupdater::launchUpdater(noHelper, L""),
 			@"p71: a next-update date in the future keeps the updater asleep (:838-841)");
 		check(nppgui._autoUpdateOpt._nextUpdateDate == Date(3650),
 			@"p71: the gated road leaves the date exactly where it was");
@@ -37762,7 +37774,7 @@ enum {
 		// revisits it (:842-848).
 		nppgui._autoUpdateOpt._intervalDays = 3;
 		nppgui._autoUpdateOpt._nextUpdateDate = Date(0);
-		check(nppupdater::launchUpdater(noHelper),
+		check(nppupdater::launchUpdater(noHelper, L""),
 			@"p71: on the date itself the gate opens (the comparison is <, :839)");
 		check(nppgui._autoUpdateOpt._nextUpdateDate == Date(3),
 			@"p71: the new date is Date(intervalDays) — the interval is the next gap (:847-848)");
@@ -37770,7 +37782,7 @@ enum {
 		// A negative interval is negated before the date moves (:843-845).
 		nppgui._autoUpdateOpt._intervalDays = -2;
 		nppgui._autoUpdateOpt._nextUpdateDate = Date(0);
-		nppupdater::launchUpdater(noHelper);
+		nppupdater::launchUpdater(noHelper, L"");
 		check(nppgui._autoUpdateOpt._intervalDays == 2
 			&& nppgui._autoUpdateOpt._nextUpdateDate == Date(2),
 			@"p71: the interval is made positive before it sets the date (the reference's own 0 - abs, :843-845)");

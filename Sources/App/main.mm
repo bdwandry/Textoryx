@@ -444,7 +444,11 @@ int main(int argc, const char *argv[])
 		if (TheFirstOne && isUpExist && isSignatureOK && doUpdateNpp && !updateAtExit &&
 			!nppParameters.isNppAutoUpdateDisabled())
 		{
-			nppupdater::launchUpdater(updaterPaths);
+			// Phase 103: the spawn waits for the theme's appearance to be applied
+			// (AppDelegate, after -bootstrapThemeSwitcher) so the helper is handed
+			// the app's CURRENT appearance and its dialog matches the app's palette
+			// instead of the system's. The boot only records that a check is due.
+			nppupdater::setStartupUpdaterDue(true);
 		}
 
 		// The exit road's boot facts (winmain.cpp:1061-1070 reads the same

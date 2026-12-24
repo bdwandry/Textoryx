@@ -261,7 +261,7 @@ bool runProcess(const std::wstring &command, const std::wstring &args,
 // due-date gate is consulted BEFORE the parameters are built, and the date is
 // advanced after the launch is merely requested (the reference never learns
 // whether the helper succeeded, and it moves the next check on regardless).
-bool launchUpdater(const Paths &paths)
+bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken)
 {
 	NppParameters& nppParameters = NppParameters::getInstance();
 	NppGUI& nppGui = nppParameters.getNppGUI();
@@ -273,6 +273,17 @@ bool launchUpdater(const Paths &paths)
 
 	std::wstring updaterParams;
 	nppParameters.buildGupParams(updaterParams);
+
+	// Phase 103: the helper is a separate process and cannot inherit the app's
+	// AppKit appearance, so it is handed the app's current appearance as a
+	// token and sets its own NSApp.appearance to it — the dialog then matches
+	// the app's palette instead of the system's (a light theme on a dark
+	// system must not split the two).
+	if (!appearanceToken.empty())
+	{
+		updaterParams += L" -appearance=";
+		updaterParams += appearanceToken;
+	}
 
 	runProcess(paths.fullPath, updaterParams, paths.dir, false);
 
@@ -301,6 +312,19 @@ namespace
 // winmain.cpp:977-990's values, recorded at the boot next to the startup
 // road (main.mm 8b) and read again by the exit road.
 ExitFacts g_exitFacts;
+// Phase 103: the startup road's "a check is due" latch — main.mm 8b sets it,
+// AppDelegate spends it once the theme's appearance is live.
+bool g_startupUpdaterDue = false;
+}
+
+void setStartupUpdaterDue(bool due)
+{
+	g_startupUpdaterDue = due;
+}
+
+bool startupUpdaterDue()
+{
+	return g_startupUpdaterDue;
 }
 
 void setExitFacts(const ExitFacts &facts)
@@ -308,7 +332,7 @@ void setExitFacts(const ExitFacts &facts)
 	g_exitFacts = facts;
 }
 
-bool exitRoad()
+bool exitRoad(const std::wstring &appearanceToken)
 {
 	NppParameters& nppParameters = NppParameters::getInstance();
 	NppGUI& nppGui = nppParameters.getNppGUI();
@@ -331,7 +355,7 @@ bool exitRoad()
 		!doUpdateNpp || !updateAtExit)
 		return false;
 
-	if (!launchUpdater(g_exitFacts.paths))
+	if (!launchUpdater(g_exitFacts.paths, appearanceToken))
 		return false;
 
 	// winmain.cpp:1065-1068 — "for updating the nextUpdateDate in the

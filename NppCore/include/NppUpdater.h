@@ -114,7 +114,14 @@ bool runProcess(const std::wstring &command, const std::wstring &args,
 // are the caller's, exactly as they are there. Returns whether the helper was
 // started — the exit road re-saves config.xml only when it was
 // (winmain.cpp:1064-1069).
-bool launchUpdater(const Paths &paths);
+bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken);
+
+// Phase 103: the startup road's guard is evaluated at the boot (main.mm 8b)
+// but the spawn waits for the theme's appearance to be applied (AppDelegate),
+// so the helper can be handed the app's current appearance. The boot records
+// that a check is due here; AppDelegate spends it once the theme is live.
+void setStartupUpdaterDue(bool due);
+bool startupUpdaterDue();
 
 // The reference's `-verbose`-suffixed manual road (NppCommands.cpp:3866-3869)
 // and the proxy road's `-options` (:3861-3865) are built at the call site
@@ -153,6 +160,6 @@ void setExitFacts(const ExitFacts &facts);
 // config.xml" re-save (the reference's createXmlTreeFromGUIParams +
 // saveConfig_xml; the port's targeted writer is writeNoUpdateConfig +
 // saveConfig_xml). Answers whether the helper ran.
-bool exitRoad();
+bool exitRoad(const std::wstring &appearanceToken);
 
 } // namespace nppupdater

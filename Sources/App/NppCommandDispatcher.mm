@@ -6,6 +6,7 @@
 
 #import "NppProductName.h"   // the product's own name and settings folder
 #include "NppDarkMode.h"	// Phase 55 — calculateTreeViewStyle + the fan-outs
+#import "NppDarkModeSupport.h"	// Phase 103 — nppCurrentAppearanceToken (the helper's palette)
 #import "NppFileMonitor.h"	// Phase 22 — tail-follow watcher (FSEvents)
 #import "NppStringInputPanel.h"	// Phase 23 — StringDlg port (Rename Current Tab)
 #import "NppFindDialog.h"	// Phase 25 — FindReplaceDlg port (Find tab)
@@ -6035,6 +6036,12 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 				nppParams.buildGupParams(param);
 				param += L" -verbose";
 			}
+
+			// Phase 103: hand the helper the app's current AppKit appearance so
+			// its dialog matches the app's palette, not the system's (the helper
+			// is a separate process and cannot inherit it otherwise).
+			param += L" -appearance=";
+			param += nppCurrentAppearanceToken();
 
 			// The signature gate, then the fire-and-forget launch — the
 			// reference runs both unconditionally (checkModule answers true

@@ -46,6 +46,7 @@ struct HelperArgs
 	std::string errLogPath;     // -errLogPath= — the security log + the settings folder
 	bool verbose = false;       // -verbose — the manual road: no silent mode
 	bool chkCertSig = false;    // -chkCertSig=yes — verify what was downloaded
+	std::string appearance;     // -appearance= — the host app's AppKit palette
 	// The -px64/-parm64 arch tokens and the rest of the -chkCert* family are
 	// consumed where they mean something here: the arch is arm64-only on this
 	// platform, and the certificate family's question — "is what you downloaded
@@ -73,6 +74,8 @@ HelperArgs parseArgs(const std::vector<std::string> &args)
 			a.errLogPath = arg.substr(12);
 		else if (arg.compare(0, 12, "-chkCertSig=") == 0)
 			a.chkCertSig = (arg.substr(12) == "yes");
+		else if (arg.compare(0, 12, "-appearance=") == 0)
+			a.appearance = arg.substr(12);
 	}
 	return a;
 }
@@ -364,6 +367,21 @@ int main(int argc, const char *argv[])
 			std::vector<std::string> args;
 			for (int i = 1; i < argc; ++i)
 				args.emplace_back(argv[i]);
+
+			// Phase 103: match the host app's palette. The app hands its current
+			// AppKit appearance as -appearance=; set it before any window so every
+			// dialog, alert and progress box draws in the app's palette instead of
+			// the system's (a light theme on a dark system must not split them).
+			{
+				const HelperArgs parsed = parseArgs(args);
+				if (!parsed.appearance.empty())
+				{
+					ensureHelperApp();
+					[NSApp setAppearance:[NSAppearance appearanceNamed:
+						parsed.appearance == "darkaqua" ? NSAppearanceNameDarkAqua
+						                                : NSAppearanceNameAqua]];
+				}
+			}
 
 			if (args.empty())
 			{
