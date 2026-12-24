@@ -13,15 +13,14 @@ The mechanism is `Notepad_plus.cpp:8039-8686` plus its two call sites:
   `SC_CP_UTF8`; the lookup `getQuoteIndexFrom` (`:8640-8661`) is a
   case-insensitive scan with two sentinels: `-2` for `Get them all!!!` (which
   answers the reference's *empty* `showAllQuotes`) and `-1` for anything the
-  table does not carry. The trigger word is **`random`** in any case — not
-  `Randome`, which names nothing and gets the About dialog.
+  table does not carry. The trigger word is **`random`** in any case.
 - **The player** (`threadTextPlayer`, `:8365-8514`) — opens a new document,
   sets the encoding and the language, then types the quote one character at a
   time with randomized delays, stopping the moment the typed-into buffer stops
   being current. A row whose author is not `Anonymous`-ish gets a `\n- author`
   suffix typed after it.
 - **The troll** (`threadTextTroller`, `:8517-8597`) — a trolling row now and
-  then (1 draw in 30, past character 20, after a space) types one of five wtf
+  then (1 draw in 30, past character 20, after a space) types one of five troll
   texts and deletes it again in one of four ways, all before the quote
   continues.
 - **The selection road** (`NppCommands.cpp:3749-3789`) — `IDM_ABOUT` with a
@@ -65,7 +64,7 @@ after its loop broke, and method 3's mutex-leaking early return. See the
 | `about-all` | `Get them all!!!` does nothing visible (the reference's empty `showAllQuotes`) |
 | `about-suppressed` | `noEasterEggs.xml` present: a known name does nothing at all — no typing, no dialog |
 | `cancel` | the view switches away before the first character and the player's own check stops it |
-| `troll` | the forced gag types a wtf text, deletes it, and the document comes back as the bare quote |
+| `troll` | the forced troll action types a troll text, deletes it, and the document comes back as the bare quote |
 | `untouched` | the owner's settings tree is byte-for-byte where it was found |
 
 Every launch is sandboxed (`-settingsDir`, `NPP_QA_INSTANCE_DIR`, `-nosession`,

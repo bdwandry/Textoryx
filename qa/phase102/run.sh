@@ -3,7 +3,7 @@
 # each one can actually be seen.
 #
 #   The owner's report: type a name (the reference's trigger is "random", in
-#   any case — not "Randome"), highlight it, "?" ▸ "About Notepad++", and the
+#   any case), highlight it, "?" ▸ "About Notepad++", and the
 #   port should open a new tab and type a quote, the way Windows does. It did
 #   not: the whole quote mechanism (Notepad_plus.cpp:8039-8686 — the 281-row
 #   table, getQuoteIndexFrom, the player thread, the troller, the IDM_ABOUT
@@ -40,9 +40,9 @@
 #             the view is switched to another buffer before the first character
 #             lands, and the player's own check must stop it at zero characters.
 #
-#   troll     the trolling gag (:8326-8597). NPP_QA_PHASE102_TROLL makes the
+#   troll     the troll action (:8326-8597). NPP_QA_PHASE102_TROLL makes the
 #             first qualifying character take the 1/30 draw deterministically;
-#             the proof is that the wtf text is typed AND deleted (all four
+#             the proof is that the troll text is typed AND deleted (all four
 #             deletion methods end clean) and the dumped document comes back as
 #             the bare quote.
 #
@@ -205,14 +205,14 @@ step_lookup() {
 	expect "notepad++-lower" "$(marker lookup-notepad++-lower $L)" "0"
 	expect "notepad++-upper" "$(marker lookup-notepad++-upper $L)" "0"
 	expect "get-them-all" "$(marker lookup-get-them-all $L)" "-2"
-	expect "randome" "$(marker lookup-randome $L)" "-1"
+	expect "notaquote" "$(marker lookup-notaquote $L)" "-1"
 	expect "anonymous-103" "$(marker lookup-anonymous-103 $L)" "-1"
 	expect "null" "$(marker lookup-null $L)" "-1"
 	expect "row0-quoter" "$(marker lookup-row0-quoter $L)" "Notepad++"
 	expect "last-quoter" "$(marker lookup-last-quoter $L)" "#JeSuisCharlie"
 	expect "speedoflight-count" "$(marker lookup-speedoflight-count $L)" "1"
 	expect "speedoflight-quoter" "$(marker lookup-speedoflight-quoter $L)" "Space Invaders"
-	expect "nbwtf" "$(marker lookup-nbwtf $L)" "5"
+	expect "trolltext-count" "$(marker lookup-trolltext-count $L)" "5"
 	expect "trolling-slots" "$(marker lookup-trolling-slots $L)" "1"
 	expect "rows-bad-encoding" "$(marker lookup-rows-bad-encoding $L)" "0"
 	expect "rows-bad-lang" "$(marker lookup-rows-bad-lang $L)" "0"
@@ -302,7 +302,7 @@ step_about_quote() {
 # about-dialog — an unknown selection opens the About panel, types nothing.
 # ---------------------------------------------------------------------------
 step_about_dialog() {
-	say "--- about-dialog: select 'Randome', About, and the panel is the answer"
+	say "--- about-dialog: select 'NotAQuote', About, and the panel is the answer"
 	launch about-dialog about-dialog || { finish; return; }
 	local L=$LOG
 	expect "path" "$(marker about-path $L)" "dialog"
@@ -373,10 +373,10 @@ step_cancel() {
 }
 
 # ---------------------------------------------------------------------------
-# troll — the gag types and deletes; the document comes back clean.
+# troll — the troll action types and deletes; the document comes back clean.
 # ---------------------------------------------------------------------------
 step_troll() {
-	say "--- troll: the forced gag types a wtf text, deletes it, leaves the bare quote"
+	say "--- troll: the forced troll action types a troll text, deletes it, leaves the bare quote"
 	rm -rf "$WORK/troll"; mkdir -p "$WORK/troll/cfg" "$WORK/troll/inst" "$WORK/troll/files"
 	env NPP_QA_PHASE102=troll NPP_QA_PHASE102_TROLL=1 NPP_QA_PHASE102_QUICK=1 \
 		NPP_QA_PHASE102_DIR="$WORK/troll/files" NPP_QA_NO_DOCK=1 NPP_QA_SKIP_SELFTEST=1 \
@@ -392,7 +392,7 @@ step_troll() {
 	expect "fired" "$(grep -c 'p102: troll-fired' $L | tr -d ' ')" "1"
 	expect "delete" "$(grep -c 'p102: troll-delete' $L | tr -d ' ')" "1"
 	expect "done" "$(grep -c 'p102: quote-done' $L | tr -d ' ')" "1"
-	# the document is the bare quote + suffix — no wtf text survives any of the
+	# the document is the bare quote + suffix — no troll text survives any of the
 	# four deletion methods.
 	expect "doc" "$(cat "$WORK/troll/files"/*-done.txt 2>/dev/null)" "The creation of Notepad++ is due to my need for a decent editor to edit the source code of Notepad++
 - Notepad++"

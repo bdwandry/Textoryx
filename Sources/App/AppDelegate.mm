@@ -3397,8 +3397,8 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 //                     the first character lands: the player's own buffer
 //                     check must stop it (the reference's :8468-8470 road)
 //   troll             NPP_QA_PHASE102_TROLL=1 makes the first qualifying
-//                     character take the gag; the dumped document must come
-//                     back clean (the wtf text typed and deleted, all four
+//                     character take the troll action; the dumped document must come
+//                     back clean (the troll text typed and deleted, all four
 //                     deletion methods end there)
 //
 // Any other value (the boot -qn/-qt/-qf launches use "1") needs no in-app
@@ -3414,7 +3414,7 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	else if ([mode isEqualToString:@"about-quote"])
 		[self _qa102AboutWithName:@"Notepad++"];
 	else if ([mode isEqualToString:@"about-dialog"])
-		[self _qa102AboutWithName:@"Randome"];
+		[self _qa102AboutWithName:@"NotAQuote"];
 	else if ([mode isEqualToString:@"about-all"])
 		[self _qa102AboutWithName:@"Get them all!!!"];
 	else if ([mode isEqualToString:@"about-suppressed"])
@@ -3445,9 +3445,9 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	check(@"notepad++-upper", nppGetQuoteIndexFrom(L"NOTEPAD++"), 0);
 	check(@"get-them-all", nppGetQuoteIndexFrom(L"Get them all!!!"), -2);
 	check(@"get-them-all-lower", nppGetQuoteIndexFrom(L"get them all!!!"), -2);
-	// The owner's example, measured: the trigger word is "random", so
-	// "Randome" names nothing and the About road is the reference's answer.
-	check(@"randome", nppGetQuoteIndexFrom(L"Randome"), -1);
+	// A name the table does not carry is -1; the trigger is the word
+	// `random` itself — a near-miss names nothing, exactly as on Windows.
+	check(@"notaquote", nppGetQuoteIndexFrom(L"NotAQuote"), -1);
 	// The table skips #103 (:8183-8184 goes #102 → #104), and a name the
 	// table does not carry is -1 — the same answer an unknown name gets.
 	check(@"anonymous-103", nppGetQuoteIndexFrom(L"Anonymous #103"), -1);
@@ -3491,8 +3491,8 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 		      NSStringFromW(std::wstring(nppQuoteAt((size_t)solIndex)->_quoter)));
 
 	// The trolling constants (:8326-8345) — the harness's troll step reads
-	// these to know what the gag may type.
-	check(@"nbwtf", nppNbWtf, 5);
+	// these to know what the troll may type.
+	check(@"trolltext-count", nppNbWtf, 5);
 	check(@"nbact", nppNbAct, 30);
 	int trollingSlots = 0;
 	for (int i = 0; i < nppNbAct; ++i)
@@ -3502,8 +3502,6 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	check(@"maxrange", nppMaxRange, 200);
 	check(@"interval-200-slot", nppIntervalTime[4], 200);
 	check(@"pause-600-slot", nppPauseTime[2], 600);
-	NSLog(@"p102: lookup-wtf0=%@", NSStringFromW(std::wstring(nppWtf[0])));
-	NSLog(@"p102: lookup-wtf4=%@", NSStringFromW(std::wstring(nppWtf[4])));
 
 	// Every row is dispatchable: UTF-8 (the player's encoding branch) and a
 	// language the menu knows. A row that broke either would type into the

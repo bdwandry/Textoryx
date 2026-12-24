@@ -232,7 +232,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 	// past character 20, the previous character a space, and the quote's row
 	// says it trolls; the action draw then lands on act_trolling 1 time in 30
 	// (actionArray, :8344). NPP_QA_PHASE102_TROLL makes the gate's first
-	// qualifying character take the troll, so the harness can prove the gag
+	// qualifying character take the troll, so the harness can prove the troll action
 	// without waiting on a 1/30 draw.
 	int ranNum = nppGetRandomNumber(nppMaxRange);
 	int action = nppActDoNothing;
@@ -256,7 +256,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 			// resume waits for both it and the troll to be done.
 			_trollGateMs = 1000 / _x * _y;
 			_trollStartMs = nppGhostNowMs();
-			// The reference reuses this draw for the sleep after the gag
+			// The reference reuses this draw for the sleep after the troll
 			// (:8459-8465 runs with the same ranNum), so the port carries it.
 			_pendingRanNum = ranNum;
 
@@ -377,7 +377,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 - (void)commitTrollChar
 {
 	// :8538-8543 — buffer gone: the reference releases the mutex and stops;
-	// the partially typed gag stays where it was typed, and the player's next
+	// the partially typed troll text stays where it was typed, and the player's next
 	// check stops it too. The port resumes the quote, which aborts on its own
 	// check — the same two stops, in the same order.
 	if ([_view getCurrentBufferID] != _targetBufID)
@@ -412,7 +412,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 	}
 }
 
-// Method 0 — backspace the gag one character at a time.
+// Method 0 — backspace the troll text one character at a time.
 - (void)deleteBackStep
 {
 	// :8600-8609 — the draw is rand() % (maxRange - 100), the sleep is the
@@ -433,7 +433,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 	}];
 }
 
-// Method 1 — the caret goes to the gag's start once (:8565), then forward.
+// Method 1 — the caret goes to the troll text's start once (:8565), then forward.
 - (void)deleteForwardSetup
 {
 	const sptr_t lenNow = [_view execute:SCI_GETLENGTH];
@@ -509,7 +509,7 @@ static void nppGhostCutAtNul(std::wstring& s)
 	}];
 }
 
-// Method 3 — select the whole gag backwards from the caret, then one
+// Method 3 — select the whole troll text backwards from the caret, then one
 // DELETEBACK (:8583-8593).
 - (void)deleteSelectAllStep
 {

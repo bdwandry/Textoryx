@@ -10,7 +10,7 @@
 // whose row says `shouldBeTrolling` pauses now and then for a second thread
 // (threadTextTroller) that types one of the five wtf texts and deletes it
 // again in one of four ways, all of it serialized against the player by a
-// mutex named "nppTextWriter" — observationally the gag runs to completion
+// mutex named "nppTextWriter" — observationally the troll runs to completion
 // before the quote continues.
 //
 // Tier-2 adaptation, documented here because it is the one structural change:

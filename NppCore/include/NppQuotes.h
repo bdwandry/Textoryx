@@ -55,8 +55,9 @@ size_t nppQuotesCount();
 const QuoteParams* nppQuoteAt(size_t index);
 
 // Notepad_plus.cpp:8640-8661 getQuoteIndexFrom — verbatim, including the two
-// sentinel answers: -1 (null input, or no row carries the name — "Randome"
-// and "Anonymous #103" are both -1; the table skips #103, :8183-8184) and -2
+// sentinel answers: -1 (null input, or no row carries the name — a near-miss
+// of the trigger word, or "Anonymous #103" which the table skips, :8183-8184)
+// and -2
 // ("Get them all!!!", which the reference answers with the empty
 // showAllQuotes, :8664-8666). The match is _wcsicmp on both sides — the
 // trigger word is "random" in any case, and so is every author name.
