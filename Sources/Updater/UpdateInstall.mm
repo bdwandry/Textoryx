@@ -59,6 +59,12 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite
 	// a download task's temp file only lives inside this callback, so the move
 	// happens here.
 	NSError *moveError = nil;
+	// The destination is a fixed name, so a previous attempt (a retry, or an
+	// earlier run that got as far as the download) may have left it behind;
+	// moveItemAtURL does not overwrite, so clear it first — otherwise a retry
+	// dies with "an item with the same name already exists" and orphans the
+	// downloaded temp file.
+	[[NSFileManager defaultManager] removeItemAtPath:self.destPath error:nil];
 	[[NSFileManager defaultManager] moveItemAtURL:location
 	                                       toURL:[NSURL fileURLWithPath:self.destPath]
 	                                       error:&moveError];
@@ -210,14 +216,21 @@ bool writeRequestFile(const std::string &settingsDir, const char *name)
 	if (settingsDir.empty())
 		return false;
 	const std::string finalPath = settingsDir + "/" + name;
-	const std::string tmpPath = finalPath + ".tmp";
+	// A direct write, not temp+rename: the watcher only checks that the file
+	// EXISTS (the content is a token it never reads), so the atomic-rename
+	// ceremony buys nothing here and only adds a failure mode — a retry that
+	// died on "the quit request was not written" while an isolated identical
+	// write succeeded. Write straight to the name and log if we cannot.
 	{
-		std::ofstream out(tmpPath, std::ios::trunc);
+		std::ofstream out(finalPath, std::ios::trunc);
 		if (!out)
+		{
+			writeLog("writeRequestFile: could not open", finalPath);
 			return false;
+		}
 		out << "1\n";
 	}
-	return ::rename(tmpPath.c_str(), finalPath.c_str()) == 0;
+	return true;
 }
 
 // The staging folder of the current run — the same name the swap road cleans
