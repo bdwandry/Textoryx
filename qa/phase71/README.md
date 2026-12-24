@@ -6,8 +6,9 @@ gate, spawn, `buildGupParams`, the date-gated `launchUpdater`, the exit road)
 and `Sources/App/NppCrashRecovery.mm` (the two crash handlers, the reference's
 five catch clauses, `emergency`/`dumpFiles`/`doException`). The Tier map —
 what is 1:1, what is a native equivalent, what is dropped — is in the headers
-and in `docs/PLATFORM_MAPPING.md`; the shipped default carries no helper, so
-the Help menu is the nine-row one and `checkModule` only exists in Release
+and in `docs/PLATFORM_MAPPING.md`; the shipped default carries the helper since
+Phase 103, so the Help menu is the twelve-row one (menu9 takes the helper out
+again to prove the nine-row road), and `checkModule` only exists in Release
 builds, exactly like the reference's `checkModule` in Debug ones.
 
 ## What the suite already proves (in-app)
@@ -29,7 +30,7 @@ build, exactly as the reference compiles its own out of Debug.
 | mode | road | evidence |
 |---|---|---|
 | `selftest` | the suite | the `ALL … checks passed` line, zero `FAIL: p71:` |
-| `menu9` | no helper (shipped default) | `_doesExistUpdater=0`, Help menu 9 rows, no updater ids, `shouldDoUAC=1` (the reference's APPDATA branch), no spawn |
+| `menu9` | no helper (taken out; the shipped default carries it) | `_doesExistUpdater=0`, Help menu 9 rows, no updater ids, `shouldDoUAC=1` (the reference's APPDATA branch), no spawn |
 | `menu12` | helper present | `_doesExistUpdater=1`, Help menu 12 rows with `IDM_UPDATE_NPP`(47006) + `IDM_CONFUPDATERPROXY`(47009); the future date keeps the startup road asleep |
 | `marker` | `disableNppAutoUpdate.xml` in the install dir | `autoUpdateDisabled=1` with the helper present, the startup road shut despite an old date, the Help menu deletes anyway |
 | `state` | shipped default | the exact flags the Debug Info `WinGUp:` / `disableNppAutoUpdate.xml:` lines and the Preferences row read |

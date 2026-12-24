@@ -8,10 +8,11 @@
 # config file, and in a dying one:
 #
 #   1. snapshot the user's plugin tree and session.xml
-#   2. run the modes below against a COPY of the built bundle whose
-#      Resources/updater/gup is a stub that records its argv — the real
-#      helper is Tier-4 (a Windows binary), so the stub is the only honest
-#      stand-in, and argv is exactly what the real helper would receive
+#   2. run the modes below against a COPY of the built bundle. Phase 103: the
+#      real helper now ships in that copy (Contents/Resources/updater/gup), so
+#      the modes that want to read the helper's argv overwrite it with a stub
+#      that records argv (exactly what the real helper would receive), and the
+#      mode that proves the no-helper road (menu9) takes it out again
 #   3. drive the startup road, the exit road, the SIGTERM road and the two
 #      crash roads for real: SIGTERM is a real signal, the crashes are real
 #      uncaught exceptions, the recovery boxes are dismissed through the
@@ -24,11 +25,12 @@
 #      hard constraint 8)
 #   5. re-snapshot and refuse to call the run good unless both snapshots match
 #
-# Nothing here ever prints, and nothing here downloads: the stub never runs
-# the network, and the real helper is not shipped, so the reference's
-# checkModule identity gate and the helper's own work stay Tier-4 (see
-# NppUpdater.h). The signature gate is compiled out of this Debug build,
-# exactly like the reference's is out of its Debug build.
+# Nothing here ever prints, and nothing here downloads: the stub never runs the
+# network, and the modes that would launch the real helper seed a future date or
+# the marker so the road stays asleep. The helper's own download/install work is
+# phase103's subject, not this harness's (see NppUpdater.h and qa/phase103).
+# The signature gate is compiled out of this Debug build, exactly like the
+# reference's is out of its Debug build.
 #
 # Every launch gets its own -settingsDir (its config.xml carries the one
 # noUpdate chapter the mode is about) and its own NPP_QA_INSTANCE_DIR, so
@@ -130,8 +132,9 @@ one_at_a_time() {
 # the bundle copy, the stub, the seeded config
 # ---------------------------------------------------------------------------
 
-# fresh_copy — the built bundle, copied. The updater tree is never added
-# here; the modes that want the helper call seed_stub.
+# fresh_copy — the built bundle, copied. Phase 103: the copy now CARRIES the
+# real helper; the modes that read its argv overwrite it with seed_stub's
+# stand-in, and the no-helper mode (menu9) calls remove_helper.
 fresh_copy() {
 	rm -rf "$APP"
 	mkdir -p "$WORK"
@@ -148,6 +151,13 @@ print -r -- "=== run" >> "$P71_STUB_LOG"
 for a in "$@"; do print -r -- "$a" >> "$P71_STUB_LOG"; done
 STUBSH
 	chmod 755 "$STUB"
+}
+
+# remove_helper — Phase 103: the helper now SHIPS in the bundle, so the mode
+# that proves the no-helper road (menu9) has to take it out again; the shipped
+# default is the helper-present one (menu12/state).
+remove_helper() {
+	rm -f "$RES/updater/gup"
 }
 
 # seed_cfg <dir> <nextUpdateDate> <autoUpdateMode> — the one config chapter
@@ -308,11 +318,13 @@ mode_selftest() {
 	grep "self-test:" "$log" | sed 's/^.*Textoryx\[[0-9]*:[0-9]*\] /    /' >&2
 }
 
-# menu9 — no helper (the shipped default): _doesExistUpdater stays false and
-# the Help menu loses the two updater rows + their separator
-# (Notepad_plus_Window.cpp:1336-1341).
+# menu9 — no helper: _doesExistUpdater stays false and the Help menu loses the
+# two updater rows + their separator (Notepad_plus_Window.cpp:1336-1341).
+# Phase 103: the helper ships, so this mode takes it out again to prove the
+# no-helper road; the shipped default (helper present) is menu12/state.
 mode_menu9() {
 	fresh_copy
+	remove_helper
 	cfg=$WORK/cfg-menu9
 	seed_cfg "$cfg" 20991231 1
 	local log=$LOGDIR/menu9.log
@@ -391,20 +403,22 @@ mode_marker() {
 	stop_pid "$LAUNCH_PID"
 }
 
-# state — the Debug Info / Preferences pair's inputs, in the shipped default
-# (no helper): the exact line the Debug Info dialog's WinGUp row reads.
+# state — the Debug Info / Preferences pair's inputs, in the shipped default.
+# Phase 103: the shipped default now CARRIES the helper, so the state line reads
+# doesExistUpdater=1 here (the no-helper road is menu9's). The date is future so
+# the startup road stays asleep and the test never launches the real helper.
 mode_state() {
 	fresh_copy
 	cfg=$WORK/cfg-state
-	seed_cfg "$cfg" 20200601 1
+	seed_cfg "$cfg" 20991231 1
 	local log=$LOGDIR/state.log
 	launch "$log" state
 	wait_log "$log" "p71-qa: state" || bad "state: the state line never arrived"
 	local line
 	line=$(grep -o "p71-qa: state.*" "$log" | tail -1)
 	say "    $line"
-	[[ $line == *"doesExistUpdater=0"* && $line == *"autoUpdateDisabled=0"* ]] \
-		|| bad "state: the shipped default is helper-absent, marker-absent — $line"
+	[[ $line == *"doesExistUpdater=1"* && $line == *"autoUpdateDisabled=0"* ]] \
+		|| bad "state: the shipped default is helper-present, marker-absent — $line"
 	stop_pid "$LAUNCH_PID"
 }
 
@@ -413,10 +427,10 @@ mode_state() {
 # after '=' keeps the quotes, NppCmdLine.cpp:140-147).
 expected_stub_log() {	# expected_stub_log <cfgdir>
 	print -r -- "=== run"
-	print -r -- "-v8.991"
+	print -r -- "-v1.0.3"
 	print -r -- "-parm64"
-	print -r -- "-infoUrl=https://notepad-plus-plus.org/update/getDownloadUrl.php"
-	print -r -- "-forceDomain=https://github.com/notepad-plus-plus/notepad-plus-plus/"
+	print -r -- "-infoUrl=https://api.github.com/repos/bdwandry/Textoryx/releases/latest"
+	print -r -- "-forceDomain=https://github.com/bdwandry/Textoryx/"
 	print -r -- "-chkCert4InfoXML"
 	print -r -- "-chkCertKeyId4XML=CC0D94922CDA3A18A7D286138525AF9C3942E9E7"
 	print -r -- "-chkCertSig=yes"

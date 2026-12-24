@@ -454,8 +454,10 @@ report("miscmru: the doc-switcher Enable keeps its check",
        on[B] > 20 and off[B] > 20, f"before blue={on[B]}, after blue={off[B]}")
 
 # The MISC page's updater row (rc: RTEXT 15,111,84,10 + COMBO 104,110,130,10)
-# sits behind _doesExistUpdater (Tier-4 — no GUP.exe on macOS). The reference's
-# live capture carries the caption; the port's row band carries no ink at all.
+# sits behind _doesExistUpdater. Phase 103 shipped the helper, so the port now
+# DRAWS this row — but the port golden below predates that and still shows the
+# pre-103 (hidden) band, so this divergence check passes on the stale capture
+# and is due a re-capture + flip to parity (docs/PLATFORM_MAPPING.md).
 r = ink(REF + "5-misc.png", REF_OXY, REF_FY, 15, 111, 84, 10)
 p = ink(ms, PORT_OXY, PORT_FY, 15, 111, 84, 10)
 report("misc: the reference draws the Auto-updater caption where the port "
