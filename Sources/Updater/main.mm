@@ -55,6 +55,18 @@ struct HelperArgs
 	// helper drops what it does not use.
 };
 
+// The app quotes -errLogPath on the parameter line (the reference's own
+// quoting, winmain.cpp's buildGupParams); the token arrives with those quotes
+// attached, and a settings folder derived from a quoted path does not exist —
+// every write under it failed ("could not open \"/tmp/..."). Strip the
+// surrounding quotes at the intake so the derived folder is real.
+std::string stripSurroundingQuotes(const std::string &s)
+{
+	if (s.size() >= 2 && s.front() == '"' && s.back() == '"')
+		return s.substr(1, s.size() - 2);
+	return s;
+}
+
 HelperArgs parseArgs(const std::vector<std::string> &args)
 {
 	HelperArgs a;
@@ -71,7 +83,7 @@ HelperArgs parseArgs(const std::vector<std::string> &args)
 		else if (arg.compare(0, 14, "-forceDomain=") == 0)
 			a.forceDomain = arg.substr(14);
 		else if (arg.compare(0, 12, "-errLogPath=") == 0)
-			a.errLogPath = arg.substr(12);
+			a.errLogPath = stripSurroundingQuotes(arg.substr(12));
 		else if (arg.compare(0, 12, "-chkCertSig=") == 0)
 			a.chkCertSig = (arg.substr(12) == "yes");
 		else if (arg.compare(0, 12, "-appearance=") == 0)
