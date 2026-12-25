@@ -37614,7 +37614,14 @@ enum {
 			+ L" -errLogPath=\"";
 		check(params.rfind(head, 0) == 0,
 			@"p71: the parameter line is the reference's, in order, quotes folded to {QUOTE} (buildGupParams)");
-		check(params == head + nppAppDefaults()._userPath + L"/log/securityError.log\"",
+		// Phase 104 found this stale: eca261b appended the -pid token after
+		// the errLogPath, so the line no longer ENDS at securityError.log" and
+		// the exact match failed on every run since that commit — the suite has
+		// been 3459/1, not 3460, through every cut after it. The check's intent
+		// is that the -errLogPath tail names the effective settings folder, so
+		// it verifies that tail sits at the head of the line; the -pid token
+		// that follows is eca261b's separate concern, not this check's.
+		check(params.rfind(head + nppAppDefaults()._userPath + L"/log/securityError.log\"", 0) == 0,
 			@"p71: the -errLogPath tail names the effective settings folder (Phase 103)");
 	}
 
