@@ -50,8 +50,8 @@ prose and the data disagree.
 
 Not a feeling — these are the numbers the build is gated on:
 
-- **The whole menu surface, item by item**: 566 rows at parity against the reference's
-  `IDR_M30_MENU`, 6 documented deltas, **0 gaps** — including the underlined access
+- **The whole menu surface, item by item**: 567 rows at parity against the reference's
+  `IDR_M30_MENU`, 5 documented deltas, **0 gaps** — including the underlined access
   key on every row that reached parity.
   [`FEATURE_CHECKLIST.md`](FEATURE_CHECKLIST.md) is generated from the same join.
 - **Every caption in every dialog**: all 323 captions the port draws match the string

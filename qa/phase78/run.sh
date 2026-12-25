@@ -108,7 +108,13 @@ REF_ROWS=699
 #   716 resource rows − 101 (the &Language popup the boot removes) − 1 (the ▼ placeholder
 #   child) − 2 (the updater rows Notepad_plus.cpp:572-581 deletes) + 1 (Plugins Admin,
 #   PluginsManager.cpp:626-632) + 8 (the tray popup, its own resource) = 621.
-DUMP_ROWS=621
+# That was the pin Phase 78 set on 2026-12-15, when no helper shipped and _buildHelpMenu
+# deleted the updater's rows. Phase 103 ships the helper, so the trio comes back live —
+# the two rows (Update Textoryx, Set Updater Proxy...) and the separator they leave
+# behind, the same three p71's menu9=9 / menu12=12 counts — and the pin moves by exactly
+# that three. Measured 2026-12-25: 487 items + 88 popups + 46 separators + 3 menu-bar
+# glyphs = 624, the Help popup carrying twelve rows.
+DUMP_ROWS=624
 # The suite's totals, exactly as every earlier harness expects them — 31 higher than the
 # numbers this phase first pinned, because Phase 79's accessibility block runs on every
 # launch and so belongs to the baseline rather than to a corpus.
@@ -119,13 +125,16 @@ TOTAL_WITH_BOTH=3559
 TOTAL_WITHOUT_CORPUS=3460
 TOTAL_CORE=199
 TOTAL_BUFFER=159
-# The verdicts, pinned too: 566 rows match item for item, 6 are decided, 0 are unexplained.
-# 566/6, not 568/4: the Textoryx rebrand renamed the two rows whose label names the
-# application itself ("Read-Only in Notepad++" and "About Notepad++"), which moves them
-# from parity to decided — the Windows resource still spells them with the upstream's
-# name, so the difference is real and it is written down (golden/decisions.tsv).
-EXPECT_PARITY=566
-EXPECT_DELTA=6
+# The verdicts, pinned too: 567 rows match item for item, 5 are decided, 0 are unexplained.
+# 566/6 was the rebrand's pin: the Textoryx rename moved the two rows whose label names
+# the application itself ("Read-Only in Notepad++" and "About Notepad++") from parity to
+# decided — the Windows resource still spells them with the upstream's name, so the
+# difference is real and it is written down (golden/decisions.tsv). 567/5 is Phase 103's:
+# the shipped helper makes "Set Updater Proxy..." visible again under the reference's own
+# label, so it is parity now and its decisions entry is retired; "Update Notepad++" stays
+# decided — its label names the application, and the rebrand renamed it.
+EXPECT_PARITY=567
+EXPECT_DELTA=5
 EXPECT_GAPS=0
 # The two default-key tables, as the reference states them. 369/119 is also what the
 # port's own p45 suite pins from inside the port; the two agreeing is the check.

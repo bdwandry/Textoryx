@@ -339,7 +339,7 @@ Windows keeps the mnemonic inside the label (`GetMenuString` hands back `"Cu&t"`
 activates it with `Alt`. The port **draws** the underline in the same place — the
 position is carried out of band in `NppMenuMnemonics.h`, generated from the same
 resource, and `docs/FEATURE_CHECKLIST.md` compares the drawn position for every one of
-the 566 rows that reached parity — but it does **not** implement `Alt`+letter
+the 567 rows that reached parity — but it does **not** implement `Alt`+letter
 activation, because macOS has no Alt-key convention for a view that is not a system
 menu.
 

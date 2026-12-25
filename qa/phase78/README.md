@@ -68,7 +68,7 @@ each matched its underlined letter** — 480 items and 88 popups, the 13 live me
 the `＋`/`✕` among them — which validates `NppMenuMnemonics.h` against the resource by a second,
 independent implementation.
 
-A fresh sandbox launch reports **621 rows** (485 items, 88 popups, 45 separators, 3 menu-bar
+A fresh sandbox launch reports **624 rows** (487 items, 88 popups, 46 separators, 3 menu-bar
 glyphs), and the arithmetic closes exactly:
 
 ```
@@ -76,6 +76,11 @@ glyphs), and the arithmetic closes exactly:
                   − 2 (the updater rows Notepad_plus.cpp:572-581 deletes) + 1 (Plugins Admin)
                   + 8 (the tray popup) = 621
 ```
+
+That 621 is the pin of 2026-12-15, when no helper shipped and _buildHelpMenu deleted the
+updater's rows. Phase 103 ships the helper, so the trio comes back live — the two rows
+(Update Textoryx, Set Updater Proxy...) and the separator they leave behind, the same
+three p71's menu9=9 / menu12=12 counts — and the pin moves by exactly that three to 624.
 
 `run.sh dump` pins that number, so the surface changing shape is said out loud before the
 join tries to explain it.
