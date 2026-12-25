@@ -29,8 +29,8 @@ prose and the data disagree.
 | version (this port's own release) | **1.0.6** |
 | ported from | the upstream release **8.9.9.1**, which this application reports to plugins as `8.991` |
 | architecture | arm64 |
-| `textoryx.1.0.6.Installer.arm64.dmg` | 10,560,804 bytes, sha256 `0c14b9faf3db14d4d53c4e7806be34a9…`, built 2026-12-24 19:04 |
-| `textoryx.1.0.6.portable.arm64.zip` | 9,768,075 bytes, sha256 `a1728085a4603caf1366c1a0cd357fa7…`, built 2026-12-24 19:04 |
+| `textoryx.1.0.6.Installer.arm64.dmg` | 10,560,801 bytes, sha256 `d4d9279a653e375fbcb68ad8ef3cb9a4…`, built 2026-12-24 19:28 |
+| `textoryx.1.0.6.portable.arm64.zip` | 9,769,703 bytes, sha256 `4d977b1bac6f2b95abd7cce397ff4a28…`, built 2026-12-24 19:28 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
 | the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-16 07:22; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
