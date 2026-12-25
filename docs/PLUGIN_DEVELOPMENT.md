@@ -238,7 +238,7 @@ The port answers **104** of the reference's `NPPM_*` ids and relays the rest to 
 | `NPPN_BUFFERACTIVATED` | `Sources/App/NppViewManager.mm:793` |
 | `NPPN_CANCELSHUTDOWN` | `Sources/App/NppCommandDispatcher.mm:16782` |
 | `NPPN_CMDLINEPLUGINMSG` | `Sources/App/AppDelegate.mm:1182` |
-| `NPPN_DARKMODECHANGED` | `Sources/App/AppDelegate.mm:21421` |
+| `NPPN_DARKMODECHANGED` | `Sources/App/AppDelegate.mm:21485` |
 | `NPPN_DOCORDERCHANGED` | `Sources/App/NppCommandDispatcher.mm:17697` |
 | `NPPN_FILEBEFORECLOSE` | `Sources/App/NppViewManager.mm:847` |
 | `NPPN_FILEBEFOREDELETE` | `Sources/App/NppCommandDispatcher.mm:14066` |
@@ -263,7 +263,7 @@ The port answers **104** of the reference's `NPPM_*` ids and relays the rest to 
 | `NPPN_SHUTDOWN` | `Sources/App/NppCommandDispatcher.mm:16798` |
 | `NPPN_SNAPSHOTDIRTYFILELOADED` | `Sources/App/NppCommandDispatcher.mm:7094` |
 | `NPPN_TBMODIFICATION` | `Sources/App/AppDelegate.mm:1320` |
-| `NPPN_TOOLBARICONSETCHANGED` | `Sources/App/AppDelegate.mm:21128` |
+| `NPPN_TOOLBARICONSETCHANGED` | `Sources/App/AppDelegate.mm:21192` |
 | `NPPN_WORDSTYLESUPDATED` | `Sources/App/NppCommandDispatcher.mm:2417` |
 
 **31 of the reference's 32 codes fire in this port**, read out of the code that posts them: every `NppPluginsNotify(...)` / `notifyPlugins:...` outside a self-test block. The ones that do not fire here are `NPPN_EXTERNALLEXERBUFFER` — see `docs/PLUGIN_API.md` §7.8 for why each is unreachable on this port. A plugin that gates on `NPPN_READY` before asking the host anything is correct on both products.

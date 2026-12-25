@@ -414,11 +414,16 @@ targets:
       # Phase 61: the localization packs — verbatim copies of
       # PowerEditor/installer/nativeLang/*.xml (the Windows installer lays
       # these down as <nppDir>\localization\; nsisInclude/langs4Npp.nsh).
-      # The reference's shipped bottle carries english.xml alone, so this
-      # folder ships english.xml alone too (verified: the live reference's
-      # localization dir holds exactly one file). type: folder keeps the
-      # directory intact (same reason as themes). The LocalizationSwitcher
-      # boot scan (Notepad_plus_Window.cpp:220-226) reads this dir.
+      # Phase 105 superseded the Phase-61 "english.xml alone" decision: that
+      # matched the live reference bottle (whose localization dir holds exactly
+      # one file), but the reference's installer source carries 96 packs and the
+      # owner asked for the UI beyond English. This folder now ships the port's
+      # own generated english.xml (tools/make_localization.py, the Textoryx
+      # rebrand) plus the 94 non-English packs verbatim — english_customizable.xml
+      # is left out (an installer-time English variant the runtime bottle does
+      # not carry either). type: folder keeps the directory intact (same reason
+      # as themes). The LocalizationSwitcher boot scan
+      # (Notepad_plus_Window.cpp:220-226) reads this dir.
       - path: Resources/localization
         buildPhase: resources
         type: folder

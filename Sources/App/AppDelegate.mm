@@ -2785,6 +2785,20 @@ private:
 		}];
 	}
 
+	// NPP_QA_PHASE105 (qa/phase105): the translation packs — the value names
+	// the scenario (scan / localized). The boot scan and the language load
+	// both happen during load(), so the list and the speaker are ready by the
+	// time this runs. See _qa105Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE105"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa105Act];
+		}];
+	}
+
 	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
 	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
 	// needs the launch to be fully over, because it dispatches a click through the
@@ -3685,6 +3699,53 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 	// NppCommands.cpp:2496-2502 — Distraction Free then turns itself off.
 	[disp command:IDM_VIEW_DISTRACTIONFREE];
 	NSLog(@"p104: guards-df-off=%d", [disp beforeSpecialView]->_isDistractionFree ? 1 : 0);
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE105 (qa/phase105) — the translation packs. Two scenarios:
+//
+//   scan        the boot scan populated the language list from the bundle's
+//               Resources/localization/ — the count, and proof the new packs
+//               are discovered (french/korean/arabic present, the unshipped
+//               english_customizable absent).
+//   localized   the harness pre-set <settingsDir>/nativeLang.xml to a copy of
+//               french.xml, so the boot loaded French; the localized strings
+//               must come back French, not the English defaults.
+// ---------------------------------------------------------------------------
+- (void)_qa105Act
+{
+	const NSString *mode = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE105"];
+	LocalizationSwitcher& sw = NppParameters::getInstance().getLocalizationSwitcher();
+	if ([mode isEqualToString:@"scan"])
+	{
+		NSLog(@"p105: scan-count=%zu", sw.size());
+		// Does the list carry a given pack? (an entry's path ends with its file name)
+		auto hasPack = [&sw](const wchar_t* fn) -> int {
+			const size_t n = std::wcslen(fn);
+			for (size_t i = 0; i < sw.size(); ++i)
+			{
+				const std::wstring p = sw.getElementFromIndex(i).second;
+				if (p.size() >= n && p.compare(p.size() - n, n, fn) == 0)
+					return 1;
+			}
+			return 0;
+		};
+		NSLog(@"p105: scan-has-english=%d", hasPack(L"english.xml"));
+		NSLog(@"p105: scan-has-french=%d", hasPack(L"french.xml"));
+		NSLog(@"p105: scan-has-korean=%d", hasPack(L"korean.xml"));
+		NSLog(@"p105: scan-has-arabic=%d", hasPack(L"arabic.xml"));
+		NSLog(@"p105: scan-has-english-customizable=%d", hasPack(L"english_customizable.xml"));
+	}
+	else if ([mode isEqualToString:@"localized"])
+	{
+		// French was pre-set as nativeLang.xml; these must be the French values,
+		// not the English defaults handed in as the fallback.
+		NSLog(@"p105: localized-summary-nbchar=%@",
+		      NppW2NS(nppLocalizedStr(L"summary-nbchar", L"Characters (without line endings): ")));
+		NSLog(@"p105: localized-statusbar=%@",
+		      NppW2NS(nppLocalizedStr(L"statusbar-length-lines", L"length: $STR_REPLACE1$    lines: $STR_REPLACE2$")));
+	}
+	NSLog(@"p105: reported mode=%@", mode);
 }
 
 // The table and the lookup. Every expected value here is a fact of the
@@ -15531,11 +15592,14 @@ static std::wstring NppTitleBarAdd(void)
 // Phase 61 — the LocalizationSwitcher boot scan (Notepad_plus_Window::init
 // :220-226). The reference scans <nppDir>\localization\*.xml once and adds
 // every file its name table knows; the port reads the same dir from the bundle
-// (Tier-2: nppAppDefaults()._nppPath is the Resources dir). The shipped
-// installer lays english.xml alone there (verified against the live reference),
-// so the Preferences combo shows the single "English" entry — the very list
-// the reference shows. PORT SEAM: the list starts cleared, like the theme
-// scan, so the suite's re-runs never duplicate an entry.
+// (Tier-2: nppAppDefaults()._nppPath is the Resources dir). Phase 105 bundles
+// the full set here — the port's own generated english.xml plus the 94
+// non-English packs verbatim from the reference's installer source — so the
+// Preferences combo shows every language the name table knows that the bundle
+// carries (95 entries; english_customizable.xml is an installer-time variant
+// the runtime bottle never carried, so it is not shipped). PORT SEAM: the list
+// starts cleared, like the theme scan, so the suite's re-runs never duplicate
+// an entry.
 - (void)bootstrapLocalizationSwitcher
 {
 	NppParameters& nppParams = NppParameters::getInstance();
@@ -25937,8 +26001,9 @@ static NppProgressPanel *g_qa28Progress = nil;
 	check(statusCheck && menuCheck && rightCheck && langCombo && sizeCombo && nameCombo,
 		@"p51: the General page's six controls resolve by their Windows ids (6122, 6124, 6132, 6134, 7167, 7169 — preference_rc.h)");
 
-	check([langCombo.itemTitles isEqualToArray:@[ @"English" ]],
-		@"p51: the Localization combo holds English alone — the port has no localization.xml until Phase 61, which is the very list the reference shows with no language pack installed (cpp:783-799)");
+	check([langCombo numberOfItems] == 95 && [langCombo.itemTitles containsObject:@"English"]
+	      && [langCombo.itemTitles containsObject:@"Français"],
+		@"p51: the Localization combo holds the 95 bundled packs since Phase 105, English and Français among them — Phase 61 shipped English alone, the list the reference shows with no language pack installed (cpp:783-799)");
 	check(sizeCombo.itemTitles.count == 11 && [sizeCombo.itemTitles.firstObject isEqualToString:@"8"]
 	      && [sizeCombo.itemTitles.lastObject isEqualToString:@"24"],
 		@"p51: the size list is 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24 in order (cpp:799)");
@@ -32485,13 +32550,23 @@ static bool NppMenuCarriesTag(NSMenu *menu, NSInteger tag)
 
 	// ---- 2. The LocalizationSwitcher scanned the bundle's localization dir ----
 	// The reference scans <nppDir>\localization\*.xml (Notepad_plus_Window.cpp:
-	// 220-226); the shipped installer lays english.xml alone, so the list holds
-	// the single "English" entry — the very list the live reference's combo shows.
+	// 220-226). Phase 61 shipped english.xml alone, so the list held the single
+	// "English" entry; Phase 105 ships the full set (the port's generated
+	// english.xml + 94 packs verbatim from the reference's installer source), so
+	// the list now holds 95. The scan's order is the directory's, so this checks
+	// membership, not index 0.
 	LocalizationSwitcher &sw = nppParam.getLocalizationSwitcher();
-	check(sw.size() >= 1,
-		@"p61: the LocalizationSwitcher scanned the bundle's localization dir");
-	check(sw.size() >= 1 && sw.getElementFromIndex(0).first == L"English",
-		@"p61: the first (and only shipped) entry is English (english.xml)");
+	check(sw.size() == 95,
+		@"p61: the LocalizationSwitcher scanned the bundle's localization dir — 95 packs since Phase 105 (Phase 61 shipped English alone)");
+	BOOL p61HasEnglish = NO, p61HasFrench = NO;
+	for (size_t i = 0; i < sw.size(); ++i)
+	{
+		const std::wstring p61Lang = sw.getElementFromIndex(i).first;
+		if (p61Lang == L"English") p61HasEnglish = YES;
+		if (p61Lang == L"Français") p61HasFrench = YES;
+	}
+	check(p61HasEnglish && p61HasFrench,
+		@"p61: English and Français are among the scanned packs — the list is the bundle's, not English alone");
 
 	// ---- 3. The shipped-English state disables the speaker (English built in) ----
 	// init() with loadIfEnglish=false nulls an english.xml document
