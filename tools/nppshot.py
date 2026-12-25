@@ -361,6 +361,85 @@ def screencapture(win_id, out):
     return 0
 
 
+def png_dims(path):
+    """(w, h) in device px, read from the file — the numbers describe() prints."""
+    sh = Shot(path)
+    return sh.w, sh.h
+
+
+def capture_window(win, ws, out):
+    """Photograph `win` by id, and verify the bits that came back are its own.
+
+    Measured 2026-12-25 on macOS 27.3.1 (26C91, installed 2026-12-21):
+    `screencapture -l` on a CHILD window returns the PARENT's surface, byte for
+    byte. The port's dialogs have been children of the frame since this repo's
+    first commit (`parentWindow:self.mainWindow`), and the 2026-12-15 run of
+    this very tool photographed them correctly on 27.3 — so this is an OS
+    behaviour change, not a product change, and every dialog state a phase
+    re-shot after 2026-12-21 came back as the main window (phase 82's rerun:
+    eleven states, all 2000x1344, every width +260px against both authorities).
+
+    The dialog is composited INTO the parent's surface — proved by cropping the
+    dialog's rect out of the parent capture and reading the archived dialog
+    capture's own words back out of it with Vision, token for token — so the
+    honest recovery keeps the window-server bits and the measured geometry:
+    crop the target's rect (bounds from the same cgwinlist pass, scale derived
+    from the parent's own pt→px ratio) out of the surface that came back.
+    Nothing is activated, nothing is clicked, no screen region is captured.
+
+    The check is self-verifying, so on any OS where -l behaves the extra path
+    never runs: if the capture's dimensions agree with the target's bounds on
+    one scale (both axes, same ratio), the bits are the target's and this
+    returns untouched.
+    """
+    rc = screencapture(win["id"], out)
+    if rc != 0:
+        return rc
+    cw, ch = png_dims(out)
+    if win["w"] > 0 and win["h"] > 0:
+        sx, sy = cw / win["w"], ch / win["h"]
+        if abs(sx - sy) < 0.01:
+            return 0  # the bits are the target's, at whatever scale the display runs
+    # Not the target's surface. Find the one that is: same pid, contains the
+    # target's rect, and agrees with the capture on one scale.
+    for cand in ws:
+        if (cand["pid"] != win["pid"] or cand["id"] == win["id"]
+                or cand["w"] <= 0 or cand["h"] <= 0):
+            continue
+        if not (cand["x"] <= win["x"] and cand["y"] <= win["y"]
+                and cand["x"] + cand["w"] >= win["x"] + win["w"]
+                and cand["y"] + cand["h"] >= win["y"] + win["h"]):
+            continue
+        sx, sy = cw / cand["w"], ch / cand["h"]
+        if abs(sx - sy) >= 0.01:
+            continue
+        x0 = round((win["x"] - cand["x"]) * sx)
+        y0 = round((win["y"] - cand["y"]) * sy)
+        wpx = round(win["w"] * sx)
+        hpx = round(win["h"] * sy)
+        tmp = out + ".crop.png"
+        r = subprocess.run(["sips", "-c", str(hpx), str(wpx),
+                            "--cropOffset", str(y0), str(x0), out, "--out", tmp],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"nppshot: crop of {win['title']!r} failed: {r.stderr.strip()}",
+                  file=sys.stderr)
+            return 5
+        os.replace(tmp, out)
+        print(f"nppshot: -l{win['id']} returned the parent's surface "
+              f"(macOS 27.3.1 child-window behaviour); cropped {win['title']!r} "
+              f"{wpx}x{hpx}px at ({x0},{y0}) from the capture instead",
+              file=sys.stderr)
+        return 0
+    print("nppshot: screencapture -l returned a surface that is neither the target "
+          "window nor a window containing it — refusing to guess", file=sys.stderr)
+    for w in ws:
+        if w["pid"] == win["pid"]:
+            print(f"    {w['id']} {w['w']}x{w['h']} at {w['x']},{w['y']} "
+                  f"{w['title']!r}", file=sys.stderr)
+    return 5
+
+
 # ---------------------------------------------------------------------------
 # subcommands
 # ---------------------------------------------------------------------------
@@ -465,6 +544,7 @@ def cmd_port(a):
         # benefit of the harness.
         want = a.wait if a.wait else (f"p75-state: {a.state}" if a.state else None)
         win = None
+        ws = []
         deadline = time.time() + 40
         announced = False
         while time.time() < deadline:
@@ -475,7 +555,8 @@ def cmd_port(a):
             if want and want in txt:
                 announced = True
             if (not want) or announced:
-                win = biggest_named(windows(), proc.pid, a.title)
+                ws = windows()
+                win = biggest_named(ws, proc.pid, a.title)
                 if win:
                     break
             if proc.poll() is not None:
@@ -497,7 +578,7 @@ def cmd_port(a):
                           file=sys.stderr)
             return 2
         time.sleep(1.5)		# one more composite pass, so the shot is the state's
-        rc = screencapture(win["id"], a.out)
+        rc = capture_window(win, ws, a.out)
         if rc == 0:
             describe(a.out)
         return rc
