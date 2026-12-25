@@ -132,8 +132,10 @@ std::string sha256OfFile(const std::string &path)
 	CC_SHA256_CTX ctx;
 	CC_SHA256_Init(&ctx);
 	char buf[64 * 1024];
+	// CC_SHA256_Update takes a CC_LONG (32-bit) length — Apple's CommonCrypto,
+	// not OpenSSL's size_t — and the chunk is 64 KiB, so the narrowing is exact.
 	while (in.read(buf, sizeof(buf)) || in.gcount() > 0)
-		CC_SHA256_Update(&ctx, buf, static_cast<size_t>(in.gcount()));
+		CC_SHA256_Update(&ctx, buf, static_cast<CC_LONG>(in.gcount()));
 	unsigned char digest[CC_SHA256_DIGEST_LENGTH];
 	CC_SHA256_Final(digest, &ctx);
 	static const char *hex = "0123456789abcdef";
@@ -524,7 +526,9 @@ int runInstallSwap(const InstallParams &params, const std::string &stagedAppPath
 	// was handed over — so a stale instance sitting at the same bundle path can
 	// never strand the wait (it never receives this session's quit request).
 	auto appAlive = [&params]() -> bool {
-		return params.pid != 0 ? (::kill(params.pid, 0) == 0)
+		// params.pid is a long (strtol's answer); kill takes a pid_t. A real
+		// pid fits, and the cast names the narrowing that was always there.
+		return params.pid != 0 ? (::kill(static_cast<pid_t>(params.pid), 0) == 0)
 		                       : isAppRunning(params.targetBundle);
 	};
 	const bool appRunning = appAlive();
