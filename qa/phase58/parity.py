@@ -37,11 +37,10 @@ Four things are compared.
    versus disabled ink (#808080), its WM_CTLCOLORSTATIC ink pairs, the checked
    glyph's accent fill, and the EN_CHANGE preview rewrite.
 
-4. The one row the port legitimately does not draw: the MISC page's
-   "Auto-updater:" caption + combo sit behind _doesExistUpdater (Tier-4 — there
-   is no Windows GUP.exe on macOS), so the reference's capture carries the
-   caption ink where the port's carries none. That difference is asserted in
-   both directions instead of being tolerated silently.
+4. The MISC page's "Auto-updater:" caption + combo sit behind
+   _doesExistUpdater. Phase 103 shipped the helper, so the port now DRAWS
+   this row; the check asserts parity — both renderers draw the caption's
+   ink — against the post-103 re-capture.
 
 Colours are compared with a 20/channel tolerance.
 """
@@ -455,13 +454,12 @@ report("miscmru: the doc-switcher Enable keeps its check",
 
 # The MISC page's updater row (rc: RTEXT 15,111,84,10 + COMBO 104,110,130,10)
 # sits behind _doesExistUpdater. Phase 103 shipped the helper, so the port now
-# DRAWS this row — but the port golden below predates that and still shows the
-# pre-103 (hidden) band, so this divergence check passes on the stale capture
-# and is due a re-capture + flip to parity (docs/PLATFORM_MAPPING.md).
+# DRAWS this row; the golden was re-captured post-103 and this check now
+# asserts parity — both renderers draw the caption's ink.
 r = ink(REF + "5-misc.png", REF_OXY, REF_FY, 15, 111, 84, 10)
 p = ink(ms, PORT_OXY, PORT_FY, 15, 111, 84, 10)
-report("misc: the reference draws the Auto-updater caption where the port "
-       "hides the row", r[D] > 40 and p[D] == 0 and p[G] == 0 and p[B] == 0,
+report("misc: both renderers draw the Auto-updater caption",
+       r[D] > 40 and p[D] > 40,
        f"ref dark={r[D]}, port dark={p[D]} grey={p[G]} blue={p[B]}")
 
 print("")
