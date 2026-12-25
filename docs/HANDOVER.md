@@ -380,6 +380,14 @@ application does not start, rather than merely failing to load a plugin) are in
 [`PACKAGING.md`](PACKAGING.md); the mechanics are `NPP_SIGN_IDENTITY="…" python3
 tools/package.py all`.
 
+**Owner decision (2026-12-25): cancelled, not pending.** The owner is not paying for an
+Apple Developer account, so there will be no `Developer ID` identity and no notarization.
+The ad-hoc signature above is the accepted distribution state, not a gap awaiting work:
+the app runs on the machine that built it, and a second Mac runs it by right-click →
+**Open** (or `xattr -dr com.apple.quarantine "Textoryx.app"`). The recipe stays in
+[`PACKAGING.md`](PACKAGING.md) should that ever change, and `qa/phase92` keeps pinning
+the AppIntents noise below to the bundle's `TeamIdentifier` — which, unsigned, it never carries.
+
 Almost nothing else about the release changes when you sign it properly: the version, the
 layout, the seal and the tests are all identical, which is why `qa/phase81` measures
 the bundle rather than trusting the script that made it.
@@ -530,7 +538,11 @@ the day the bundle carries one.
   and the reference's `#ifdef` branches stay as comments rather than second
   implementations. And the bundle is arm64 only: no x86_64 slice exists, because
   `ARCHS="arm64 x86_64"` fails on the SDK's `BOOL` (`PACKAGING.md`). A plugin-ABI audit
-  is the prerequisite for a second slice, not a build flag.
+  is the prerequisite for a second slice, not a build flag. **Owner decision
+  (2026-12-25): no second slice, by choice** — Intel Macs are being phased out of macOS
+  support and are no longer worth targeting, so the arm64-only bundle is a decision, not
+  merely the technical block above; the plugin-ABI audit stays as the record of what a
+  second slice would have required, and it is not scheduled.
 
 ## If you continue the work
 
@@ -612,7 +624,7 @@ needs a plugin-ABI audit first. Phase 91 put a price on the missing certificate 
 measured it: until the bundle carries a team ID, the Shortcuts daemon refuses it at every launch,
 AppIntents retries four times on a 0.5/1/2/4 s backoff, and the console Xcode shows says so **9
 times** — `qa/phase92` pins that number against the bundle's `TeamIdentifier` (see
-[Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes)).
+[Release state, signing, and what a Developer ID changes](#release-state-signing-and-what-a-developer-id-changes)). The owner closed both on 2026-12-25 — not paying for an Apple account (no Developer ID, no notarization) and Intel Macs being phased out (no x86_64 slice) — so the explicit Apple-Silicon-only statement above is now made, and neither is scheduled work.
 
 Everything else is in AGENTS.md: read it first, keep changes small, do not submit
 refactoring or typo fixes on their own, and write the documentation in the same change
