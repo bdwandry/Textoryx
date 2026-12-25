@@ -118,13 +118,30 @@ def cmd_plan(_args):
 	# This phase's own harness is on disk and is deliberately not in RUNS: a sweep that
 	# ran the harness that runs the sweep would not terminate. `qa/phase82/run.sh` runs
 	# `sweep.py`, which runs the other fifteen.
-	missing = sorted(set(on_disk) - set(seen) - {THIS})
+	#
+	# Re-pinned 2026-12-25: the sweep's family is the pipeline's harnesses — the ones
+	# that existed when this phase was written, numbers ≤ THIS. The phases after the
+	# pipeline closed built harnesses of their own, with rituals of their own, and the
+	# sweep cannot run several of them as it invokes harnesses: phase 83 IS the release
+	# ceremony (it repackages build/pkg and regenerates the release docs mid-sweep),
+	# and phase 92 launches the way a developer does — under a debugger, which the
+	# sweep's plain invocation is not. The family's invariant is unchanged and still
+	# gated: every family harness is covered exactly once. The post-pipeline list is
+	# printed, not required, so the boundary is visible rather than silent — a family
+	# harness that loses its cover still fails this step.
+	family = [p for p in on_disk if int(p) <= int(THIS)]
+	post = sorted((p for p in on_disk if int(p) > int(THIS)), key=int)
+	missing = sorted(set(family) - set(seen) - {THIS})
 	dup = {k: v for k, v in seen.items() if len(v) > 1}
 	for run, covers in RUNS:
 		mark = "ok" if os.access(harness(run), os.X_OK) else "NOT EXECUTABLE"
 		say("  phase %-3s covers %-27s %s" % (run, ",".join(covers), mark))
-	say("  %d harnesses on disk, %d covered, %d covered twice, %d missing: %s"
-	    % (len(on_disk), len(seen), len(dup), len(missing), missing or "-"))
+	say("  %d harnesses on disk: %d in the sweep's family (≤ phase %s), %d covered, "
+	    "%d covered twice, %d family missing: %s"
+	    % (len(on_disk), len(family), THIS, len(seen), len(dup), len(missing),
+	       missing or "-"))
+	say("  %d post-pipeline harness(es) — own rituals, not sweep material: %s"
+	    % (len(post), ", ".join(post) or "-"))
 	return 1 if (missing or dup) else 0
 
 
