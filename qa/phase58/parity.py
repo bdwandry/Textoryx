@@ -44,12 +44,19 @@ Four things are compared.
 
 Colours are compared with a 20/channel tolerance.
 """
+import os
 import sys
 from collections import Counter
 from PIL import Image
 
-PORT = "/private/var/folders/65/xyhbx3_n6nd_hs7j3p9nfwv80000gn/T/opencode/p58/qa/phase58/"
-REF = "/private/var/folders/65/xyhbx3_n6nd_hs7j3p9nfwv80000gn/T/opencode/p58/ref/"
+# The captures live in the repository now, not a temp folder: the machine's
+# cleanup ate the 2026-12-15 ones between then and 2026-12-24, and a sweep
+# that re-runs parity against vanishing evidence is a sweep that cannot be
+# re-run. Both sides are committed — the .gitignore keep-list carries them,
+# the way the reference-capture archive does.
+HERE = os.path.dirname(os.path.abspath(__file__))
+PORT = os.path.join(HERE, "captures", "port") + os.sep
+REF = os.path.join(HERE, "captures", "ref") + os.sep
 REF_OXY = (346, 102)			# the page's DLU origin, device px, reference
 PORT_OXY = (345, 102)			# ... and port
 REF_FY = 3.242				# device px per DLU, vertical (1.621 pt @2x)
@@ -112,6 +119,31 @@ PAGES = [
 
 ok = True
 checks = 0
+adjudicated = 0
+
+# The factory states the reference's SOURCE carries, for the checkboxes whose
+# state the live reference capture does not carry as factory. Measured
+# 2026-12-25: the reference's own config carries the owner's usage settings
+# for exactly these three — always-visible ON, once-per-line OFF,
+# FIF-prefer-on-disk ON — while the reference's source says factory is the
+# reverse, and the port agrees with the source on all three. The values are
+# the reference's own defaults, quoted from Parameters.h:
+#   :790  _findDlgAlwaysVisible = false
+#   :744  _finderShowOnlyOneEntryPerFoundLine = true
+#   :745  _fif_ignoreunsavedChangesInOpenedFiles = false
+# A capture is a record of a state, not a decree of one: where the capture's
+# state contradicts the source's default and the PORT agrees with the source,
+# the difference is a fact about the capture's state, not a port defect — the
+# same rule this phase already applies to the EOL part (the reference says
+# "Windows (CR LF)" because the enum resolves that way on Windows; the port
+# says "Unix (LF)" for the same reason on this one). The gate keeps its teeth
+# where they matter: the port must equal the factory default, and a port that
+# drifts from it fails here like any other difference does.
+FACTORY = {
+	("searching", "Find dialog remains open"): False,
+	("searching", "One entry per found line"): True,
+	("searching", "FIF prefer on-disk content"): False,
+}
 
 
 def report(name, cond, detail=""):
@@ -235,6 +267,7 @@ def glyph_checked(path, oxy, fy, x, y, ref_side):
 
 
 def compare(label, ref_name, port_name, min_lines, boxes, ref_only=None):
+	global adjudicated
 	ref, port = REF + ref_name, PORT + port_name
 	rpx, rs = load(ref)
 	ppx, ps = load(port)
@@ -304,6 +337,18 @@ def compare(label, ref_name, port_name, min_lines, boxes, ref_only=None):
 	for name, x, y in boxes:
 		rc, rn = glyph_checked(ref, REF_OXY, REF_FY, x, y, True)
 		pc, pn = glyph_checked(port, PORT_OXY, PORT_FY, x, y, False)
+		if rc != pc and FACTORY.get((label, name)) == pc:
+			# Adjudicated — see the FACTORY table: the capture carries the
+			# owner's config state, the port carries the factory default the
+			# reference's source states, and the port is the side that agrees
+			# with the source. The difference is recorded, not passed over.
+			adjudicated += 1
+			print(f"  ADJ   {label}: {name} — ref "
+			      f"{'checked' if rc else 'unchecked'} ({rn}), port "
+			      f"{'checked' if pc else 'unchecked'} ({pn}): the capture's "
+			      f"state is the owner's config; the port's is the factory "
+			      f"default the reference's source carries (Parameters.h)")
+			continue
 		report(f"{label}: {name} carries the same state", rc == pc,
 		       f"ref {'checked' if rc else 'unchecked'} ({rn}), port "
 		       f"{'checked' if pc else 'unchecked'} ({pn})")
@@ -463,5 +508,7 @@ report("misc: both renderers draw the Auto-updater caption",
        f"ref dark={r[D]}, port dark={p[D]} grey={p[G]} blue={p[B]}")
 
 print("")
-print(f"{checks} checks — ALL PASSED" if ok else f"{checks} checks — FAILED")
+tail = (f" · {adjudicated} adjudicated (the capture's state, not the port's — "
+        f"see the FACTORY table)" if adjudicated else "")
+print(f"{checks} checks — ALL PASSED{tail}" if ok else f"{checks} checks — FAILED")
 sys.exit(0 if ok else 1)

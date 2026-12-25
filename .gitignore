@@ -105,6 +105,15 @@ qa/**/*.jpg
 !qa/phase75/ref/*.png
 !qa/phase75/port/*.png
 
+# Phase 58's parity captures — the five reference pages and the ten port pages
+# parity.py compares. The reference side stays tracked for the reason the
+# Phase-82 evidence above gives: it cannot be re-photographed anywhere else
+# (it needs the Windows reference running on this machine, and the
+# photograph-only rule means the agent does not navigate it unprompted). The
+# port side stays tracked so the comparison is one committed pair — both
+# halves of one measurement, re-runnable with `python3 parity.py` alone.
+!qa/phase58/captures/**/*.png
+
 # The accepted evidence set of Phase 82 — the 21 side-by-side composites and the one
 # pair photographed from the live reference and the shipping build in the same minute.
 # It stays tracked because the second half cannot be re-photographed anywhere else:
