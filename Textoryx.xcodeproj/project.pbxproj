@@ -792,6 +792,7 @@
 		DEFDDCEF2C5C2CAFDE0BAD64 /* reg-playrecord_m_dis-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 6DD327F120785E2C2B44BAB4 /* reg-playrecord_m_dis-dark.png */; };
 		DF1CACBFFC2C0C56F0821DB7 /* reg-stoprecord_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 462A0C9313BF1252D6C470F0 /* reg-stoprecord_off@2x.png */; };
 		DF6812D7C2264628B8BD519E /* reg-fileBrowser_off.png in Resources */ = {isa = PBXBuildFile; fileRef = 83D8A34D65468AD4F1778BE8 /* reg-fileBrowser_off.png */; };
+		E05C7EF66E54C0438F8EA6B3 /* NppRestoreButton.mm in Sources */ = {isa = PBXBuildFile; fileRef = E6A464EDF4BCF277324F63FA /* NppRestoreButton.mm */; };
 		E0753B13379ECB391D766BA8 /* fil-allChars_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 19687B8BD48253FE86481327 /* fil-allChars_off@2x.png */; };
 		E07F7AADB624E6BDA060A811 /* fil-indentGuide_off-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 6BDEC85F275A322FDFEDDB90 /* fil-indentGuide_off-dark.png */; };
 		E08E4050FBBA8C14D92929AF /* reg-saveall_dis-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E70FDD640154F89BE9096403 /* reg-saveall_dis-dark@2x.png */; };
@@ -1769,6 +1770,7 @@
 		ADBF3C2C9322E1F7134CE2E2 /* NppShortcutMapperDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppShortcutMapperDialog.h; sourceTree = "<group>"; };
 		ADC4E95B32C7C382319CD8B1 /* reg-stoprecord_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-stoprecord_off.png"; sourceTree = "<group>"; };
 		ADE2DC1E4CC4B827425AEB4D /* fil-redo_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-redo_off@2x.png"; sourceTree = "<group>"; };
+		AE1705CACEB4EFDA3087876F /* NppRestoreButton.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppRestoreButton.h; sourceTree = "<group>"; };
 		AE1A976BCF366AF495662660 /* Selection.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Selection.cxx; sourceTree = "<group>"; };
 		AE4F5D06F193F373A81F0267 /* more-on-tooltip.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "more-on-tooltip.png"; sourceTree = "<group>"; };
 		AE822B2BCA636577C173E391 /* fil-undo_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-undo_off-dark@2x.png"; sourceTree = "<group>"; };
@@ -1960,6 +1962,7 @@
 		D4D8A08EEE8E87BF73A4AA7D /* std-docMap@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-docMap@2x.png"; sourceTree = "<group>"; };
 		D4D99C64DFBDBD558AB05F02 /* reg-closeall_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-closeall_off-dark@2x.png"; sourceTree = "<group>"; };
 		D57F28871EB6AC6A382E476F /* fil-undo_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-undo_off.png"; sourceTree = "<group>"; };
+		D59A4D81D03B218C4B5A6DB7 /* NppSpecialView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppSpecialView.h; sourceTree = "<group>"; };
 		D633C189476E9BDB56A526D7 /* reg-startrecord_dis@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-startrecord_dis@2x.png"; sourceTree = "<group>"; };
 		D6369402643277CD97DDB43F /* tab-pin-dark.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "tab-pin-dark.png"; sourceTree = "<group>"; };
 		D6D1420A4341736F648CE695 /* XPM.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = XPM.h; sourceTree = "<group>"; };
@@ -2030,6 +2033,7 @@
 		E62F1C3AF7E4C08EBC4E3062 /* UpdateInstall.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UpdateInstall.h; sourceTree = "<group>"; };
 		E65F14967A2F09E90B401CCD /* fil-docList_off-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-docList_off-dark@2x.png"; sourceTree = "<group>"; };
 		E6887FA7E72A8030DC54755B /* LexSQL.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexSQL.cxx; sourceTree = "<group>"; };
+		E6A464EDF4BCF277324F63FA /* NppRestoreButton.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppRestoreButton.mm; sourceTree = "<group>"; };
 		E6CFB4A8664E048B36E5EA2B /* NppCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppCore.h; sourceTree = "<group>"; };
 		E70FDD640154F89BE9096403 /* reg-saveall_dis-dark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-saveall_dis-dark@2x.png"; sourceTree = "<group>"; };
 		E7381CEF13A7948175516FE4 /* LexAccessor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LexAccessor.h; sourceTree = "<group>"; };
@@ -3576,6 +3580,8 @@
 				3F2928F976BDA0B6C8700FC1 /* NppProgressPanel.mm */,
 				66BD7DC0F75821F8D120BDE2 /* NppProjectPanel.h */,
 				285A84BC6EFF0928CEDFAC05 /* NppProjectPanel.mm */,
+				AE1705CACEB4EFDA3087876F /* NppRestoreButton.h */,
+				E6A464EDF4BCF277324F63FA /* NppRestoreButton.mm */,
 				A770EE0EF28E61F31B04E4CD /* NppRgbaIcons.h */,
 				C5F758443396BC892C4BCA3F /* NppRunDialog.h */,
 				F216B1C2EBB71E68C76C2203 /* NppRunDialog.mm */,
@@ -3593,6 +3599,7 @@
 				57299DDDD587344C56CD646F /* NppShortcutDialog.mm */,
 				ADBF3C2C9322E1F7134CE2E2 /* NppShortcutMapperDialog.h */,
 				6F60A56B0ACDA8F6BA85D1AC /* NppShortcutMapperDialog.mm */,
+				D59A4D81D03B218C4B5A6DB7 /* NppSpecialView.h */,
 				85B4537933FA715CE945BC11 /* NppStatusBarView.h */,
 				BE48F9CBABE236DF3154B331 /* NppStatusBarView.mm */,
 				10C5FA8F3F63865B678CCA81 /* NppStatusItemController.h */,
@@ -4616,6 +4623,7 @@
 				28DF54E5040292CDC99F67F9 /* NppPrinter.mm in Sources */,
 				679FC0DFF9CE313673E12FEB /* NppProgressPanel.mm in Sources */,
 				28701A657B1BD457417C60C6 /* NppProjectPanel.mm in Sources */,
+				E05C7EF66E54C0438F8EA6B3 /* NppRestoreButton.mm in Sources */,
 				0695DF86D62FE0E168CF3C47 /* NppRunDialog.mm in Sources */,
 				8ECDD2CC5861BF29B8FB8D77 /* NppRunMacroDialog.mm in Sources */,
 				8E06693623BDCB5816A599A6 /* NppScintillaKeyDialog.mm in Sources */,

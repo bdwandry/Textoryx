@@ -29,6 +29,7 @@
 
 #import "NppMenuBarView.h"
 #import "NppViewManager.h"
+#import "NppSpecialView.h" // Phase 104 — the special-view state (VisibleGUIConf port)
 
 #import "menuCmdID.h" // all IDM_* command ids (vendored byte-identical)
 
@@ -502,6 +503,12 @@ OBJC_EXPORT NSPasteboardType const NppBinaryLengthPasteboardType;
 
 // Notepad_plus::command (NppCommands.cpp:157).
 - (void)command:(NSInteger)cmdID;
+
+// Phase 104 — the special-view state: the reference's _beforeSpecialView
+// (Notepad_plus.h:383, VisibleGUIConf at :111-131), read-only here. The
+// toggles that write it are the three command cases' alone; the suites and
+// qa/phase104's seam read it.
+- (const NppVisibleGUIConf *)beforeSpecialView;
 
 // Posted after every -command: completes. Windows refreshes the toolbar/menu
 // state right after the WM_COMMAND handler runs (checkDocState after

@@ -45,6 +45,8 @@
 #import "NppPluginsAdminDialog.h"	// Phase 65 — Plugins Admin (IDM_SETTING_PLUGINADM)
 #import "NppStatusItemController.h"	// Phase 70 — the tray icon (trayIconControler port)
 #import "NppGhostTyping.h"	// Phase 102 — the ghost-typing player (IDM_ABOUT's quote road)
+#import "NppSpecialView.h"	// Phase 104 — VisibleGUIConf + the button-status bits (lesDlgs.h:28-31)
+#import "NppRestoreButton.h"	// Phase 104 — ButtonDlg port (lesDlgs.h:33-59, the restore button)
 #include "NppQuotes.h"		// Phase 102 — the quote table + getQuoteIndexFrom (NppCore)
 #include "NppPluginsManager.h"	// Phase 64 — the loader + its integration half (NppCore)
 #include "NppNotepadPlusMsgs.h"	// Phase 64 — the NPPM_* ids this class dispatches
@@ -1228,6 +1230,18 @@ NSPasteboardType const NppBinaryLengthPasteboardType = @"Textoryx Binary Length"
 - (void)sortLinesCurrent:(NSInteger)cmdID;
 - (void)changeReadOnlyUserModeForAllOpenedTabs:(BOOL)ro;
 - (void)removeDuplicateLines;
+
+// Phase 104 — the special-view toggles (Notepad_plus.cpp:6301-6495) and the
+// Summary computation (Notepad_plus.cpp:4444-4598, NppCommands.cpp:2836-2912).
+- (void)postItToggle;
+- (void)distractionFreeToggle;
+- (void)placeRestoreButton:(BOOL)postItStyle;
+- (NppRestoreButton *)restoreButtonOrCreate;
+- (size_t)getSelectedCharNumber:(UniMode)u;
+- (size_t)getCurrentDocCharCount:(UniMode)u;
+- (size_t)getSelectedAreas;
+- (size_t)getSelectedBytes;
+- (int)wordCount;
 // ---- Phase 30 — blank operations (Notepad_plus.cpp) -------------------------
 - (void)doTrim:(npp_trim_op)whichPart;
 - (void)eol2ws;
@@ -1321,6 +1335,33 @@ private:
 	NppCommandDispatcher *_dispatcher;
 };
 
+// ---------------------------------------------------------------------------
+// Phase 104 — the Summary character counts. The reference's two file-scope
+// helpers (Notepad_plus.cpp:4444 and :4495-4508), verbatim. utflen maps a
+// UTF-8 leading byte's high nibble to the number of continuation bytes that
+// follow it; countUtf8Characters walks a byte range counting characters,
+// skipping unexpected continuation bytes (a character split mid-sequence) and
+// the end-of-line bytes. The reference's OpenMP parallel branch
+// (:4533-4545) has no port counterpart — this port ships no OpenMP, and the
+// count is the same whichever thread does it (a documented deviation).
+// ---------------------------------------------------------------------------
+static const char utflen[] = {1,1,2,3};
+
+static inline size_t countUtf8Characters(const unsigned char *buf, size_t pos, size_t endpos)
+{
+	size_t result = 0;
+	while (pos < endpos)
+	{
+		unsigned char c = buf[pos++];
+		if ((c&0xc0) == 0x80 // do not count unexpected continuation bytes (this handles the case where an UTF-8 character is split in the middle)
+			|| c == '\n' || c == '\r') continue; // do not count end of lines
+		if (c >= 0xc0)
+			pos += utflen[(c & 0x30) >>  4];
+		++result;
+	}
+	return result;
+}
+
 @implementation NppCommandDispatcher
 {
 	__weak NSWindow *_window;
@@ -1338,6 +1379,11 @@ private:
 	int _multiSelectFlag;	// Notepad_plus.h — last multi-select search flags (SCFIND_*)
 	BOOL _isFileOpening;	// Notepad_plus.h:425 — set while doOpen runs (the
 							// checkFilesystemChanges/monitoring re-entrancy guard)
+
+	// Phase 104 — Notepad_plus.h:383 (_beforeSpecialView) and :426
+	// (_restoreButton), the state the three special-view commands share.
+	NppVisibleGUIConf _beforeSpecialView;
+	NppRestoreButton *_restoreButton;
 	std::unique_ptr<LastRecentFileList> _lastRecentFileList;	// Notepad_plus.h:372 (Phase 21)
 	// Notepad_plus.h:318 — the single NativeLangSpeaker the app owns (Phase
 	// 61). The reference builds it in the Notepad_plus ctor from
@@ -2125,6 +2171,20 @@ private:
 // NppBigSwitch.cpp:4075-4092 — NPPM_INTERNAL_UPDATETEXTZONEPADDING.
 - (void)updateTextZonePadding
 {
+	// Phase 104 — the handler's distraction-free branch (NppBigSwitch.cpp:
+	// 4078-4085), reachable at last: while Distraction Free is on, the
+	// ACTIVE view's margins are the computed padding, not the SVP's, and
+	// the reference touches no other view here (:4086-4091's both-views
+	// branch is the else).
+	if (_beforeSpecialView._isDistractionFree)
+	{
+		NppEditorView *ev = [_viewManager editView];
+		const int paddingLen = NppParameters::getInstance().getSVP()
+		                           .getDistractionFreePadding((int)ev.bounds.size.width);
+		[ev execute:SCI_SETMARGINLEFT withW:0 withL:paddingLen];
+		[ev execute:SCI_SETMARGINRIGHT withW:0 withL:paddingLen];
+		return;
+	}
 	[_viewManager.mainEditor updateTextZonePadding];
 	[_viewManager.subEditor updateTextZonePadding];
 }
@@ -4448,17 +4508,39 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 		}
 
 		case IDM_VIEW_FULLSCREENTOGGLE:
-			// NppCommands.cpp:2483 — the _beforeSpecialView._isDistractionFree
-			// guard is inert until Distraction Free lands (Phase 45); NSWindow's
-			// own full-screen mechanism is the native equivalent of Windows'
-			// fullScreenToggle() (WS_EX style dance).
-			[_window toggleFullScreen:nil];
+		{
+			// NppCommands.cpp:2483 — the guard is live since Phase 104:
+			// Distraction Free composes the reference's own full-screen, so
+			// while it is on, this command is inert. NSWindow's own
+			// full-screen mechanism remains the native equivalent of
+			// Windows' fullScreenToggle() (WS_EX style dance) — the Phase-45
+			// mapping, unchanged.
+			if (!_beforeSpecialView._isDistractionFree)
+				[_window toggleFullScreen:nil];
 			break;
+		}
 
 		case IDM_VIEW_POSTIT:
-		case IDM_VIEW_DISTRACTIONFREE:
-			// Post-It / Distraction Free — deferred, no phase owns it (USER_GUIDE gap table).
+			// NppCommands.cpp:2490 — inert while Distraction Free is on;
+			// Distraction Free composes Post-It (see distractionFreeToggle).
+			if (!_beforeSpecialView._isDistractionFree)
+				[self postItToggle];
 			break;
+
+		case IDM_VIEW_DISTRACTIONFREE:
+		{
+			// NppCommands.cpp:2496-2502 — the guard, verbatim: the command
+			// toggles only when all three states agree. The port reads the
+			// reference's own full-screen state off the window on the "off"
+			// side: the reference blocks Distraction Free while its custom
+			// full-screen is on, and this port's full-screen is NSWindow's
+			// (the Phase-45 mapping), so NSWindow.isFullScreen is that state
+			// here.
+			if ((_beforeSpecialView._isDistractionFree && _beforeSpecialView._isFullScreen && _beforeSpecialView._isPostIt) ||
+				(!_beforeSpecialView._isDistractionFree && !_beforeSpecialView._isFullScreen && !_beforeSpecialView._isPostIt && !((_window.styleMask & NSWindowStyleMaskFullScreen) != 0)))
+				[self distractionFreeToggle];
+			break;
+		}
 
 		case IDM_VIEW_IN_FIREFOX:
 		case IDM_VIEW_IN_CHROME:
@@ -4916,8 +4998,89 @@ static NSString *NppMenuStringForCmd(NSMenu *menu, NSInteger cmd)
 		}
 
 		case IDM_VIEW_SUMMARY:
-			// Summary dialog — deferred, no phase owns it; see USER_GUIDE's gap table.
-			break;
+		{
+			// NppCommands.cpp:2836-2912 — verbatim port: the file's own
+			// facts when it has one, the document's counts always, one
+			// localized box. The reference's darkMessageBoxW is the port's
+			// messageBoxOk:title: (NSAlert follows the app's appearance, so
+			// the dark-mode box the reference themes is the box the port
+			// draws); its getLocalizedStrFromID is nppLocalizedStr, the same
+			// seam Buffer.cpp's tab titles go through.
+			Buffer *curBuf = [_viewManager.editView getCurrentBuffer];
+			int64_t fileLen = curBuf->getFileLength();
+
+			// localization for summary date
+			NativeLangSpeaker *pNativeSpeaker = NppParameters::getInstance().getNativeLangSpeaker();
+			if (pNativeSpeaker)
+			{
+				std::wstring characterNumber = L"";
+
+				if (fileLen != -1)
+				{
+					std::wstring filePathLabel = nppLocalizedStr(L"summary-filepath", L"Full file path: ");
+					std::wstring fileCreateTimeLabel = nppLocalizedStr(L"summary-filecreatetime", L"Created: ");
+					std::wstring fileModifyTimeLabel = nppLocalizedStr(L"summary-filemodifytime", L"Modified: ");
+
+					characterNumber += filePathLabel;
+					characterNumber += curBuf->getFullPathName();
+					characterNumber += L"\r";
+
+					characterNumber += fileCreateTimeLabel;
+					characterNumber += curBuf->getFileTime(Buffer::ft_created);
+					characterNumber += L"\r";
+
+					characterNumber += fileModifyTimeLabel;
+					characterNumber += curBuf->getFileTime(Buffer::ft_modified);
+					characterNumber += L"\r";
+				}
+				std::wstring nbCharLabel = nppLocalizedStr(L"summary-nbchar", L"Characters (without line endings): ");
+				std::wstring nbWordLabel = nppLocalizedStr(L"summary-nbword", L"Words: ");
+				std::wstring nbLineLabel = nppLocalizedStr(L"summary-nbline", L"Lines: ");
+				std::wstring nbByteLabel = nppLocalizedStr(L"summary-nbbyte", L"Document length: ");
+				std::wstring nbSelLabel1 = nppLocalizedStr(L"summary-nbsel1", L" selected characters (");
+				std::wstring nbSelLabel2 = nppLocalizedStr(L"summary-nbsel2", L" bytes) in ");
+				std::wstring nbRangeLabel = nppLocalizedStr(L"summary-nbrange", L" ranges");
+
+				UniMode um = curBuf->getUnicodeMode();
+				size_t nbChar = [self getCurrentDocCharCount:um];
+				int nbWord = [self wordCount];
+				size_t nbLine = (size_t)[_viewManager.editView execute:SCI_GETLINECOUNT];
+				size_t nbByte = (size_t)[_viewManager.editView execute:SCI_GETLENGTH];
+				size_t nbSel = [self getSelectedCharNumber:um];
+				size_t nbSelByte = [self getSelectedBytes];
+				size_t nbRange = [self getSelectedAreas];
+
+				characterNumber += nbCharLabel;
+				characterNumber += commafyInt(nbChar).c_str();
+				characterNumber += L"\r";
+
+				characterNumber += nbWordLabel;
+				characterNumber += commafyInt(nbWord).c_str();
+				characterNumber += L"\r";
+
+				characterNumber += nbLineLabel;
+				characterNumber += commafyInt(nbLine).c_str();
+				characterNumber += L"\r";
+
+				characterNumber += nbByteLabel;
+				characterNumber += commafyInt(nbByte).c_str();
+				characterNumber += L"\r";
+
+				characterNumber += commafyInt(nbSel).c_str();
+				characterNumber += nbSelLabel1;
+				characterNumber += commafyInt(nbSelByte).c_str();
+				characterNumber += nbSelLabel2;
+				characterNumber += commafyInt(nbRange).c_str();
+				characterNumber += nbRangeLabel;
+				characterNumber += L"\r";
+
+				std::wstring summaryLabel = nppLocalizedStr(L"summary", L"Summary");
+
+				[self messageBoxOk:NppNSStringFromW(characterNumber)
+							 title:NppNSStringFromW(summaryLabel)];
+			}
+		}
+		break;
 
 		case IDM_VIEW_DOC_MAP:
 		{
@@ -7521,7 +7684,7 @@ static void NppClearChangesHistory(NppEditorView *view)
 	if (NppParameters::getInstance().isEndSessionCritical())
 		return IDCANCEL; // simulate Esc-key or Cancel-button as there should not be any big delay / code-flow block (reference comment, verbatim)
 
-	// Windows: wstring title, msg; if (!getDoSaveOrNotStrings(...)) { title =
+	// Windows: std::wstring title, msg; if (!getDoSaveOrNotStrings(...)) { title =
 	// L"Save"; msg = L"Save file \"$STR_REPLACE$\" ?"; } then
 	// msg = stringReplace(msg, L"$STR_REPLACE$", fn).
 	std::wstring title, msg;
@@ -14063,6 +14226,426 @@ static size_t nppNbDirtyInView(NppDocTabModel *tab)
 	return success ? YES : NO;
 }
 
+// ---------------------------------------------------------------------------
+// Phase 104 — the special-view state, the restore button, the two toggles,
+// and the Summary computation. Notepad_plus.h:383 (_beforeSpecialView) and
+// :426 (_restoreButton) are the two members; the toggles are the ports of
+// Notepad_plus.cpp:6301-6495 (postItToggle, distractionFreeToggle); the
+// Summary helpers are Notepad_plus.cpp:4444-4598. The reference's
+// fullScreenToggle() has no separate port: this port's IDM_VIEW_FULLSCREENTOGGLE
+// is NSWindow's own full-screen (the Phase-45 mapping), and Distraction Free —
+// which composes the reference's CUSTOM full-screen with Post-It — therefore
+// owns its window state here instead of composing two toggles that cannot
+// compose on this platform. Every end state is the reference's; the one
+// structural deviation (DF unwinds in one pass instead of via two toggles'
+// disable branches) is named in distractionFreeToggle and in the phase entry.
+// ---------------------------------------------------------------------------
+
+- (const NppVisibleGUIConf *)beforeSpecialView
+{
+	return &_beforeSpecialView;
+}
+
+- (NppRestoreButton *)restoreButtonOrCreate
+{
+	if (_restoreButton == nil)
+	{
+		_restoreButton = [[NppRestoreButton alloc] init];
+		// lesDlgs.cpp:82 — ::SendMessage(_hParent, WM_COMMAND, cmd, 0): the
+		// command the button's status bits chose goes to the dispatcher, which
+		// is the parent. __weak because the dispatcher owns the button and the
+		// button's block would otherwise keep the dispatcher alive (the same
+		// reason the Phase-70 tray click is a class method).
+		__weak NppCommandDispatcher *weakSelf = self;
+		_restoreButton.onClick = ^(int cmdID) { [weakSelf command:cmdID]; };
+	}
+	return _restoreButton;
+}
+
+// The reference positions the button twice, and the two positions are the two
+// modes': full-screen sits it flush in the top-right corner (right - w, top,
+// Notepad_plus.cpp:6228-6230), Post-It two button widths in from the right and
+// one point below the top (right - w - w, top + 1, :6360-6363 — and the
+// composed Distraction Free ends at Post-It's position, :6292-6298). Windows'
+// y runs down from the top; the button window's origin is the bottom-left, so
+// "one point below the top" is the frame's max-Y less the button's height less
+// one. The x formulas are the same in both coordinate systems (both left-origin).
+- (void)placeRestoreButton:(BOOL)postItStyle
+{
+	NSWindow *button = _restoreButton.window;
+	if (button == nil || _window == nil)
+		return;
+	const NSRect nRect = _window.frame;	    // GetWindowRect(main)
+	const NSSize bSize = button.frame.size; // GetWindowRect(button)
+	const CGFloat w = bSize.width;
+	const CGFloat h = bSize.height;
+	const CGFloat x = postItStyle ? (NSMaxX(nRect) - w - w) : (NSMaxX(nRect) - w);
+	const CGFloat y = postItStyle ? (nRect.origin.y + nRect.size.height - h - 1)
+	                              : (nRect.origin.y + nRect.size.height - h);
+	[button setFrameOrigin:NSMakePoint(x, y)];
+}
+
+// Notepad_plus.cpp:6301-6410 — postItToggle, verbatim in behaviour. The four
+// chrome facts the reference records (always-on-top, tab bar, status bar, menu)
+// are read off the port's window level and the chrome flags; the WS_POPUP +
+// HWND_TOPMOST dance is the style mask + the always-on-top dispatch (the
+// Phase-45 mapping of SetWindowPos HWND_TOPMOST to NSFloatingWindowLevel). The
+// reference's _isFullScreen guard reads NSWindow.isFullScreen here: the port's
+// full-screen is the OS's, and inside a full-screen space the OS owns the
+// window's presentation, so the borderless conversion and the menu/toolbar
+// hiding are skipped exactly where the reference skips them.
+- (void)postItToggle
+{
+	if (!_beforeSpecialView._isPostIt)	// PostIt disabled, enable it
+	{
+		// get current status before switch to postIt — check these always
+		// (:6305-6315)
+		_beforeSpecialView._isAlwaysOnTop = (_window.level == NSFloatingWindowLevel);
+		_beforeSpecialView._isTabbarShown = !nppChromeIsHidden(NppChromeTabBar);
+		_beforeSpecialView._isStatusbarShown = !nppChromeIsHidden(NppChromeStatusBar);
+		if (_beforeSpecialView._isStatusbarShown)
+			nppChromeSetHidden(NppChromeStatusBar, YES);
+		if (_beforeSpecialView._isTabbarShown)
+			nppChromeSetHidden(NppChromeTabBar, YES);
+		if (!_beforeSpecialView._isAlwaysOnTop)
+			[self command:IDM_VIEW_ALWAYSONTOP];	// the reference's WM_COMMAND (:6313)
+
+		// Only check these if not fullscreen (:6316-6330)
+		const BOOL nativeFS = ((_window.styleMask & NSWindowStyleMaskFullScreen) != 0);
+		int bs = buttonStatus_postit;
+		if (nativeFS)
+		{
+			bs |= buttonStatus_fullscreen;
+		}
+		else
+		{
+			_beforeSpecialView._isMenuShown = !nppChromeIsHidden(NppChromeMenu);
+			if (_beforeSpecialView._isMenuShown)
+				nppChromeSetHidden(NppChromeMenu, YES);
+			// Hide rebar — the port's one toolbar band stands in for
+			// _rebarTop/_rebarBottom.
+			nppChromeSetHidden(NppChromeToolbar, YES);
+		}
+		[[self restoreButtonOrCreate] setButtonStatus:bs];
+
+		// PostIt! (:6336-6364) — the borderless half of the dance. The
+		// topmost half needs no step: the always-on-top dispatch above already
+		// put the window at NSFloatingWindowLevel.
+		if (!nativeFS)
+		{
+			_beforeSpecialView._preStyleMask = _window.styleMask;
+			_window.styleMask = NSWindowStyleMaskBorderless;
+		}
+
+		// show restore button (:6366-6378), at Post-It's corner. The owned
+		// window (addChildWindow:ordered:) is the port's counterpart of the
+		// reference's parent-owned ButtonDlg — it keeps the button above the
+		// frame whatever the frame's level (NppRestoreButton.h).
+		[[self restoreButtonOrCreate] doDialog];
+		if ([[self restoreButtonOrCreate] window].parentWindow == nil && _window != nil)
+			[_window addChildWindow:[[self restoreButtonOrCreate] window] ordered:NSWindowAbove];
+		[self placeRestoreButton:YES];
+
+		[_viewManager.editView grabFocus];
+	}
+	else	//PostIt enabled, disable it (:6370-6408)
+	{
+		[[self restoreButtonOrCreate] setButtonStatus:buttonStatus_postit ^ [[self restoreButtonOrCreate] getButtonStatus]];
+		[[self restoreButtonOrCreate] display:NO];
+
+		const BOOL nativeFS = ((_window.styleMask & NSWindowStyleMaskFullScreen) != 0);
+		// Setup GUI — the reference gates the menu/rebar restore on
+		// !_isFullScreen; the port reads the same question off the window.
+		if (!nativeFS)
+		{
+			//only change the these parts of GUI if not already done by fullscreen
+			if (_beforeSpecialView._isMenuShown)
+				nppChromeSetHidden(NppChromeMenu, NO);
+			//Show rebar
+			nppChromeSetHidden(NppChromeToolbar, NO);
+		}
+		//Do this GUI config always
+		if (_beforeSpecialView._isStatusbarShown)
+			nppChromeSetHidden(NppChromeStatusBar, NO);
+		if (_beforeSpecialView._isTabbarShown)
+			nppChromeSetHidden(NppChromeTabBar, NO);
+		if (!_beforeSpecialView._isAlwaysOnTop)
+			[self command:IDM_VIEW_ALWAYSONTOP];
+
+		// restore window style if not fullscreen (:6400-6408). The NOTOPMOST
+		// half needs no step: the dispatch above returns the level to normal.
+		if (!nativeFS)
+			_window.styleMask = _beforeSpecialView._preStyleMask;
+	}
+
+	_beforeSpecialView._isPostIt = !_beforeSpecialView._isPostIt;
+	// The reference's WM_SIZE tail (:6410) re-runs the layout after the style
+	// change; the port's window lays out on the style-mask write itself and the
+	// frame has not moved, so there is nothing to re-run.
+}
+
+// Notepad_plus.cpp:6414-6496 — distractionFreeToggle. The reference opens with
+// fullScreenToggle(); postItToggle(); and lets their disable branches unwind
+// the window; the port owns the whole window state here and unwinds it in one
+// pass (the structural deviation named above). The reference's full-screen
+// maximises to the monitor's bounds (rcMonitor, :6177-6181); the port's native
+// equivalent is the screen's visibleFrame — the reference's HWND_TOP already
+// yields to the Windows taskbar, and this port's menu bar and Dock float above
+// the window the same way, so visibleFrame is that yield (a documented Tier-2
+// mapping: the port does not cover the system menu bar, which no macOS app does
+// outside true full-screen).
+- (void)distractionFreeToggle
+{
+	const ScintillaViewParams& svp = NppParameters::getInstance().getSVP();
+	NppEditorView *ev = [_viewManager editView];	// _pEditView — the active view
+	int paddingLeft = 0;
+	int paddingRight = 0;
+
+	if (_beforeSpecialView._isDistractionFree) // disable it
+	{
+		// restore another view if 2 views mode was on (:6422-6426)
+		if (_beforeSpecialView._was2ViewModeOn)
+		{
+			[_viewManager showView:[_viewManager otherView]];
+			_beforeSpecialView._was2ViewModeOn = false;
+		}
+
+		// restore dockable panels (:6428-6434)
+		for (NppDockingContainerView *cont : _beforeSpecialView._pVisibleDockingContainers)
+			[cont doDialog:YES];
+		_beforeSpecialView._pVisibleDockingContainers.clear();
+		[_docking resize];
+
+		// restore padding (:6436-6438)
+		paddingLeft = svp._paddingLeft;
+		paddingRight = svp._paddingRight;
+
+		// The port's one-pass unwind of the reference's fullScreenToggle +
+		// postItToggle disable branches (:6237-6299, :6370-6408): chrome,
+		// always-on-top, frame, style — in the reference's own order.
+		if (_beforeSpecialView._isMenuShown)
+			nppChromeSetHidden(NppChromeMenu, NO);
+		nppChromeSetHidden(NppChromeToolbar, NO);
+		if (_beforeSpecialView._isStatusbarShown)
+			nppChromeSetHidden(NppChromeStatusBar, NO);
+		if (_beforeSpecialView._isTabbarShown)
+			nppChromeSetHidden(NppChromeTabBar, NO);
+		if (!_beforeSpecialView._isAlwaysOnTop)
+			[self command:IDM_VIEW_ALWAYSONTOP];
+		_window.styleMask = _beforeSpecialView._preStyleMask;
+		if (_beforeSpecialView._hasWinFrame)
+			[_window setFrame:_beforeSpecialView._winFrame display:YES];
+
+		// hide restore button (:6446-6449)
+		[[self restoreButtonOrCreate] setButtonStatus:0];
+		[[self restoreButtonOrCreate] display:NO];
+	}
+	else // enable it
+	{
+		// The reference's fullScreenToggle() + postItToggle() enable halves
+		// (:6155-6236, :6303-6368), in their own order: record, hide chrome,
+		// topmost. The reference hides menu+rebar in the full-screen half and
+		// status bar+tab bar in the Post-It half; all four go here.
+		_beforeSpecialView._isAlwaysOnTop = (_window.level == NSFloatingWindowLevel);
+		_beforeSpecialView._isTabbarShown = !nppChromeIsHidden(NppChromeTabBar);
+		_beforeSpecialView._isStatusbarShown = !nppChromeIsHidden(NppChromeStatusBar);
+		if (_beforeSpecialView._isStatusbarShown)
+			nppChromeSetHidden(NppChromeStatusBar, YES);
+		if (_beforeSpecialView._isTabbarShown)
+			nppChromeSetHidden(NppChromeTabBar, YES);
+		if (!_beforeSpecialView._isAlwaysOnTop)
+			[self command:IDM_VIEW_ALWAYSONTOP];
+		_beforeSpecialView._isMenuShown = !nppChromeIsHidden(NppChromeMenu);
+		if (_beforeSpecialView._isMenuShown)
+			nppChromeSetHidden(NppChromeMenu, YES);
+		nppChromeSetHidden(NppChromeToolbar, YES);
+
+		// check if 2 views mode is on (:6455-6463)
+		const int other = [_viewManager otherView];
+		if ([_viewManager viewVisible:other])
+		{
+			[_viewManager hideView:other];
+			_beforeSpecialView._was2ViewModeOn = true;
+		}
+		else
+		{
+			_beforeSpecialView._was2ViewModeOn = false;
+		}
+
+		// check if any dockable panel is visible (:6465-6479)
+		_beforeSpecialView._pVisibleDockingContainers.clear();
+		for (NppDockingContainerView *cont in [_docking containerInfo])
+		{
+			if (cont.contVisible)
+				_beforeSpecialView._pVisibleDockingContainers.push_back(cont);
+		}
+		for (NppDockingContainerView *cont : _beforeSpecialView._pVisibleDockingContainers)
+			[cont doDialog:NO];
+		[_docking resize];
+
+		// The reference's full-screen half (:6155-6236): save the window,
+		// WS_POPUP it, SetWindowPos it to the monitor's bounds. The port saves
+		// the frame, borderlesses the window, and fills the screen's
+		// visibleFrame. The layout pass after the frame change is what makes
+		// the editor's width the maximised width before the padding is computed
+		// from it — the reference's SetWindowPos updates the Scintilla window's
+		// width synchronously, the port's autoresizing layout needs the pass.
+		_beforeSpecialView._preStyleMask = _window.styleMask;
+		_beforeSpecialView._winFrame = _window.frame;
+		_beforeSpecialView._hasWinFrame = true;
+		NSScreen *screen = _window.screen ?: NSScreen.mainScreen;
+		_window.styleMask = NSWindowStyleMaskBorderless;
+		[_window setFrame:screen.visibleFrame display:YES];
+		[_window layoutIfNeeded];
+		[_window displayIfNeeded];
+
+		// set padding (:6481-6482) — from the maximised view's width
+		paddingLeft = paddingRight = svp.getDistractionFreePadding((int)[ev bounds].size.width);
+
+		// The reference sets the button's status to Distraction Free alone
+		// (:6486 — overwriting the FullScreen|Post-It bits the two toggles left;
+		// the click handler reads the Distraction Free bit first, so the
+		// overwrite is the reference's own behaviour, kept), and sets the three
+		// state flags the composed toggles would have set.
+		_beforeSpecialView._isFullScreen = true;
+		_beforeSpecialView._isPostIt = true;
+		[[self restoreButtonOrCreate] setButtonStatus:buttonStatus_distractionFree];
+		[[self restoreButtonOrCreate] doDialog];
+		if ([[self restoreButtonOrCreate] window].parentWindow == nil && _window != nil)
+			[_window addChildWindow:[[self restoreButtonOrCreate] window] ordered:NSWindowAbove];
+		// The composed state's final button position is Post-It's
+		// (fullScreenToggle's tail re-positions it there while Post-It is on,
+		// :6292-6298).
+		[self placeRestoreButton:YES];
+
+		[_viewManager.editView grabFocus];
+	}
+
+	_beforeSpecialView._isDistractionFree = !_beforeSpecialView._isDistractionFree;
+
+	// set Distraction Free Mode paddin or restore the normal padding
+	// (:6493-6495 — the reference's own typo kept)
+	[ev execute:SCI_SETMARGINLEFT withW:0 withL:paddingLeft];
+	[ev execute:SCI_SETMARGINRIGHT withW:0 withL:paddingRight];
+}
+
+// Notepad_plus.cpp:4446-4489 — getSelectedCharNumber, verbatim. The UTF-8
+// branch walks each selection's lines counting characters (skipping the
+// continuation bytes of a multi-byte character via utflen); the other modes
+// count the selection's byte span minus its line-ending bytes, doubling for the
+// two-byte-per-character modes.
+- (size_t)getSelectedCharNumber:(UniMode)u
+{
+	NppEditorView *ev = [_viewManager editView];
+	size_t result = 0;
+	size_t numSel = (size_t)[ev execute:SCI_GETSELECTIONS];
+	if (u == uniUTF8 || u == uniUTF8_NoBOM)
+	{
+		for (size_t i = 0; i < numSel; ++i)
+		{
+			size_t line1 = (size_t)[ev execute:SCI_LINEFROMPOSITION withW:(uptr_t)[ev execute:SCI_GETSELECTIONNSTART withW:i]];
+			size_t line2 = (size_t)[ev execute:SCI_LINEFROMPOSITION withW:(uptr_t)[ev execute:SCI_GETSELECTIONNEND withW:i]];
+			for (size_t j = line1; j <= line2; ++j)
+			{
+				size_t stpos = (size_t)[ev execute:SCI_GETLINESELSTARTPOSITION withW:j];
+				if ((intptr_t)stpos != INVALID_POSITION)
+				{
+					size_t endpos = (size_t)[ev execute:SCI_GETLINESELENDPOSITION withW:j];
+					for (size_t pos = stpos; pos < endpos; ++pos)
+					{
+						unsigned char c = 0xf0 & (unsigned char)[ev execute:SCI_GETCHARAT withW:pos];
+						if (c >= 0xc0)
+							pos += utflen[(c & 0x30) >>  4];
+						++result;
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		for (size_t i = 0; i < numSel; ++i)
+		{
+			size_t stpos = (size_t)[ev execute:SCI_GETSELECTIONNSTART withW:i];
+			size_t endpos = (size_t)[ev execute:SCI_GETSELECTIONNEND withW:i];
+			result += (endpos - stpos);
+			size_t line1 = (size_t)[ev execute:SCI_LINEFROMPOSITION withW:stpos];
+			size_t line2 = (size_t)[ev execute:SCI_LINEFROMPOSITION withW:endpos];
+			line2 -= line1;
+			if ((int)[ev execute:SCI_GETEOLMODE] == SC_EOL_CRLF) line2 *= 2;
+			result -= line2;
+		}
+		if (u != uni8Bit && u != uni7Bit) result *= 2;
+	}
+	return result;
+}
+
+// Notepad_plus.cpp:4511-4548 — getCurrentDocCharCount, verbatim. The non-UTF-8
+// branch is the document's byte length minus its line-ending bytes; the UTF-8
+// branch walks the whole buffer counting characters (countUtf8Characters, above)
+// and skips the end-of-line bytes. The reference's OpenMP parallel branch has
+// no port counterpart — this port ships no OpenMP, and the count is the same
+// whichever thread does it.
+- (size_t)getCurrentDocCharCount:(UniMode)u
+{
+	NppEditorView *ev = [_viewManager editView];
+	if (u != uniUTF8 && u != uniUTF8_NoBOM)
+	{
+		size_t numLines = (size_t)[ev execute:SCI_GETLINECOUNT];
+		intptr_t result = (intptr_t)[ev execute:SCI_GETLENGTH];
+		size_t lines = numLines==0?0:numLines-1;
+		if ((int)[ev execute:SCI_GETEOLMODE] == SC_EOL_CRLF) lines *= 2;
+		result -= (intptr_t)lines;
+		return (result < 0) ? 0 : (size_t)result;
+	}
+	else
+	{
+		// Note that counting is not well defined for invalid UTF-8 characters.
+		// This method is O(filelength) regardless of the number of characters we count (due to SCI_GETCHARACTERPOINTER);
+		// it would not be appropriate for counting characters in a small selection.
+		size_t endpos = (size_t)[ev execute:SCI_GETLENGTH];
+		const unsigned char* buf = (const unsigned char*)[ev execute:SCI_GETCHARACTERPOINTER]; // Scintilla doc said the pointer can be invalidated by any other "execute"
+		return countUtf8Characters(buf, 0, endpos);
+	}
+}
+
+// Notepad_plus.cpp:4575-4581 — getSelectedAreas, verbatim. Zero or one
+// selection answers 0 (empty) or 1; a rectangle counts as one area however many
+// lines it spans; otherwise the selection count is the area count.
+- (size_t)getSelectedAreas
+{
+	NppEditorView *ev = [_viewManager editView];
+	size_t numSel = (size_t)[ev execute:SCI_GETSELECTIONS];
+	if (numSel == 1) // either 0 or 1 selection
+		return ((size_t)[ev execute:SCI_GETSELECTIONNSTART withW:0] == (size_t)[ev execute:SCI_GETSELECTIONNEND withW:0]) ? 0 : 1;
+	return ((int)[ev execute:SCI_SELECTIONISRECTANGLE]) ? 1 : numSel;
+}
+
+// Notepad_plus.cpp:4583-4590 — getSelectedBytes, verbatim: the sum of the
+// selections' byte spans.
+- (size_t)getSelectedBytes
+{
+	NppEditorView *ev = [_viewManager editView];
+	size_t numSel = (size_t)[ev execute:SCI_GETSELECTIONS];
+	size_t result = 0;
+	for (size_t i = 0; i < numSel; ++i)
+		result += ((size_t)[ev execute:SCI_GETSELECTIONNEND withW:i] - (size_t)[ev execute:SCI_GETSELECTIONNSTART withW:i]);
+	return result;
+}
+
+// Notepad_plus.cpp:4592-4598 — wordCount, verbatim: the reference's regex, run
+// through the port's Count-All engine half (nppProcessAll, the port of
+// FindReplaceDlg::processAll) over the active view. The reference's literal
+// carries a real tab byte and a run of escaped backslashes; the port's copy is
+// byte-identical to the reference's (substituted from Notepad_plus.cpp:4595).
+- (int)wordCount
+{
+	FindOption env;
+	env._str2Search = L"[^ 	\\\\.,;:!?()+\\r\\n\\-\\*/=\\]\\[{}&~\"'`|@$%<>\\^]+";
+	env._searchType = FindRegex;
+	return nppProcessAll([_viewManager.editView nppEngine], ProcessCountAll, &env, true);
+}
+
 @end
 
 
@@ -18270,7 +18853,7 @@ static COLORREF NppAutoCompSysColor(NSColor *color)
 }
 
 // NppBigSwitch.cpp:1677-1681 — WM_FRSAVE_STR. The reference sends the UTF-8
-// form of the dialog's wstring (wstring2string(..., CP_UTF8)); the port's
+// form of the dialog's std::wstring (wstring2string(..., CP_UTF8)); the port's
 // std::string is UTF-8 end to end, so wstring2string is the same conversion.
 - (void)recordSavedSnRStr:(NSInteger)cmd value:(const std::wstring &)strValue
 {
@@ -18331,7 +18914,7 @@ static COLORREF NppAutoCompSysColor(NSColor *color)
 }
 
 // NppCommands.cpp:123 — the mtSavedSnR step. The reference hands the step's
-// UTF-8 string to the dialog as a wstring (string2wstring(..., CP_UTF8)); the
+// UTF-8 string to the dialog as a std::wstring (string2wstring(..., CP_UTF8)); the
 // dialog is the one member object that exists from init, like _findReplaceDlg.
 - (void)macroExecSavedCommand:(NSInteger)cmd
 					 intValue:(NSUInteger)intValue
@@ -18945,7 +19528,7 @@ namespace
 	const std::wstring &kNppVersionValue = nppReportedVersionString();
 
 	// The reference's two string-answer shapes, both of which answer through
-	// lParam and both of which treat wParam == 0 as "assume the wstring buffer
+	// lParam and both of which treat wParam == 0 as "assume the std::wstring buffer
 	// is large enough" (the reference's own retro-compat comments):
 	//
 	//   * NppBigSwitch.cpp:1096-1106 (the path family) — too long answers FALSE

@@ -265,6 +265,16 @@ static NSString *NppW2NS(const std::wstring &w)
 		return;
 	[super miniaturize:sender];
 }
+
+// Phase 104 — Post-It and Distraction Free turn the frame borderless (the
+// reference's WS_POPUP). A borderless NSWindow answers canBecomeKeyWindow
+// with NO by default, which would make the editor untypeable for the whole
+// mode, so the window answers YES for both — the same two overrides
+// NppDockFloatWindow carries (NppDockingContainerView.mm:140-141). In the
+// normal titled mode these are the answers AppKit already gives, so the
+// overrides change nothing there; they only keep the borderless mode keyable.
+- (BOOL)canBecomeKeyWindow { return YES; }
+- (BOOL)canBecomeMainWindow { return YES; }
 @end
 
 // Phase 71 suite — the Help-menu builder. menuForIndex's cache would hide the
@@ -2760,6 +2770,21 @@ private:
 		}];
 	}
 
+	// NPP_QA_PHASE104 (qa/phase104): the three special-view commands — the
+	// value names the scenario (summary / summary-saved / postit / df /
+	// guards). Same timer reasoning as Phase 102 above: the scenarios drive
+	// the editor and menu commands, so the boot's documents and the
+	// dispatcher have to be finished first. See _qa104Act.
+	if (NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE104"] != nil)
+	{
+		__weak AppDelegate *weakSelf = self;
+		[NSTimer scheduledTimerWithTimeInterval:0.25 repeats:NO block:^(NSTimer *timer)
+		{
+			(void)timer;
+			[weakSelf _qa104Act];
+		}];
+	}
+
 	// NPP_QA_PHASE90 (qa/phase90): the menu bar draws one highlight box, on the
 	// title the user is on. Same timer reasoning as Phase 89 above — and this seam
 	// needs the launch to be fully over, because it dispatches a click through the
@@ -3468,6 +3493,198 @@ static void qa98CollectText(NSView *view, NSMutableArray<NSString *> *out)
 		[NppGhostTyping showQuoteFromIndex:0 dispatcher:self.dispatcher];
 	// anything else: the boot scenarios — nothing to drive here.
 	NSLog(@"p102: reported mode=%@", mode);
+}
+
+// ---------------------------------------------------------------------------
+// NPP_QA_PHASE104 (qa/phase104) — the three special-view commands, driven
+// from inside the app because the roads they test are menu commands and the
+// things they change are the window's own chrome, style, level and frame.
+//
+// The value of NPP_QA_PHASE104 names the scenario:
+//
+//   summary         View ▸ Summary on an unsaved document. The fixture is
+//                   "hello" — ASCII, one line, no trailing newline — so
+//                   every count the box carries is mode-independent (a
+//                   UTF-8 document and a 7-bit document agree on all of
+//                   them). The box is captured through the dispatcher's
+//                   messageBoxOkNoticeHandler seam instead of running modal.
+//   summary-saved   View ▸ Summary on a saved document (the harness launched
+//                   this instance with a fixture file): the path / created /
+//                   modified lines must be present, which the unsaved road
+//                   never emits (fileLen == -1).
+//   postit          View ▸ Post-It on and back off: the four chrome flags,
+//                   the window level, the borderless style and the restore
+//                   button's owned window, before / on / off.
+//   df              View ▸ Distraction Free on and back off: the editor
+//                   margins (the computed padding), the chrome, the level,
+//                   the borderless style, the frame against the screen's
+//                   visibleFrame, and the button — before / on / off.
+//   guards          NppCommands.cpp:2483/2490/2496-2502: while Distraction
+//                   Free is on, Full Screen and Post-It are inert; Distraction
+//                   Free then turns itself off.
+//
+// Every marker is a fact read off the live window / editor / dispatcher, not
+// off the port's belief about them.
+// ---------------------------------------------------------------------------
+- (void)_qa104Act
+{
+	const NSString *mode = NSProcessInfo.processInfo.environment[@"NPP_QA_PHASE104"];
+	if ([mode isEqualToString:@"summary"])
+		[self _qa104Summary];
+	else if ([mode isEqualToString:@"summary-saved"])
+		[self _qa104SummarySaved];
+	else if ([mode isEqualToString:@"postit"])
+		[self _qa104PostIt];
+	else if ([mode isEqualToString:@"df"])
+		[self _qa104DistractionFree];
+	else if ([mode isEqualToString:@"guards"])
+		[self _qa104Guards];
+	NSLog(@"p104: reported mode=%@", mode);
+}
+
+// The box the Summary command would show, captured instead of run. Returns
+// the flattened (CR → "|") text and the title through the out parameters.
+- (void)_qa104CaptureSummary:(NSString * _Nullable * _Nullable)outText
+                       title:(NSString * _Nullable * _Nullable)outTitle
+{
+	NppCommandDispatcher *disp = self.dispatcher;
+	__block NSString *capText = nil;
+	__block NSString *capTitle = nil;
+	disp.messageBoxOkNoticeHandler = ^(NSString *text, NSString *title)
+	{
+		capText = text;
+		capTitle = title;
+	};
+	[disp command:IDM_VIEW_SUMMARY];
+	disp.messageBoxOkNoticeHandler = nil;
+	if (outText != nil) *outText = capText;
+	if (outTitle != nil) *outTitle = capTitle;
+}
+
+- (void)_qa104Summary
+{
+	NppEditorView *ev = self.viewManager.editView;
+	// "hello": 5 characters, 1 word, 1 line, 5 bytes, full selection 5/5/1 —
+	// the same for a UTF-8 and a 7-bit document, so the oracle needs no mode.
+	[ev setText:@"hello"];
+	[ev execute:SCI_SETSEL withW:0 withL:5];
+	NSString *text = nil, *title = nil;
+	[self _qa104CaptureSummary:&text title:&title];
+	NSString *flat = [text stringByReplacingOccurrencesOfString:@"\r" withString:@"|"];
+	NSLog(@"p104: summary-title=%@", title);
+	NSLog(@"p104: summary-text=%@", flat);
+	NSLog(@"p104: summary-unsaved-pathline=%d", [flat containsString:@"Full file path:"] ? 1 : 0);
+}
+
+- (void)_qa104SummarySaved
+{
+	NppEditorView *ev = self.viewManager.editView;
+	// The harness launched this instance with a fixture file, so the active
+	// document is that saved file. Select all and capture the box.
+	const size_t len = (size_t)[ev execute:SCI_GETLENGTH];
+	[ev execute:SCI_SETSEL withW:0 withL:(sptr_t)len];
+	NSString *text = nil, *title = nil;
+	[self _qa104CaptureSummary:&text title:&title];
+	NSString *flat = [text stringByReplacingOccurrencesOfString:@"\r" withString:@"|"];
+	NSLog(@"p104: summary-saved-title=%@", title);
+	NSLog(@"p104: summary-saved-text=%@", flat);
+	NSLog(@"p104: summary-saved-pathline=%d", [flat containsString:@"Full file path:"] ? 1 : 0);
+	NSLog(@"p104: summary-saved-bufferpath=%@", NppW2NS(std::wstring([ev getCurrentBuffer]->getFullPathName())));
+}
+
+- (void)_qa104PostIt
+{
+	NppCommandDispatcher *disp = self.dispatcher;
+	NSWindow *win = self.mainWindow;
+	// One marker per fact (the house style), at each of the three stages.
+	void (^dump)(NSString *when) = ^(NSString *when) {
+		NSLog(@"p104: postit-%@-menu=%d", when, nppChromeIsHidden(NppChromeMenu));
+		NSLog(@"p104: postit-%@-toolbar=%d", when, nppChromeIsHidden(NppChromeToolbar));
+		NSLog(@"p104: postit-%@-tabbar=%d", when, nppChromeIsHidden(NppChromeTabBar));
+		NSLog(@"p104: postit-%@-statusbar=%d", when, nppChromeIsHidden(NppChromeStatusBar));
+		NSLog(@"p104: postit-%@-level=%ld", when, (long)win.level);
+		NSLog(@"p104: postit-%@-borderless=%d", when, (win.styleMask & NSWindowStyleMaskTitled) ? 0 : 1);
+		NSLog(@"p104: postit-%@-children=%lu", when, (unsigned long)win.childWindows.count);
+	};
+	dump(@"before");
+	NSLog(@"p104: postit-before-ispostit=%d", [disp beforeSpecialView]->_isPostIt ? 1 : 0);
+
+	[disp command:IDM_VIEW_POSTIT];
+
+	dump(@"on");
+	NSLog(@"p104: postit-on-ispostit=%d", [disp beforeSpecialView]->_isPostIt ? 1 : 0);
+	NSLog(@"p104: postit-on-alwaysontop-was=%d", [disp beforeSpecialView]->_isAlwaysOnTop ? 1 : 0);
+	NSWindow *btn = win.childWindows.firstObject;
+	NSLog(@"p104: postit-on-button-visible=%d", (btn != nil && btn.isVisible) ? 1 : 0);
+
+	[disp command:IDM_VIEW_POSTIT];
+
+	dump(@"off");
+	NSLog(@"p104: postit-off-ispostit=%d", [disp beforeSpecialView]->_isPostIt ? 1 : 0);
+	btn = win.childWindows.firstObject;
+	NSLog(@"p104: postit-off-button-visible=%d", (btn != nil && btn.isVisible) ? 1 : 0);
+}
+
+- (void)_qa104DistractionFree
+{
+	NppCommandDispatcher *disp = self.dispatcher;
+	NSWindow *win = self.mainWindow;
+	NppEditorView *ev = self.viewManager.editView;
+	// One marker per fact (the house style), at each of the three stages.
+	void (^dump)(NSString *when) = ^(NSString *when) {
+		NSLog(@"p104: df-%@-marginleft=%ld", when, (long)[ev execute:SCI_GETMARGINLEFT]);
+		NSLog(@"p104: df-%@-marginright=%ld", when, (long)[ev execute:SCI_GETMARGINRIGHT]);
+		NSLog(@"p104: df-%@-width=%ld", when, (long)ev.bounds.size.width);
+		NSLog(@"p104: df-%@-menu=%d", when, nppChromeIsHidden(NppChromeMenu));
+		NSLog(@"p104: df-%@-toolbar=%d", when, nppChromeIsHidden(NppChromeToolbar));
+		NSLog(@"p104: df-%@-tabbar=%d", when, nppChromeIsHidden(NppChromeTabBar));
+		NSLog(@"p104: df-%@-statusbar=%d", when, nppChromeIsHidden(NppChromeStatusBar));
+		NSLog(@"p104: df-%@-level=%ld", when, (long)win.level);
+		NSLog(@"p104: df-%@-borderless=%d", when, (win.styleMask & NSWindowStyleMaskTitled) ? 0 : 1);
+	};
+	dump(@"before");
+
+	[disp command:IDM_VIEW_DISTRACTIONFREE];
+
+	const NppVisibleGUIConf *st = [disp beforeSpecialView];
+	NSLog(@"p104: df-on-isdf=%d", st->_isDistractionFree ? 1 : 0);
+	NSLog(@"p104: df-on-isfs=%d", st->_isFullScreen ? 1 : 0);
+	NSLog(@"p104: df-on-ispostit=%d", st->_isPostIt ? 1 : 0);
+	dump(@"on");
+	NSLog(@"p104: df-on-divpart=%d", NppParameters::getInstance().getSVP()._distractionFreeDivPart);
+	NSScreen *screen = win.screen ?: NSScreen.mainScreen;
+	NSLog(@"p104: df-on-frame-eq-visibleframe=%d", NSEqualRects(win.frame, screen.visibleFrame) ? 1 : 0);
+	NSWindow *btn = win.childWindows.firstObject;
+	NSLog(@"p104: df-on-button-visible=%d", (btn != nil && btn.isVisible) ? 1 : 0);
+
+	[disp command:IDM_VIEW_DISTRACTIONFREE];
+
+	st = [disp beforeSpecialView];
+	NSLog(@"p104: df-off-isdf=%d", st->_isDistractionFree ? 1 : 0);
+	dump(@"off");
+	btn = win.childWindows.firstObject;
+	NSLog(@"p104: df-off-button-visible=%d", (btn != nil && btn.isVisible) ? 1 : 0);
+}
+
+- (void)_qa104Guards
+{
+	NppCommandDispatcher *disp = self.dispatcher;
+	NSWindow *win = self.mainWindow;
+	[disp command:IDM_VIEW_DISTRACTIONFREE];
+	NSLog(@"p104: guards-df-on=%d", [disp beforeSpecialView]->_isDistractionFree ? 1 : 0);
+	// NppCommands.cpp:2483 — Full Screen is inert while Distraction Free is on.
+	const BOOL fsBefore = (win.styleMask & NSWindowStyleMaskFullScreen) != 0;
+	[disp command:IDM_VIEW_FULLSCREENTOGGLE];
+	const BOOL fsAfter = (win.styleMask & NSWindowStyleMaskFullScreen) != 0;
+	NSLog(@"p104: guards-fullscreen-inert=%d", (fsBefore == fsAfter) ? 1 : 0);
+	// NppCommands.cpp:2490 — Post-It is inert while Distraction Free is on.
+	const BOOL piBefore = [disp beforeSpecialView]->_isPostIt;
+	[disp command:IDM_VIEW_POSTIT];
+	const BOOL piAfter = [disp beforeSpecialView]->_isPostIt;
+	NSLog(@"p104: guards-postit-inert=%d", (piBefore == piAfter) ? 1 : 0);
+	// NppCommands.cpp:2496-2502 — Distraction Free then turns itself off.
+	[disp command:IDM_VIEW_DISTRACTIONFREE];
+	NSLog(@"p104: guards-df-off=%d", [disp beforeSpecialView]->_isDistractionFree ? 1 : 0);
 }
 
 // The table and the lookup. Every expected value here is a fact of the
@@ -26124,7 +26341,7 @@ static NppProgressPanel *g_qa28Progress = nil;
 	svp._paddingRight = 2;
 	[disp updateTextZonePadding];
 	check([ev execute:SCI_GETMARGINLEFT] == 4 && [ev execute:SCI_GETMARGINRIGHT] == 2,
-		@"p52: the padding message writes SCI_SETMARGINLEFT/RIGHT from _svp (:4079-4091; the distraction-free branch of the handler is unreachable on the port — IDM_VIEW_DISTRACTIONFREE is still the Phase-45 stub)");
+		@"p52: the padding message writes SCI_SETMARGINLEFT/RIGHT from _svp (:4079-4091; the distraction-free branch is reachable since Phase 104 — this check runs the plain-padding branch with Distraction Free off, and qa/phase104 measures the DF branch)");
 
 	// NPPM_INTERNAL_ENABLECHANGEHISTORY (NppBigSwitch.cpp:3632-3669) + the
 	// three enableCommand calls the port answers through validateMenuItem:.
