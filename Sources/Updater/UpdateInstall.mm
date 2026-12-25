@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <fstream>
 
+#include <signal.h>
 #include <unistd.h>
 
 #include "NppCommon.h"       // wstring2string / string2wstring
@@ -518,7 +519,15 @@ int runInstallSwap(const InstallParams &params, const std::string &stagedAppPath
 	// The question (MSGID_CLOSEAPP's shape, winmain.cpp:2032-2036): the app is
 	// asked before it is closed, and only while it is running (the reference's
 	// `if (h)` guard, :1217-1229 — nothing to close when there is no window).
-	const bool appRunning = isAppRunning(params.targetBundle);
+	// The quit-wait and the close-confirmation gate both target the process
+	// that launched us (its -pid), falling back to the bundle path when no pid
+	// was handed over — so a stale instance sitting at the same bundle path can
+	// never strand the wait (it never receives this session's quit request).
+	auto appAlive = [&params]() -> bool {
+		return params.pid != 0 ? (::kill(params.pid, 0) == 0)
+		                       : isAppRunning(params.targetBundle);
+	};
+	const bool appRunning = appAlive();
 	if (!params.silent && appRunning)
 	{
 		ensureHelperApp();
@@ -563,11 +572,11 @@ int runInstallSwap(const InstallParams &params, const std::string &stagedAppPath
 		}
 		for (int waitedMs = 0; waitedMs < 300000; waitedMs += 250)
 		{
-			if (!isAppRunning(params.targetBundle))
+			if (!appAlive())
 				break;
 			::usleep(250 * 1000);
 		}
-		if (isAppRunning(params.targetBundle))
+		if (appAlive())
 		{
 			writeLog("runInstallSwap aborted: the app did not exit in time",
 			         params.targetBundle);

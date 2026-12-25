@@ -47,6 +47,7 @@ struct HelperArgs
 	bool verbose = false;       // -verbose — the manual road: no silent mode
 	bool chkCertSig = false;    // -chkCertSig=yes — verify what was downloaded
 	std::string appearance;     // -appearance= — the host app's AppKit palette
+	long pid = 0;               // -pid= — the launching process, for a precise quit-wait
 	// The -px64/-parm64 arch tokens and the rest of the -chkCert* family are
 	// consumed where they mean something here: the arch is arm64-only on this
 	// platform, and the certificate family's question — "is what you downloaded
@@ -88,6 +89,8 @@ HelperArgs parseArgs(const std::vector<std::string> &args)
 			a.chkCertSig = (arg.substr(12) == "yes");
 		else if (arg.compare(0, 12, "-appearance=") == 0)
 			a.appearance = arg.substr(12);
+		else if (arg.compare(0, 5, "-pid=") == 0)
+			a.pid = strtol(arg.substr(5).c_str(), nullptr, 10);
 	}
 	return a;
 }
@@ -299,6 +302,7 @@ int appUpdateRoad(const HelperArgs &args, const GupXml &xml)
 	params.messageBoxTitle = xml.messageBoxTitle;
 	params.softwareName = xml.softwareName;
 	params.silent = (answer == UpdateAnswerYesSilent);
+	params.pid = args.pid;
 
 	if (targetBundle.empty())
 	{

@@ -149,6 +149,13 @@ void NppParameters::buildGupParams(std::wstring& params)
 	params += L" -errLogPath=\"";
 	params += nppAppDefaults()._userPath;
 	params += L"/log/securityError.log\"";
+
+	// Phase 103: the helper's quit-wait targets THIS process precisely, so a
+	// stale instance sitting at the same bundle path can never strand the
+	// wait — it would never receive the quit request written to this
+	// session's settings folder.
+	params += L" -pid=";
+	params += std::to_wstring(static_cast<long long>(::getpid()));
 }
 
 namespace nppupdater

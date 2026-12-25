@@ -35,6 +35,7 @@ struct InstallParams
 	std::string messageBoxTitle;// the reference's gup.xml MessageBoxTitle
 	std::string softwareName;   // the reference's gup.xml SoftwareName
 	bool silent = false;        // the Yes (Silent) road: no progress box, no question
+	long pid = 0;               // the launching process (-pid=), for a precise quit-wait
 };
 
 // winmain.cpp:1309-1342's getDestDir counterpart — the machine temp folder
