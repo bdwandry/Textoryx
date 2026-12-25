@@ -253,9 +253,11 @@ INSTALL_MAP = {
 	                  "Phase 41: the parser definitions the Function List reads"),
 	"themes/": ("Contents/Resources/themes/ (22 files)", "shipped",
 	            "Phase 38: the theme scan reads the bundle's themes directory"),
-	"localization/": ("Contents/Resources/localization/ (english.xml)", "shipped",
-	                "Phase 61: one bottle is shipped, and the live reference "
-	                "install's localization directory holds exactly the same one"),
+	"localization/": ("Contents/Resources/localization/ (95 files)", "shipped",
+	                "Phase 61 shipped one bottle; Phase 105 ships the full set — "
+	                "94 packs copied verbatim from the reference installer's "
+	                "nativeLang plus the generated english.xml, and the boot scan "
+	                "adds every pack its 96-entry name table knows"),
 	"contextMenu/NppShell.dll": ("not shipped", "tier-4",
 	                          "an in-process shell extension has no macOS "
 	                          "counterpart (Phase 70); the verb is a Services "
@@ -276,12 +278,21 @@ INSTALL_MAP = {
 	"plugins/NppExport/NppExport.dll": ("not shipped", "tier-4",
 		"a Windows binary, as mimeTools"),
 	"updater/GUP.exe": ("not shipped", "tier-4",
-		"Phase 71: the helper lives in its own repository and has no macOS build; "
-		"the port implements the discovery, the date gate, the signature check and "
-		"the launch, and finds no helper to launch. Its translations go to "
-		"`$PLUGINSDIR`, not to the install directory, so they are not even an "
-		"installed file"),
-	"updater/gup.xml": ("not shipped", "tier-4", "the helper's configuration"),
+		"the reference's Windows helper binary — a PE image cannot sit in a Mach-O "
+		"bundle. Phase 103 ended the other half of this row's story: the port "
+		"implements the helper itself and ships its own native build as "
+		"`Contents/Resources/updater/gup` (the bundle check pins the directory's "
+		"membership), so what is Tier-4 here is the reference's file, not the "
+		"mechanism. Its translations go to `$PLUGINSDIR`, not to the install "
+		"directory, so they are not even an installed file"),
+	"updater/gup.xml": ("Contents/Resources/updater/gup.xml", "shipped",
+		"Phase 103: the helper's own configuration — the port's counterpart of the "
+		"file wingup lays beside gup.exe (wingup/src/ConfigFiles/gup.xml, the "
+		"<GUPInput> document). The Windows install fills four slots in "
+		"<install>\\updater\\ (gup.exe, gup.xml, nativeLang.xml, gupOptions.xml); "
+		"the bundle carries the two this port has — gup and this file — and the "
+		"file's own header records the two roads it does not (the helper speaks "
+		"English alone; the proxy document is the IDM_CONFUPDATERPROXY road)"),
 	"updater/LICENSE": ("not shipped", "tier-4", "the helper's license"),
 	"updater/README.md": ("not shipped", "tier-4", "the helper's readme"),
 	"updater/updater.ico": ("not shipped", "tier-4", "the helper's icon"),
@@ -357,6 +368,7 @@ SHIPPED_OF = {
 	"functionList/": "functionList",
 	"themes/": "themes",
 	"localization/": "localization",
+	"updater/gup.xml": "updater/gup.xml",
 	"user:tabContextMenu_example.xml": "tabContextMenu_example.xml",
 	"user:toolbarButtonsConf_example.xml": "toolbarButtonsConf_example.xml",
 	"user:userDefineLangs/markdown._preinstalled.udl.xml":
@@ -757,12 +769,29 @@ def mode_bundle(_argv):
 	good("every installer-derived resource the bundle claims is in it")
 
 	# The files the reference's installer ships and the port deliberately does not.
-	for path in ("Contents/Resources/updater", "Contents/Resources/contextMenu",
+	# Phase 103 moved one of the three out of this list: the port now ships its own
+	# native updater helper, so Contents/Resources/updater exists — what stays out
+	# is the reference's Windows helper, and the directory's membership is pinned
+	# below to the two slots the port carries and nothing else.
+	for path in ("Contents/Resources/contextMenu",
 	             "Contents/Resources/doLocalConf.xml"):
 		if os.path.exists(os.path.join(RELEASE_APP, path)):
 			bad("%s should not be in the bundle (Tier-4: docs/PACKAGING.md)" % path)
-	good("no updater/, no contextMenu/, no doLocalConf.xml — the three Tier-4 "
-	     "install directories stay out")
+	upd = os.path.join(RELEASE_APP, "Contents", "Resources", "updater")
+	if not os.path.isdir(upd):
+		bad("the bundle has no Contents/Resources/updater — Phase 103 ships the "
+		    "helper in it")
+	else:
+		members = sorted(os.listdir(upd))
+		if members != ["gup", "gup.xml"]:
+			bad("Contents/Resources/updater holds %s; Phase 103's two carried "
+			    "slots are gup and gup.xml — the reference's Windows helper files "
+			    "(GUP.exe, nativeLang.xml, gupOptions.xml, LICENSE, README.md, "
+			    "updater.ico) stay out" % members)
+		else:
+			good("Contents/Resources/updater holds exactly gup + gup.xml — two of "
+			     "the reference's four slots, the two this port carries (Phase 103)")
+	good("no contextMenu/, no doLocalConf.xml — the two Tier-4 install paths stay out")
 
 	# Every destination the reference's installer writes has a row in the map, and
 	# every row in the map is still a destination. Both directions matter: the
