@@ -366,6 +366,37 @@ describing it, and every one of them was open because nothing in the tree could
 disagree with that sentence. A claim with no instrument beside it is not a finding, it
 is a to-do.
 
+**The owner's own audit of 2026-12-24 is dispositioned in full, and the one tail it leaves
+is the visual tail of its seventh item.** The audit put seven questions to the gap between
+this port and the Windows program, and every answer is now in the tree: (1) the three
+special-view commands were built and measured — Phase 104; (2) the localization packs
+shipped, 95 in the bundle — Phase 105; (3) Windows-plugin **binary** compatibility is an
+inherent limit, not pending work, and the paragraph below carries its full answer;
+(4) a Developer ID and (5) an x86_64 slice were cancelled by owner decision on 2026-12-25
+— recorded in [the signing section](#release-state-signing-and-what-a-developer-id-changes)
+and the platform note above; (6) the four no-counterpart behaviours are the four rows of
+the generated table in “The 1:1 claim, audited”, each with its reason beside it; and
+(7) the identity gate was restored — Phase 106 — with the re-taking of `qa/phase82`'s
+screenshot pairs and `qa/phase58`'s parity sweep recorded there as maintenance that needs
+the CrossOver reference.
+
+Gap 3 deserves its answer here, because it is the one item a future reader could mistake
+for pending work: **a PE image does not load into a Mach-O process.** The host loads
+plugins with `dlopen`, which loads Mach-O and nothing else, and no shim changes that; what
+the limit excludes is the prebuilt Windows binary and nothing more. The plugin ABI itself
+is unchanged — the same six `extern "C"` exports, the same `FuncItem` layout, the same
+message numbers (`NPPM_MENUCOMMAND` is still 2072) — so nothing that loads here today is
+affected by the boundary. The port's answer is source-level, and it is complete: the
+opt-in `wincompat` name layer (`NppCore/include/wincompat/`), which no build of the port
+itself ever puts on its header path; [`PLUGIN_MIGRATION.md`](PLUGIN_MIGRATION.md), whose
+every claim is compiled and executed; the `NppWinStylePlugin` fixture, a Windows-idiom
+plugin carried over with only the guide's edits; the compatibility gate (Phase 65) and
+the docking seam (Phase 88); and [`qa/phase67`](../qa/phase67/README.md), which installs
+the migrated package into the real plugin root and refuses to call the run good unless
+the user's plugin tree and `session.xml` are byte-identical afterwards. What remains for
+any given Windows plugin is its own recompile — the work of whoever owns that plugin, not
+of this port. The owner confirmed this disposition on 2026-12-25.
+
 ## Release state, signing, and what a Developer ID changes
 
 The artifacts under `build/pkg/` are signed with the identity `-`: **ad-hoc**. They
