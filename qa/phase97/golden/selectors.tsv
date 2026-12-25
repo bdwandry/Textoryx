@@ -31,7 +31,5 @@ qa/phase56/wkey.py	notepad++.exe	2	Phase-56's reference key driver: menu mnemoni
 qa/phase57/shootref.sh	notepad++.exe	1	Phase-57's reference capture, same shape as Phase 56's: it photographs the reference's dialog pages, and the reference has no macOS identity to select on
 qa/phase57/wclick57.py	notepad++.exe	2	Phase-57's reference driver: clicks the reference's menu bar and category list, with the same frontmost-name guard so a click cannot land in the owner's window
 qa/phase57/wkey.py	notepad++.exe	2	Phase-57's reference key driver: mnemonic keys to the reference, name-checked first for the same reason
-qa/phase58/shootref.sh	notepad++.exe	1	Phase-58's reference capture: photographs the reference's dialog pages; the Wine process is the only handle
-qa/phase58/wclick58.py	notepad++.exe	2	Phase-58's reference driver, the surface later phases inherit: clicks and activation against the reference, with the frontmost-name guard
 qa/phase59/wref.py	notepad++.exe	2	Phase-59's reference driver: adds arbitrary clicks and typing to the Phase-58 surface for the Print-to-file capture, so the name check is what stops that typing reaching the owner's application
 qa/phase60/wref.py	notepad++.exe	2	Phase-60's reference driver: adds the Run-dialog driving to the Phase-59 surface, with the same guard and the same reason
