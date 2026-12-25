@@ -268,14 +268,19 @@ bool runProcess(const std::wstring &command, const std::wstring &args,
 // due-date gate is consulted BEFORE the parameters are built, and the date is
 // advanced after the launch is merely requested (the reference never learns
 // whether the helper succeeded, and it moves the next check on regardless).
-bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken)
+bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken,
+                   bool forceCheck)
 {
 	NppParameters& nppParameters = NppParameters::getInstance();
 	NppGUI& nppGui = nppParameters.getNppGUI();
 
-	// check if update interval elapsed (reference comment, verbatim)
+	// check if update interval elapsed (reference comment, verbatim). The
+	// startup road passes forceCheck: the owner's requirement is that an
+	// available update prompts on launch, so the interval gate — which the
+	// reference applies to keep checks rare — does not suppress the launch
+	// check. The exit road keeps the reference's gate.
 	Date today(0);
-	if (today < nppGui._autoUpdateOpt._nextUpdateDate)
+	if (!forceCheck && today < nppGui._autoUpdateOpt._nextUpdateDate)
 		return false;
 
 	std::wstring updaterParams;

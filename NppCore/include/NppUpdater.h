@@ -114,7 +114,8 @@ bool runProcess(const std::wstring &command, const std::wstring &args,
 // are the caller's, exactly as they are there. Returns whether the helper was
 // started — the exit road re-saves config.xml only when it was
 // (winmain.cpp:1064-1069).
-bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken);
+bool launchUpdater(const Paths &paths, const std::wstring &appearanceToken,
+                   bool forceCheck = false);
 
 // Phase 103: the startup road's guard is evaluated at the boot (main.mm 8b)
 // but the spawn waits for the theme's appearance to be applied (AppDelegate),

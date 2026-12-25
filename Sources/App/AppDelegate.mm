@@ -1213,8 +1213,12 @@ private:
 	if (nppupdater::startupUpdaterDue())
 	{
 		nppupdater::setStartupUpdaterDue(false);
+		// forceCheck: the launch road checks every launch (the owner's
+		// requirement), so a stale future nextUpdateDate can never suppress
+		// the prompt for an update that is out.
 		nppupdater::launchUpdater(nppupdater::pathsFrom(nppAppDefaults()._nppPath),
-		                          nppCurrentAppearanceToken());
+		                          nppCurrentAppearanceToken(),
+		                          /*forceCheck=*/true);
 	}
 
 	// Phase 39 — "Add User Defined Languages Entry" (Notepad_plus::init
