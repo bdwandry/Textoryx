@@ -385,7 +385,8 @@ def doc_status(words):
 
 
 STATUS_PARTS = (("doc type", ("normal text", "c++ source")), ("length", ("length:",)),
-                ("lines", ("lines:",)), ("Ln", ("ln:", "la: 1")), ("Col", ("col:", "cal 1")),
+                ("lines", ("lines:",)), ("Ln", ("ln:", "la: 1")),
+                ("Col", ("col:", "cal 1", "čol")),
                 ("Pos", ("pos:",)), ("code page", ("utf-8",)), ("INS/OVR", ("ins",)))
 
 
@@ -394,10 +395,17 @@ def status_parts(words):
 
     Each part has more than one accepted reading because Vision misreads small UI
     text — it read the reference's 'Ln: 1 Col: 1' as 'La: 1 Cal 1', and the port's
-    'File' as 'Eile'. The menu check above normalizes the same misreadings; hiding
-    them here would have turned a correct bar into a FAIL, which is how a harness
-    teaches people to ignore it. What is being asked is 'is the part there, saying
-    the thing', and Vision's letter confusions are not the application's fault."""
+    'File' as 'Eile'. On macOS 27.3.1 (measured 2026-12-25) it reads the
+    reference's combined Ln+Col part — one part, "Ln: $1    Col: $2", per
+    Notepad_plus.cpp:4689's statusbar-Ln-Col — as 'Ln: 1Čol: 1': the gap and
+    the colon fuse into a Č, and the bare "col:" needle stopped matching, so the
+    check reported a Col part the port alone had. The needle "čol" covers the
+    fused reading with or without its colon; a misreading on either side is a
+    reading problem, and this table is where the readings live. The menu check
+    above normalizes the same misreadings; hiding them here would have turned a
+    correct bar into a FAIL, which is how a harness teaches people to ignore it.
+    What is being asked is 'is the part there, saying the thing', and Vision's
+    letter confusions are not the application's fault."""
     low = " ".join(w["text"] for w in words).lower()
     return {name for name, needles in STATUS_PARTS if any(n in low for n in needles)}
 
