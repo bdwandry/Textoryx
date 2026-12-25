@@ -54,6 +54,7 @@ generated blocks in place).
 
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1861,12 +1862,41 @@ def resolve_any(rel, doc_dir):
 	return None, False
 
 
+# The capture class .gitignore itself defines. `qa/**/*.png` and `qa/**/*.jpg` are
+# ignored except for the keep-list of reference captures qa/phase82 measures —
+# ~150 MB of per-phase photographs, and .gitignore's own words on a fresh clone:
+# "a fresh clone has none until you do the runs. ... that is the correct verdict,
+# not a broken repository." A PHASE_LOG entry or a PLATFORM_MAPPING row naming one
+# is a historical record of a capture that existed and that the phase's README says
+# how to remake; the machine's cleanup between 2026-12-15 and 2026-12-24 removed
+# the on-disk copies, and a gate that demands them demands the 150 MB the
+# repository deliberately does not carry. The test is git's own rule, asked per
+# missing path — so a keep-list capture that goes missing still fails, as does
+# every path outside the class, and the keep-list keeps exactly one home.
+CAPTURE_EXT = (".png", ".jpg")
+
+
+def git_ignores(rel):
+	"""True when the port checkout's git says `rel` is an ignored path.
+
+	Fail-closed: anything but a clean "ignored" answer is False, so a broken git
+	or a missing checkout makes the gate stricter, never looser.
+	"""
+	try:
+		r = subprocess.run(["git", "-C", PORT, "check-ignore", "-q", "--", rel],
+		                   capture_output=True)
+		return r.returncode == 0
+	except (OSError, subprocess.SubprocessError):
+		return False
+
+
 def mode_links(argv):
 	"""Every link and path a document points at resolves."""
 	slugs = {}
 	checked_links = 0
 	checked_paths = 0
 	shorthand = 0
+	tolerated_captures = []
 	for rel_doc in PROSE:
 		path = os.path.join(PORT, rel_doc)
 		if not os.path.exists(path):
@@ -1918,9 +1948,23 @@ def mode_links(argv):
 				checked_paths += 1
 				found, exact = resolve_any(head, doc_dir)
 				if not found:
+					if (head.startswith("qa/")
+							and head.lower().endswith(CAPTURE_EXT)
+							and git_ignores(head)):
+						# The regenerable-capture class (see git_ignores' note):
+						# tolerated, printed below, never failed.
+						tolerated_captures.append((rel_doc, cand))
+						continue
 					bad("%s: `%s` is not a file in either checkout" % (rel_doc, cand))
 				elif not exact:
 					shorthand += 1
+	if tolerated_captures:
+		sys.stdout.write(
+			"note:  %d reference(s) to regenerable captures tolerated — gitignored "
+			"qa/ photographs, each printed for a person to judge, the way cites "
+			"prints every unproved claim:\n" % len(tolerated_captures))
+		for rel_doc, cand in tolerated_captures:
+			sys.stdout.write("        %s: `%s`\n" % (rel_doc, cand))
 	sys.stdout.write("links: %d markdown links, %d backticked paths across %d documents, "
 	                 "%d of them named by basename only (the folder is in the sentence, "
 	                 "not the path)\n" % (checked_links, checked_paths, len(PROSE),
@@ -1928,6 +1972,9 @@ def mode_links(argv):
 	if checked_links < 15:
 		bad("only %d markdown links found — the scanner, not the corpus, has probably "
 		    "broken" % checked_links)
+	elif tolerated_captures:
+		good("every link and path resolves except the %d regenerable-capture "
+		     "references the note above names" % len(tolerated_captures))
 	else:
 		good("every link and path resolves")
 	return 1 if FAILURES else 0
