@@ -370,7 +370,12 @@ mode_menu12() {
 	line=$(grep -o "p71-qa: state.*" "$log" | tail -1)
 	say "    $line"
 	[[ $line == *"doesExistUpdater=1"* ]] || bad "menu12: doesExistUpdater should be 1 with the helper — $line"
-	no_stub_run menu12	# the future date keeps the startup road asleep
+	# Phase 103 re-pin: the startup road checks every launch (the owner's
+	# requirement — forceCheck at AppDelegate.mm's startup call site), so
+	# the future date no longer keeps it asleep. Both launches above woke
+	# it; this mode's own claims are the menu rows and the state flags.
+	[[ -s "$STUBLOG" ]] \
+		|| bad "menu12: the startup road never spawned the helper — phase 103 checks every launch"
 	stop_pid "$LAUNCH_PID"
 }
 
@@ -425,9 +430,19 @@ mode_state() {
 # the argv the stub must record — buildGupParams (Parameters.cpp:9526-9561)
 # token by token, through parseCommandLine's quoting rules (a quote right
 # after '=' keeps the quotes, NppCmdLine.cpp:140-147).
+# The version token is the bundle's own marketing version, read out of the
+# bundle under test rather than typed: the hardcoded "-v1.0.3" went stale at
+# the v1.1.0 cut and every argv check comparing against it has been red
+# since — the Phase-97 lesson (a harness that hardcodes the product's name
+# breaks the day it changes) in parameter form.
+bundle_version() {
+	/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" \
+		"$APP/Contents/Info.plist" 2>/dev/null
+}
+
 expected_stub_log() {	# expected_stub_log <cfgdir>
 	print -r -- "=== run"
-	print -r -- "-v1.0.3"
+	print -r -- "-v$(bundle_version)"
 	print -r -- "-parm64"
 	print -r -- "-infoUrl=https://api.github.com/repos/bdwandry/Textoryx/releases/latest"
 	print -r -- "-forceDomain=https://github.com/bdwandry/Textoryx/"
@@ -467,7 +482,10 @@ check_stub_log() {
 
 # startup — the boot road (winmain.cpp:988-994): helper present, "on
 # startup" mode, the date due -> the helper is spawned before the first
-# window, and the quit-time config save carries the advanced date.
+# window, and the quit-time config save carries the advanced date. Phase
+# 103: the port's road checks every launch (forceCheck), so the stale date
+# seeded here is not what wakes it — the mode still proves the spawn's argv
+# and the advanced date, which is what it was always for.
 mode_startup() {
 	fresh_copy
 	seed_stub
@@ -486,8 +504,15 @@ mode_startup() {
 	say "    nextUpdateDate advanced to $got_now (interval 15)"
 }
 
-# gated — the date has not come: today < nextUpdateDate keeps the helper
-# asleep (winmain.cpp:838-841) and the date stays.
+# gated — re-pinned at phase 103's owner requirement. The reference gates the
+# startup road on the date (winmain.cpp:838-841): today < nextUpdateDate
+# keeps the helper asleep. The port's road checks EVERY launch instead —
+# forceCheck at AppDelegate.mm's startup call site, "a stale future
+# nextUpdateDate can never suppress the prompt for an update that is out" —
+# so the future date no longer sleeps the road: it wakes it, the quit-time
+# save carries the advanced date, and what this mode proves is that the wake
+# is the road's own (one launch, one spawn, the full argv) and that the
+# advanced date is the one the saved config carries.
 mode_gated() {
 	fresh_copy
 	seed_stub
@@ -496,11 +521,15 @@ mode_gated() {
 	local log=$LOGDIR/gated.log
 	launch "$log" quitnow
 	wait_gone "$LAUNCH_PID" 60 || bad "gated: the instance never quit"
-	no_stub_run gated
-	local got
-	got=$(cfg_date "$cfg")
-	[[ $got == 20991231 ]] || bad "gated: the gated road moved the date — config says $got"
-	say "    the date stayed 20991231 — the updater never woke"
+	wait_log "$STUBLOG" "securityError.log" 10 \
+		|| bad "gated: the startup road never spawned the helper — phase 103 checks every launch"
+	check_stub_log gated
+	local want_now got_now
+	want_now=$(date -v+15d +%Y%m%d)
+	got_now=$(cfg_date "$cfg")
+	[[ $got_now == "$want_now" ]] \
+		|| bad "gated: config.xml carries nextUpdateDate=$got_now, expected the interval's $want_now"
+	say "    the road woke despite the future date — every launch, phase 103 — argv exact, date advanced to $got_now"
 }
 
 # exitlaunch — the exit road (winmain.cpp:1061-1070): "on exit" mode never

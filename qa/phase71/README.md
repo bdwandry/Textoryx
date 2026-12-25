@@ -2,7 +2,8 @@
 
 The port's counterparts of `winmain.cpp`'s updater roads and exception tail.
 The mechanism itself lives in `NppCore/src/NppUpdater.cpp` (paths, signature
-gate, spawn, `buildGupParams`, the date-gated `launchUpdater`, the exit road)
+gate, spawn, `buildGupParams`, the startup road (phase 103: every launch,
+`forceCheck` — no longer date-gated), the exit road)
 and `Sources/App/NppCrashRecovery.mm` (the two crash handlers, the reference's
 five catch clauses, `emergency`/`dumpFiles`/`doException`). The Tier map —
 what is 1:1, what is a native equivalent, what is dropped — is in the headers
@@ -31,11 +32,11 @@ build, exactly as the reference compiles its own out of Debug.
 |---|---|---|
 | `selftest` | the suite | the `ALL … checks passed` line, zero `FAIL: p71:` |
 | `menu9` | no helper (taken out; the shipped default carries it) | `_doesExistUpdater=0`, Help menu 9 rows, no updater ids, `shouldDoUAC=1` (the reference's APPDATA branch), no spawn |
-| `menu12` | helper present | `_doesExistUpdater=1`, Help menu 12 rows with `IDM_UPDATE_NPP`(47006) + `IDM_CONFUPDATERPROXY`(47009); the future date keeps the startup road asleep |
+| `menu12` | helper present | `_doesExistUpdater=1`, Help menu 12 rows with `IDM_UPDATE_NPP`(47006) + `IDM_CONFUPDATERPROXY`(47009); phase 103: the road checks every launch, so the stub spawns despite the future date |
 | `marker` | `disableNppAutoUpdate.xml` in the install dir | `autoUpdateDisabled=1` with the helper present, the startup road shut despite an old date, the Help menu deletes anyway |
 | `state` | shipped default | the exact flags the Debug Info `WinGUp:` / `disableNppAutoUpdate.xml:` lines and the Preferences row read |
 | `startup` | boot road (`winmain.cpp:988-994`) | stub argv = the 13 `buildGupParams` tokens in order (quotes per `parseCommandLine`), `nextUpdateDate` advanced to today+15 in config.xml |
-| `gated` | `today < nextUpdateDate` | no spawn, the date stays |
+| `gated` | `today < nextUpdateDate` — the reference's gate, replaced at phase 103 by forceCheck's every-launch road | the road wakes anyway: one spawn, the argv exact, the date advanced to today+15 |
 | `exitlaunch` | exit road (`winmain.cpp:1061-1070`) | "on exit" mode: no boot spawn; the quit spawns once, argv exact, config.xml re-saved with the advanced date |
 | `sigterm` | the WM_ENDSESSION counterpart | SIGTERM → silent quit: no prompt, the dirty file keeps its on-disk bytes, session.xml still written, updater suppressed by `isEndSessionCritical()`, date unmoved |
 | `critical` | the critical gates | speaker box + `doSaveOrNot` both answer IDCANCEL(2) without showing anything |
