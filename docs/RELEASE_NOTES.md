@@ -29,10 +29,10 @@ prose and the data disagree.
 | version (this port's own release) | **1.2.0** |
 | ported from | the upstream release **8.9.9.1**, which this application reports to plugins as `8.991` |
 | architecture | arm64 |
-| `textoryx.1.2.0.Installer.arm64.dmg` | 12,256,007 bytes, sha256 `9df920554276c70f47812029cfbb9b7e…`, built 2026-12-25 13:07 |
-| `textoryx.1.2.0.portable.arm64.zip` | 11,449,424 bytes, sha256 `c91382f2a7a280478b4f8d658bd6d73a…`, built 2026-12-25 13:08 |
+| `textoryx.1.2.0.Installer.arm64.dmg` | 12,255,945 bytes, sha256 `65c0f5ca25b5bd7b0c7d7a1d8bb7ba4b…`, built 2026-12-25 13:14 |
+| `textoryx.1.2.0.portable.arm64.zip` | 11,449,424 bytes, sha256 `b139e23fec1ac6b82b6dd23d146876ef…`, built 2026-12-25 13:14 |
 | signing identity | ad-hoc — runs on the machine that built it and nowhere else; hardened runtime on; Gatekeeper accepts it only because this machine's assessment is disabled (not a distribution signal) |
-| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-25 13:09; the Release artifact compiles the suite out, so it is not a check you can run on the download |
+| the self-test road | 199 core, 159 buffer, 3460 editor checks, all passing — in the staged, signed **Debug** bundle on 2026-12-25 13:21; the Release artifact compiles the suite out, so it is not a check you can run on the download |
 | documents | 15 in `docs/`, plus `README.md` and `AGENTS.md` |
 
 *The checksums are the first 32 hex digits of the file's SHA-256 at the time this table was generated; the full digests are in `qa/phase83/golden/release.tsv`, and `zsh qa/phase83/run.sh manifest` recomputes them.*
