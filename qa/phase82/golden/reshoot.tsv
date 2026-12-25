@@ -1,4 +1,4 @@
-# reshoot.tsv — written by qa/phase82/shots.py on 2026-12-10. The current build re-shot in each archived dialog state: its device width against the Windows reference and against the archived port capture, the words it lost against the archived capture (only those the reference also shows count), the words it gained, which of those the reference does not show, and the rows its list box shows against the archived capture's. Written by `shots.py compare --bless`.
+# reshoot.tsv — written by qa/phase82/shots.py on 2026-12-25. The current build re-shot in each archived dialog state: its device width against the Windows reference and against the archived port capture, the words it lost against the archived capture (only those the reference also shows count), the words it gained, which of those the reference does not show, and the rows its list box shows against the archived capture's. Written by `shots.py compare --bless`.
 id	state	width_vs_ref	width_vs_archived	words_lost	words_gained	words_gained_unattested	list_rows_archived	list_rows_now	ok
 editing1	edit1	+0	+0	-	-	-	-	-	1
 editing2	edit2	+0	+0	-	characters;non;printing	-	-	-	1

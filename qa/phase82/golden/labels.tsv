@@ -1,4 +1,4 @@
-# golden/labels.tsv — every caption the port draws through groupBoxAtX/checkAtX/radioAtX/pushAtX/labelAtX at a rect the reference's .rc resources also use, written by qa/phase82/labels.py on 2026-12-15. Only controls joined to exactly one resource caption are listed.
+# golden/labels.tsv — every caption the port draws through groupBoxAtX/checkAtX/radioAtX/pushAtX/labelAtX at a rect the reference's .rc resources also use, written by qa/phase82/labels.py on 2026-12-25. Only controls joined to exactly one resource caption are listed.
 helper	x	y	w	h	rc_class	rc_caption	port_caption	verdict
 groupBoxAtX	134	3	186	36	GROUPBOX	Localization	Localization	equal
 groupBoxAtX	134	45	186	43	GROUPBOX	Menu	Menu	equal

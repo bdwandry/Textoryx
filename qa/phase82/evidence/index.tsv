@@ -1,6 +1,6 @@
-# index.tsv — the composed side-by-side images, written by `shots.py compose` on 2026-12-15. Left half is always the Windows reference, right half always the port, both at their native 2x.
+# index.tsv — the composed side-by-side images, written by `shots.py compose` on 2026-12-25. Left half is always the Windows reference, right half always the port, both at their native 2x.
 id	phase	composite	width	height	reference	port
-main	75	qa/phase82/evidence/main--side-by-side.png	3704	1360	qa/phase75/ref/main.png	qa/phase75/port/boot.png
+main	75	qa/phase82/evidence/main--side-by-side.png	3752	1360	qa/phase75/ref/main.png	qa/phase75/port/boot.png
 editing1	54	qa/phase82/evidence/editing1--side-by-side.png	3504	836	qa/phase54/ref-editing1.png	qa/phase54/01-edit1.png
 editing2	54	qa/phase82/evidence/editing2--side-by-side.png	3504	836	qa/phase54/ref-editing2.png	qa/phase54/04-edit2.png
 pref-light	55	qa/phase82/evidence/pref-light--side-by-side.png	3504	836	qa/phase55/ref/p55-light.png	qa/phase55/01-p55-light.png
