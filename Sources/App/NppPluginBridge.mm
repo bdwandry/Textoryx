@@ -23,6 +23,7 @@
 // is answered by it, and qa/phase110 verifies with that very plugin surviving
 // its first command.
 #import "NppPluginBridge.h"
+#import <CommonCrypto/CommonDigest.h>
 #import "NppViewManager.h"
 #import "NppEditorView.h"
 
@@ -88,6 +89,9 @@ struct P110Accept {
 @interface NppPluginBridge () {
 	struct P110Stub _stubs[8];
 	int _nstubs;
+	NSString *_wineBin;
+	NSString *_stubExe;
+	int _dataPort;
 	pthread_mutex_t _lock;
 	int _dataSock;
 	int _ctrlSock;
@@ -569,6 +573,31 @@ static void *p110_accept_thread(void *arg)
 		pthread_mutex_unlock(&_lock);
 		return;
 	}
+	if ([line hasPrefix:@"INSTALL "]) {
+		// INSTALL <name> <repository> <version> — the same road the Admin
+		// dialog's button drives; the harness drives it headlessly and reads
+		// the log, which is the claim surface.
+		NSString *rest = [line substringFromIndex:8];
+		NSArray *parts = [rest componentsSeparatedByString:@" "];
+		if (parts.count >= 3)
+			[self installCatalogName:parts[0] repository:parts[1] version:parts[2]
+			                completion:^(NSString *status) {
+			blog(@"install: completion name=%s status=%s",
+			     [parts[0] UTF8String], status.UTF8String);
+			}];
+		return;
+	}
+	if ([line hasPrefix:@"REMOVE "]) {
+		NSString *trimmed = [[line substringFromIndex:7]
+		                     stringByTrimmingCharactersInSet:
+		                         [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+		const char *tb = [trimmed UTF8String];
+		size_t tl = tb ? strlen(tb) : 0;
+		blog(@"install: remove ctrl line-len=%zu trimmed-len=%zu last-byte=%02x",
+		     [line length], tl, tl ? (unsigned char)tb[tl - 1] : 0);
+		[self removeInstalled:trimmed];
+		return;
+	}
 	if ([line hasPrefix:@"PROV"]) {
 		for (NSDictionary *p in [self providers]) {
 			// Assembled with plain snprintf and written with fputs: blog()'s
@@ -668,6 +697,13 @@ static void *p110_accept_thread(void *arg)
 		return;
 	}
 	int dataPort = p110_port_of(_dataSock);
+	// The install road spawns stubs too, long after boot: the resolved paths
+	// and the port are instance state, not locals of start() (measured: the
+	// install road's first spawn failed rc=14 on a nil wine path because the
+	// assignment lived only in a patch that never landed).
+	_dataPort = dataPort;
+	_wineBin = wine;
+	_stubExe = stubexe;
 
 	// Two passes, because a stub can connect the moment it spawns: every slot
 	// must exist before any stub is alive, or a fast stub's HELLO finds an
@@ -692,37 +728,8 @@ static void *p110_accept_thread(void *arg)
 		_nstubs++;
 	}
 
-	for (int k = 0; k < n_enabled; ++k) {
-		struct P110Stub *s = &_stubs[enabled[k]];
-		char winpath[1280];
-		snprintf(winpath, sizeof winpath, "Z:%s", s->path);
-		char portbuf[16];
-		snprintf(portbuf, sizeof portbuf, "%d", dataPort);
-		std::string prefix = base + "/wine-prefix";
-		std::string wp = "WINEPREFIX=" + prefix;
-		char *argv[8] = {(char *)[wine fileSystemRepresentation],
-		                 (char *)[stubexe fileSystemRepresentation],
-		                 (char *)"--port", portbuf, (char *)"--plugin", winpath, NULL};
-		char *envp[5];
-		envp[0] = (char *)wp.c_str();
-		envp[1] = (char *)"WINEDEBUG=-all";
-		envp[2] = (char *)"PATH=/usr/bin:/bin";
-		// HOME matters: Wine's loader fails early without it and the failure
-		// is Wine's "Program Error" dialog on the user's desktop (owner report,
-		// 2026-12-26). The settings dir is the home this bridge gives its stubs.
-		std::string hm = "HOME=" + base;
-		envp[3] = (char *)hm.c_str();
-		envp[4] = NULL;
-		pid_t pid = -1;
-		int sprc = posix_spawn(&pid, argv[0], NULL, NULL, argv, envp);
-		if (sprc != 0) {
-			s->alive = 0;
-			blog(@"start: spawn failed rc=%d for %s", sprc, s->path);
-		} else {
-			s->pid = pid;
-			blog(@"start: stub=%d pid=%d plugin=%s", s->id, (int)pid, s->path);
-		}
-	}
+	for (int k = 0; k < n_enabled; ++k)
+		[self spawnStub:&_stubs[enabled[k]]];
 
 	struct P110Accept *d = (struct P110Accept *)calloc(1, sizeof *d);
 	d->self = self; d->sock = _dataSock; d->isStub = 1;
@@ -735,6 +742,41 @@ static void *p110_accept_thread(void *arg)
 	pthread_detach(t2);
 	blog(@"start: bridge up, %d slot(s), data port %d ctrl port %d",
 	     _nstubs, dataPort, p110_port_of(_ctrlSock));
+}
+
+// One stub's spawn, shared by boot and by the install road: the wine binary,
+// the stub host, the port and the plugin path, one process, logged. HOME rides
+// in the env: Wine's loader fails early without it and the failure is Wine's
+// "Program Error" dialog on the user's desktop (owner report, 2026-12-26).
+- (void)spawnStub:(struct P110Stub *)s
+{
+	char winpath[1280];
+	snprintf(winpath, sizeof winpath, "Z:%s", s->path);
+	char portbuf[16];
+	snprintf(portbuf, sizeof portbuf, "%d", _dataPort);
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+                 NppParameters::getInstance().getCmdSettingsDir().end());
+	std::string prefix = base + "/wine-prefix";
+	std::string wp = "WINEPREFIX=" + prefix;
+	char *argv[8] = {(char *)[_wineBin fileSystemRepresentation],
+	                 (char *)[_stubExe fileSystemRepresentation],
+	                 (char *)"--port", portbuf, (char *)"--plugin", winpath, NULL};
+	char *envp[5];
+	envp[0] = (char *)wp.c_str();
+	envp[1] = (char *)"WINEDEBUG=-all";
+	envp[2] = (char *)"PATH=/usr/bin:/bin";
+	std::string hm = "HOME=" + base;
+	envp[3] = (char *)hm.c_str();
+	envp[4] = NULL;
+	pid_t pid = -1;
+	int sprc = posix_spawn(&pid, argv[0], NULL, NULL, argv, envp);
+	if (sprc != 0) {
+		s->alive = 0;
+		blog(@"start: spawn failed rc=%d for %s", sprc, s->path);
+	} else {
+		s->pid = pid;
+		blog(@"start: stub=%d pid=%d plugin=%s", s->id, (int)pid, s->path);
+	}
 }
 
 - (void)stop
@@ -806,6 +848,194 @@ static void *p110_accept_thread(void *arg)
 		if (_stubs[k].alive && _stubs[k].sock >= 0)
 			p110_send(_stubs[k].sock, "NOTIFY %d\n", NPPN_FILEOPENED);
 	pthread_mutex_unlock(&_lock);
+}
+
+// ---- phase 112 — the install road ------------------------------------------
+- (NSString *)bridgeJsonPath
+{
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+                 NppParameters::getInstance().getCmdSettingsDir().end());
+	return [NSString stringWithUTF8String:(base + "/bridge.json").c_str()];
+}
+
+- (NSDictionary *)readBridgeJson
+{
+	NSData *d = [NSData dataWithContentsOfFile:[self bridgeJsonPath]];
+	if (!d)
+		return nil;
+	id j = [NSJSONSerialization JSONObjectWithData:d options:0 error:nil];
+	return [j isKindOfClass:[NSDictionary class]] ? j : nil;
+}
+
+- (void)writeBridgeJson:(NSDictionary *)dict
+{
+	NSData *d = [NSJSONSerialization dataWithJSONObject:dict options:NSJSONWritingPrettyPrinted error:nil];
+	[d writeToFile:[self bridgeJsonPath] atomically:YES];
+}
+
+- (void)installCatalogName:(NSString *)name repository:(NSString *)repository
+                   version:(NSString *)version
+                completion:(void (^)(NSString *status))done
+{
+	// The catalog's version strings carry trailing newlines (measured); the
+	// pin compares the bytes it records, so they are trimmed at the door.
+	version = [version stringByTrimmingCharactersInSet:
+	           [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	name = [name stringByTrimmingCharactersInSet:
+	        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+		blog(@"install: start name=%s version=%s url=%s",
+		     name.UTF8String ?: "?", version.UTF8String ?: "?", repository.UTF8String ?: "?");
+		std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+		                 NppParameters::getInstance().getCmdSettingsDir().end());
+		// 1. fetch
+		NSData *zip = [NSData dataWithContentsOfURL:[NSURL URLWithString:repository]
+		                                    options:0 error:nil];
+		if (!zip.length) {
+			blog(@"install: fetch-failed name=%s", name.UTF8String ?: "?");
+			if (done) done(@"fetch-failed");
+			return;
+		}
+		// 2. the pin: trust on first use, enforced thereafter. A later download
+		// of the same version whose hash moved is refused — the tamper road —
+		// and a different version re-pins, because an upgrade is a new package.
+		unsigned char md[32];
+		CC_SHA256([zip bytes], (CC_LONG)[zip length], md);
+		NSMutableString *sha = [NSMutableString stringWithCapacity:64];
+		for (int i = 0; i < 32; ++i)
+			[sha appendFormat:@"%02x", md[i]];
+		NSMutableDictionary *json = [[self readBridgeJson] mutableCopy] ?: [NSMutableDictionary dictionary];
+		NSMutableDictionary *installs = [json[@"installs"] mutableCopy] ?: [NSMutableDictionary dictionary];
+		NSDictionary *rec = installs[name];
+		if (rec && [rec[@"version"] isEqualToString:version] &&
+		    ![rec[@"sha256"] isEqualToString:sha]) {
+			blog(@"install: refused pin-mismatch name=%s recorded=%s fetched=%s",
+			     name.UTF8String ?: "?", [rec[@"sha256"] UTF8String] ?: "?", [sha UTF8String]);
+			if (done) done(@"refused-pin-mismatch");
+			return;
+		}
+		// 3. extract under the sandbox, the dll the package carries
+		NSString *dir = [NSString stringWithFormat:@"%s/bridge-installed/%s",
+		                 base.c_str(), name.UTF8String ?: "pkg"];
+		[[NSFileManager defaultManager] createDirectoryAtPath:dir
+		                      withIntermediateDirectories:YES attributes:nil error:nil];
+		NSString *zipPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
+		                     [NSString stringWithFormat:@"p112-%@.zip", name]];
+		[zip writeToFile:zipPath atomically:YES];
+		NSTask *task = [[NSTask alloc] init];
+		task.launchPath = @"/usr/bin/unzip";
+		task.arguments = @[@"-o", @"-q", zipPath, @"-d", dir];
+		[task launch];
+		[task waitUntilExit];
+		NSArray *items = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil];
+		NSString *dll = nil;
+		for (NSString *it in items)
+			if ([it.pathExtension.lowercaseString isEqualToString:@"dll"])
+				dll = [dir stringByAppendingPathComponent:it];
+		if (!dll) {
+			blog(@"install: no-dll-in-package name=%s", name.UTF8String ?: "?");
+			if (done) done(@"no-dll");
+			return;
+		}
+		// 4. record, register, spawn live
+		installs[name] = @{@"sha256": sha, @"url": repository, @"version": version,
+		                   @"path": dll};
+		NSMutableArray *plugins = [json[@"plugins"] mutableCopy] ?: [NSMutableArray array];
+		NSMutableArray *kept = [NSMutableArray array];
+		for (NSDictionary *pl in plugins)
+			if (![pl[@"name"] isEqualToString:name])
+				[kept addObject:pl];
+		[kept addObject:@{@"name": name, @"path": dll, @"enabled": @YES}];
+		json[@"plugins"] = kept;
+		json[@"installs"] = installs;
+		[self writeBridgeJson:json];
+		pthread_mutex_lock(&_lock);
+		if (_nstubs < 8) {
+			struct P110Stub *st = &_stubs[_nstubs];
+			memset(st, 0, sizeof *st);
+			st->id = _nstubs;
+			st->alive = 1;
+			st->sock = -1;
+			snprintf(st->path, sizeof st->path, "%s", [dll UTF8String]);
+			snprintf(st->name, sizeof st->name, "%s", [name UTF8String] ?: "?");
+			_nstubs++;
+			pthread_mutex_unlock(&_lock);
+			[self spawnStub:st];
+		} else {
+			pthread_mutex_unlock(&_lock);
+		}
+		blog(@"install: ok name=%s sha=%s path=%s", name.UTF8String ?: "?",
+		     [sha UTF8String], [dll UTF8String]);
+		if (done) done(@"ok");
+	});
+}
+
+- (void)removeInstalled:(NSString *)name
+{
+	blog(@"install: remove name=%s", name.UTF8String ?: "?");
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k) {
+		if (_stubs[k].alive && !strcmp(_stubs[k].name, [name UTF8String] ?: "")) {
+			if (_stubs[k].pid > 0)
+				kill(_stubs[k].pid, SIGKILL);
+			if (_stubs[k].sock >= 0) {
+				shutdown(_stubs[k].sock, SHUT_RDWR);
+				close(_stubs[k].sock);
+				_stubs[k].sock = -1;
+			}
+			_stubs[k].alive = 0;
+		}
+	}
+	pthread_mutex_unlock(&_lock);
+	NSMutableDictionary *json = [[self readBridgeJson] mutableCopy] ?: [NSMutableDictionary dictionary];
+	NSMutableArray *kept = [NSMutableArray array];
+	for (NSDictionary *pl in (json[@"plugins"] ?: [NSArray array])) {
+		BOOL match = [pl[@"name"] isEqualToString:name];
+		blog(@"install: remove filter entry=[%s] name=[%s] match=%d",
+		     [pl[@"name"] UTF8String] ?: "?", [name UTF8String] ?: "?", match);
+		if (!match)
+			[kept addObject:pl];
+	}
+	json[@"plugins"] = kept;
+	// Telemetry to its own file: the shared log's lines have been measured
+	// arriving truncated (the cause is still unknown), and a claim may not rest
+	// on a transport that cannot be trusted.
+	{
+		NSString *dbg = [NSString stringWithFormat:
+		                 @"remove-debug: name=[%s] entries=%lu kept=%lu installs-before=%lu",
+		                 [name UTF8String] ?: "?",
+		                 (unsigned long)[(json[@"plugins"] ?: @[]) count],
+		                 (unsigned long)[kept count],
+		                 (unsigned long)[(json[@"installs"] ?: @{}) count]];
+		std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+		                 NppParameters::getInstance().getCmdSettingsDir().end());
+		[dbg writeToFile:[NSString stringWithUTF8String:(base + "/remove-debug.txt").c_str()]
+		       atomically:YES encoding:NSUTF8StringEncoding error:nil];
+	}
+	NSMutableDictionary *installs = [json[@"installs"] mutableCopy];
+	[installs removeObjectForKey:name];
+	if (installs.count)
+		json[@"installs"] = installs;
+	else
+		[json removeObjectForKey:@"installs"];
+	[self writeBridgeJson:json];
+	blog(@"install: remove wrote bridge.json plugins=%lu installs=%lu",
+	     (unsigned long)[json[@"plugins"] count],
+	     (unsigned long)[(json[@"installs"] ?: @{}) count]);
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+                 NppParameters::getInstance().getCmdSettingsDir().end());
+	NSString *dir = [NSString stringWithFormat:@"%s/bridge-installed/%s",
+	                 base.c_str(), name.UTF8String ?: "pkg"];
+	[[NSFileManager defaultManager] removeItemAtPath:dir error:nil];
+	blog(@"install: removed name=%s", name.UTF8String ?: "?");
+}
+
+- (NSArray<NSDictionary *> *)installedBridged
+{
+	NSMutableArray *out = [NSMutableArray array];
+	for (NSDictionary *pl in ([self readBridgeJson][@"plugins"] ?: [NSArray array]))
+		[out addObject:@{@"name": pl[@"name"] ?: @"?", @"path": pl[@"path"] ?: @"?"}];
+	return out;
 }
 
 - (BOOL)invokeProvider:(NSInteger)idx command:(int)cmd

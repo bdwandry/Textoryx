@@ -3,6 +3,7 @@
 // Copyright (C)2025 Notepad++ macOS port contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later (derivative of Notepad++, GPL-3.0).
 #import "NppPluginsAdminDialog.h"
+#import "NppPluginBridge.h"	// Phase 112 — the install road and the Installed tab provenance
 #import "NppChromeAccessibility.h"
 #import "NppOwnedDialog.h"	// NppOwnDialogToMainWindow — the owned-dialog z-order
 
@@ -609,6 +610,17 @@ namespace
 		}
 	}
 
+	// Phase 112 — provenance: a bridged plugin is not a native bundle, so the
+	// manager never lists it. Its row is added here from the bridge's own
+	// registration, marked on the display name, so the Installed tab shows
+	// what is installed and of which kind — the marker is the claim.
+	for (NSDictionary *b in [NppPluginBridge.shared installedBridged])
+	{
+		std::wstring nm = string2wstring(std::string(((NSString *)b[@"name"]).UTF8String ?: "?"));
+		std::wstring path = string2wstring(std::string(((NSString *)b[@"path"]).UTF8String ?: ""));
+		installed->pushBack(new NppPluginUpdateInfo(path, nm + L" [bridged]"));
+	}
+
 	return YES;
 }
 
@@ -1095,9 +1107,40 @@ static long searchFromCurrentSel(const NppPluginViewList &inWhichList, const std
 
 - (void)installClicked
 {
-	// installPlugins() (:460-468) hands the checked rows to gup.exe, which
-	// downloads and unzips each plugin's repository. The port does not fetch and
-	// execute third-party code (see the header); the button is inert.
+	// Phase 112 — the road the owner commissioned. The reference hands the
+	// checked rows to gup.exe (pluginsAdmin.cpp:460-468); the port's list
+	// carries a selection, so the selected Available row is the row installed —
+	// a documented Tier-2 adaptation. The road itself lives in the bridge:
+	// download, SHA-256 pin (trust on first use, enforced thereafter), extract
+	// into the sandbox, register, spawn live. The button is no longer inert.
+	NppPluginUpdateInfo *info =
+	    _created ? _lists[NppPluginAdminListAvailable]->getPluginInfoFromUiIndex([self selectedRow])
+	             : nullptr;
+	if (!info)
+	{
+		NSLog(@"p112: install pressed with no row selected");
+		return;
+	}
+	// The catalog fields are wstring; the road takes UTF-8 NSStrings. The
+	// narrowing is exact for what these fields carry (package names, URLs and
+	// version digits are ASCII), and the pin compares the bytes it records.
+	NSString *name = [NSString stringWithUTF8String:
+	                  std::string(info->_folderName.begin(), info->_folderName.end()).c_str()];
+	NSString *repo = [NSString stringWithUTF8String:
+	                  std::string(info->_repository.begin(), info->_repository.end()).c_str()];
+	NSString *ver = [NSString stringWithUTF8String:
+	                 std::string(info->_version.toString().begin(),
+	                             info->_version.toString().end()).c_str()];
+	__weak NppPluginsAdminDialog *weakSelf = self;
+	[NppPluginBridge.shared installCatalogName:name repository:repo version:ver
+	                                completion:^(NSString *status) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			NSLog(@"p112: install completion name=%s status=%s",
+			      name.UTF8String, status.UTF8String);
+			if ([status isEqualToString:@"ok"])
+				[weakSelf loadFromPluginInfos];
+		});
+	}];
 }
 
 - (void)updateClicked
@@ -1109,6 +1152,30 @@ static long searchFromCurrentSel(const NppPluginViewList &inWhichList, const std
 // share the button, and the Deactivated tab's packages live in a second root.
 - (void)removeClicked
 {
+	// Phase 112 — the Remove road for bridged rows: kill the stub, drop the
+	// registration and the pin, delete the sandbox directory. Native rows keep
+	// the reference's road below untouched.
+	if (_currentTab == NppPluginAdminListInstalled)
+	{
+		NppPluginUpdateInfo *info =
+		    _created ? _lists[NppPluginAdminListInstalled]->getPluginInfoFromUiIndex([self selectedRow])
+		             : nullptr;
+		if (info && info->_fullFilePath.find(L"bridge-installed") != std::wstring::npos)
+		{
+			std::wstring path = info->_fullFilePath;
+			size_t pos = path.find(L"bridge-installed/");
+			std::wstring rest = pos == std::wstring::npos
+			                  ? L"" : path.substr(pos + 18);
+			size_t slash = rest.find(L'/');
+			std::wstring nm = slash == std::wstring::npos ? rest : rest.substr(0, slash);
+			[NppPluginBridge.shared removeInstalled:
+			    [NSString stringWithUTF8String:
+			      std::string(nm.begin(), nm.end()).c_str()]];
+			[self loadFromPluginInfos];
+			return;
+		}
+	}
+
 	NppPluginViewList *pList = nullptr;
 	std::wstring customRoot;
 	switch (_currentTab)

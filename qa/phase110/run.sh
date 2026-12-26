@@ -86,7 +86,7 @@ rm -f "$LOG" "$LOG2"
 ( cd /private/tmp && exec env PWD=/private/tmp NPP_QA_NO_DOCK=1 \
 	NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INST" \
 	NPP_QA_P110_WINE="$WINE_ROOT/bin/wine" NPP_QA_P110_STUB="$STUB" \
-	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null > "$LOG" 2>&1 &
+	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null >> "$LOG" 2>&1 &
 APP=$!
 sleep 3
 
@@ -232,7 +232,7 @@ rm -f "$LOG2"
 ( cd /private/tmp && exec env PWD=/private/tmp NPP_QA_NO_DOCK=1 \
 	NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INST" \
 	NPP_QA_P110_WINE="$WINE_ROOT/bin/wine" NPP_QA_P110_STUB="$STUB" \
-	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null > "$LOG2" 2>&1 &
+	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null >> "$LOG2" 2>&1 &
 APP2=$!
 sleep 3
 python3 - "$LOG2" "$ROWS" <<'PY'

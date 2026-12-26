@@ -68,6 +68,25 @@ NS_ASSUME_NONNULL_BEGIN
 // one bridged plugin by provider index. Returns YES when the stub answered.
 - (BOOL)invokeProvider:(NSInteger)idx command:(int)cmd;
 
+// Phase 112 — the install road. The owner's decision replaced the standing
+// deviation ("the port does not fetch and run third-party machine code"): the
+// port fetches INTO THE BRIDGE SANDBOX ONLY, verified, and only on the plugin
+// road. installCatalog: downloads the catalog entry's package, verifies its
+// SHA-256 against the trust-on-first-use pin recorded at first install (a
+// later download of the same version with a different hash is refused: the
+// tamper road), extracts it under <settings>/bridge-installed/, records the
+// pin, registers the plugin in bridge.json and spawns its stub live.
+// removeInstalled: kills the stub, drops the registration and the pin, and
+// deletes the directory. Both log every step; the harness reads the log.
+- (void)installCatalogName:(NSString *)name repository:(NSString *)repository
+                   version:(NSString *)version
+                completion:(void (^)(NSString *status))done;
+- (void)removeInstalled:(NSString *)name;
+
+// The Installed tab's provenance: one dictionary per bridged plugin already
+// registered, so the dialog can mark its rows without re-reading the file.
+- (NSArray<NSDictionary *> *)installedBridged;
+
 // The active view manager, assigned by the app when a window becomes current:
 // SCI answers route here, into the live editor, not into a shadow.
 @property (nonatomic, weak, nullable) id activeViewManager;

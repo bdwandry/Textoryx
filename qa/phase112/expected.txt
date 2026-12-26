@@ -1,0 +1,34 @@
+# qa/phase112 — the rows the install road must write, field by field.
+#
+# Every value is a measurement of the current build: the road is driven over
+# the bridge's control channel — the same method the Admin dialog's Install
+# button calls — and every claim is read from outside: the bridge's log,
+# bridge.json on disk, and the stub that loads when the road finishes.
+#
+# The pins worth arguing about:
+#   install ok=1          the catalog entry downloaded, its package extracted
+#                         under bridge-installed/ (the sandbox), registered in
+#                         bridge.json, and its stub spawned — the road the
+#                         owner commissioned, end to end.
+#   pin recorded=1        the SHA-256 the road recorded at first install:
+#                         trust on first use, because no trusted index exists
+#                         offline, and enforced thereafter.
+#   registered sandboxed=1  the registration's path lives under
+#                         bridge-installed/ — the fetch lands in the sandbox
+#                         and nowhere else, which is the decision's whole
+#                         shape.
+#   stub loaded=1         the registered plugin's stub came up under Wine: the
+#                         installed plugin is live, not merely recorded.
+#   pin refusal=1         the same version downloaded again with a different
+#                         hash is REFUSED — the tamper road, measured by
+#                         tampering with the pin by hand and reinstalling.
+#   remove ok=1 clean=1   the removal road killed the stub, dropped the
+#                         registration and the pin, and deleted the directory:
+#                         bridge.json comes back clean.
+
+P112: install ok=1
+P112: pin recorded=1
+P112: registered sandboxed=1
+P112: stub loaded=1
+P112: pin refusal=1
+P112: remove ok=1 clean=1

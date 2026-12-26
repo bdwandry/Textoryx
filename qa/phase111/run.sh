@@ -70,7 +70,7 @@ rm -f "$LOG"
 	NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INST" \
 	NPP_QA_P110_WINE="$WINE_ROOT/bin/wine" NPP_QA_P110_STUB="$STUB" \
 	NPP_QA_MENU_DUMP=Plugins \
-	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null > "$LOG" 2>&1 &
+	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null >> "$LOG" 2>&1 &
 APP=$!
 sleep 3
 

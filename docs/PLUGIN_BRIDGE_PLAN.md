@@ -172,6 +172,23 @@ replaced by decision record.
 *Buys.* contract item 5, and the inert button becomes honest in both
 directions.
 
+*Status — COMPLETE 2026-12-26 (phase 112, `qa/phase112`).* The road is built
+and measured: download, SHA-256 pin (trust on first use, because the catalog
+carries no hashes and no trusted index exists offline — and enforced
+thereafter: a moved hash on the same version is refused, the tamper road),
+extract under `<settings>/bridge-installed/`, register, spawn live; removal
+kills the stub, drops the registration and the pin, deletes the directory. The
+Install button is wired (the reference hands gup.exe the checked rows; the
+port's list carries a selection, so the selected row is the row installed — a
+recorded Tier-2 adaptation); the Installed tab carries provenance (`[bridged]`
+on the display name, added from the bridge's own registration because the
+manager never lists a non-native bundle); Remove routes bridged rows to the
+removal road and leaves native rows on the reference's road. Two measurements
+are recorded rather than hidden: Wine does not implement `WinVerifyTrust`, so
+Authenticode verification is not available on this road — a limitation named,
+not skipped; and the pin is trust-on-first-use by necessity, recorded as such.
+Six rows green; phase 67 green on unchanged native gates.
+
 ### Phase 113 — dialog island discipline
 
 *Scope.* Bridged plugins' dialogs render as managed islands: positioned inside
