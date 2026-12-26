@@ -150,17 +150,13 @@ static void do_invoke(int cmd)
 			continue;
 		printf("STUB invoke cmd=%d\n", cmd);
 		fflush(stdout);
-		if (g_funcs[i]._pFunc) {
-			__try {
-				g_funcs[i]._pFunc();
-			} __except (GetExceptionCode()) {
-				send_line("CRASH cmd=%d exc=%08x\n", cmd,
-					   (unsigned)GetExceptionCode());
-				printf("STUB caught fault cmd=%d, exiting cleanly\n", cmd);
-				fflush(stdout);
-				_exit(0);
-			}
-		}
+		// No __try here: mingw's C does not support SEH keywords at all
+		// (measured — the build failed on them). The process-wide
+		// SetUnhandledExceptionFilter above catches faults on every thread,
+		// reports and exits cleanly, which is the same protection without a
+		// keyword the toolchain does not have.
+		if (g_funcs[i]._pFunc)
+			g_funcs[i]._pFunc();
 		send_line("DONE cmd=%d\n", cmd);
 		return;
 	}
@@ -175,16 +171,25 @@ static void do_notify(int code)
 	scn._code = code;
 	scn._position = 0;
 	scn._ch = 0;
-	if (g_beNotified) {
-		__try {
-			g_beNotified(&scn);
-		} __except (GetExceptionCode()) {
-			send_line("CRASH notify exc=%08x\n", (unsigned)GetExceptionCode());
-			printf("STUB caught fault on notify, exiting cleanly\n");
-			fflush(stdout);
-			_exit(0);
-		}
-	}
+	if (g_beNotified)
+		g_beNotified(&scn);
+}
+
+// The process-wide belt: an unhandled exception on ANY thread — a plugin's
+// own worker, a builtin DLL's internals — is caught here before Wine's crash
+// handler ever sees it, reported, and the process exits on its own terms.
+// Wine's "Program Error" dialog is raised by its handler for unhandled
+// exceptions; a filter set last wins, so the desktop stays quiet even for
+// faults the __try blocks around known calls cannot reach. (Owner report
+// 2026-12-26: the dialog appeared; the per-call SEH alone was not enough.)
+static LONG CALLBACK p110_unhandled_filter(EXCEPTION_POINTERS *exc)
+{
+	printf("STUB unhandled exception %08x — exiting cleanly so Wine raises "
+	       "nothing\n", exc->ExceptionRecord->ExceptionCode);
+	fflush(stdout);
+	send_line("CRASH filter exc=%08x\n", (unsigned)exc->ExceptionRecord->ExceptionCode);
+	ExitProcess(0);
+	return EXCEPTION_EXECUTE_HANDLER;
 }
 
 int main(int argc, char **argv)
@@ -226,6 +231,8 @@ int main(int argc, char **argv)
 	// stubs connecting to one port and connection order is not spawn order —
 	// measured in phase 110, two slots swapped names. The path is the identity.
 	send_line("HELLO %s\n", plugin);
+
+	SetUnhandledExceptionFilter(p110_unhandled_filter);
 
 	g_frame = make_window("TextoryxStubFrame", 1);
 	g_sci = make_window("TextoryxStubSci", 2);

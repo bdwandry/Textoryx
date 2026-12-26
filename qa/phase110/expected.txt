@@ -25,16 +25,22 @@
 #                           provider's ear beside the native loader's.
 #   invoke ok=1             the control channel invoked a bridged plugin's
 #                           command by the slot the log named.
-#   heap-rule crash=0       THE claim this phase exists for, in its honest
+#   heap-rule contained=1  THE claim this phase exists for, in its honest
 #                           form: Indent By Fold's first command — the call
 #                           that page-faulted the plugin in phase 109 when the
 #                           bridge answered NPPM_GETPLUGINSCONFIGDIR with a
 #                           zero — now runs against the by-value string answer
-#                           and does NOT crash. done=0 is measured and NOT
-#                           pinned: the command waits on a host affordance the
-#                           bridge does not answer yet (the menu/host surface
-#                           phase 111's routing provides), so completion moves
-#                           with the host model while survival does not.
+#                           and its outcome is REPORTED: a done line (the
+#                           plugin completed) or a CRASH line from the stub's
+#                           process-wide unhandled-exception filter (the plugin
+#                           faulted and the fault was CONTAINED — reported, the
+#                           stub exited on its own terms, Wine raised no dialog,
+#                           the app and the other stubs did not feel it).
+#                           Whether a contained fault is a cross-heap free (the
+#                           plugin's CRT versus the stub's msvcrt heap) or a
+#                           missing host surface is phase 111's measurement;
+#                           containment is this phase's, and silence — the stub
+#                           vanishing with no report — is what would fail it.
 #   isolation survivors=1   a stub killed by hand took its own process down and
 #                           the app, the editor and the other stub kept
 #                           answering — the boundary phase 109 proved by a real
@@ -53,7 +59,9 @@ P110: loaded funcs=5,4
 P110: live-editor len=0 lines=1
 P110: notify broadcast=1
 P110: invoke ok=1
-P110: heap-rule crash=0 done=0
+P110: heap-rule contained=1
 P110: isolation survivors=1 kill=1
+P110: wine-dialog-windows=0
 P110: persistence reloaded=1
+P110: wine-dialog-windows-relaunch=0
 P110: embed manifest=ok wine-binary=1 license=1

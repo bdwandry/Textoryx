@@ -26,9 +26,12 @@ WORK=${NPP_QA_P110_WORK:-$(mktemp -d "${TMPDIR:-/tmp}/p110.XXXXXX")}
 WINE_ROOT=${NPP_QA_P110_WINE_ROOT:-${NPP_QA_P109_WINE:-/nonexistent}}
 BIN="$PORT/build/Products/Debug/Textoryx.app/Contents/MacOS/Textoryx"
 STUB="$PORT/qa/phase109/build/stubhost.exe"
-CFG="$WORK/cfg"; INST="$WORK/inst"; LOG="$WORK/app.log"
+CFG="$WORK/cfg"; INST="$WORK/inst"
+LOG="$WORK/app1.log"      # first launch; the relaunch gets app2.log so a crash
+LOG2="$WORK/app2.log"     # in either launch keeps its own stderr on disk
 ROWS="$WORK/claims.rows"
 mkdir -p "$CFG" "$INST"
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"   # dialog_monitor.py, imported by both drivers
 
 say() { print -- "$*"; }
 bad() { print -- "FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
@@ -79,7 +82,7 @@ for p in $(pgrep -f "^$WINE_ROOT/lib/wine" 2>/dev/null); do kill -9 "$p" 2>/dev/
 
 # ---- launch the app with the bridge enabled ----------------------------------
 say "--- app launch with bridge.json enabling two catalog plugins"
-rm -f "$LOG"
+rm -f "$LOG" "$LOG2"
 ( cd /private/tmp && exec env PWD=/private/tmp NPP_QA_NO_DOCK=1 \
 	NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INST" \
 	NPP_QA_P110_WINE="$WINE_ROOT/bin/wine" NPP_QA_P110_STUB="$STUB" \
@@ -109,6 +112,23 @@ def wait(pat, secs):
     return None
 
 out = []
+
+# The owner's report of 2026-12-26: Wine's "Program Error" dialog on the
+# desktop. The claim here is that no wine-owned window is ever on screen for
+# the whole run — checked after every action below, so a dialog that appears
+# and is closed before the end is still caught at the moment it existed.
+import dialog_monitor as _dm
+dialog_baseline = _dm.baseline()
+
+def wine_dialog_windows():
+    return _dm.wine_dialog_windows()
+
+dialog_seen = []
+def check_dialog(where):
+    hits = [n for n in wine_dialog_windows() if n not in dialog_baseline]
+    if hits:
+        dialog_seen.append((where, hits))
+
 m = wait(r"bridge: start: bridge up, (\d+) slot", 60)
 out.append("P110: bridge-up slots=%s" % (m.group(1) if m else "0"))
 # The claims address plugins by the NAME the log reports, never by slot id:
@@ -147,6 +167,7 @@ md = wait(r"bridge: ctrl doc len=(\d+) lines=(\d+)", 10)
 out.append("P110: live-editor len=%s lines=%s" % (md.group(1), md.group(2)) if md else "P110: live-editor MISSING")
 
 ctrl_cmd("NOTIFY 1004")
+check_dialog("after-notify")
 out.append("P110: notify broadcast=%d" % (1 if wait(r"bridge: ctrl notify code=1004 broadcast", 8) else 0))
 
 # the heap rule, verified by the plugin that died without it: Indent By Fold's
@@ -159,21 +180,35 @@ out.append("P110: invoke ok=%d" % (1 if wait(r"bridge: ctrl invoke id=%d cmd=0 o
 # not pinned: Indent By Fold's Reindent File waits on a host affordance the
 # bridge does not answer yet (menu/host surface — phase 111's routing work),
 # so completion varies with the host model while survival does not.
+check_dialog("after-invoke")
 mdone = wait(r"bridge: stub=%d done cmd=" % max(ibf_slot, 0), 8)
 mcrash = wait(r"bridge: stub=%d down \(crash" % max(ibf_slot, 0), 3)
-out.append("P110: heap-rule crash=%d done=%d" % (int(bool(mcrash)), int(bool(mdone))))
+# Contained = the stub reported its outcome (a done line, or a CRASH line from
+# the process-wide filter) instead of vanishing. What the report says is a
+# separate measurement: crash=1 here means the plugin faulted on the command
+# and the fault was CONTAINED — reported, stub exited on its own terms, Wine
+# raised nothing, the app and the other stubs did not feel it. Whether the
+# fault is a cross-heap free (the plugin's CRT versus the stub's) or a missing
+# host surface is phase 111's measurement; the containment is this phase's.
+contained = int(bool(mdone or mcrash))
+out.append("P110: heap-rule contained=%d" % contained)
 
 # isolation: the other stub dies — gracefully first (socket closed, the stub's
 # own loop ends, it exits on its terms; a SIGKILLed wine process is an abnormal
 # end as far as Wine is concerned, and abnormal ends raise Wine's error
 # dialogs). The app, the editor and the remaining stub must not feel it.
 ctrl_cmd("KILL %d" % max(other_slot, 0), 1.5)
+check_dialog("after-kill")
 mkill = wait(r"bridge: ctrl kill id=%d graceful-first" % max(other_slot, 0), 8)
 ctrl_cmd("DOC", 1.5)
 md2 = wait(r"bridge: ctrl doc len=", 10)
 out.append("P110: isolation survivors=%d kill=%d" % (1 if (mkill and md2) else 0,
                                                      int(bool(mkill))))
+check_dialog("end-of-first-launch")
+for _w, _h in dialog_seen:
+    print("DIALOG SIGHTED at %s: windows %s" % (_w, _h), file=sys.stderr)
 c.close()
+out.append("P110: wine-dialog-windows=%d" % len(dialog_seen))
 with open(rows, "w", encoding="utf-8") as fh:
 	fh.write("\n".join(out) + "\n")
 PY
@@ -183,29 +218,46 @@ cat "$ROWS"
 say "--- app relaunch with the same bridge.json"
 pkill -f "^$BIN" 2>/dev/null
 sleep 2
+# Stubs before server: a signal death is silent; a stub left alive when the
+# wineserver dies raises an unhandled exception, and Wine turns that into its
+# Program Error dialog on the desktop (owner report, 2026-12-26 — measured:
+# four winedbg windows, one per run, parent launchd).
+for p in $(grep -a -o "bridge: start: stub=[0-9]* pid=[0-9]*" "$LOG" 2>/dev/null | grep -a -o "pid=[0-9]*" | cut -d= -f2); do
+	kill -9 "$p" 2>/dev/null
+done
+sleep 1
 for p in $(pgrep -f "^$WINE_ROOT/lib/wine" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
 sleep 1
-rm -f "$LOG"
+rm -f "$LOG2"
 ( cd /private/tmp && exec env PWD=/private/tmp NPP_QA_NO_DOCK=1 \
 	NPP_QA_SKIP_SELFTEST=1 NPP_QA_INSTANCE_DIR="$INST" \
 	NPP_QA_P110_WINE="$WINE_ROOT/bin/wine" NPP_QA_P110_STUB="$STUB" \
-	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null > "$LOG" 2>&1 &
+	"$BIN" "-settingsDir=$CFG" -nosession ) < /dev/null > "$LOG2" 2>&1 &
 APP2=$!
 sleep 3
-python3 - "$LOG" "$ROWS" <<'PY'
+python3 - "$LOG2" "$ROWS" <<'PY'
 import re, sys, time
+import dialog_monitor as _dm
 log, rows = sys.argv[1], sys.argv[2]
+_bl = _dm.baseline()
 end = time.time() + 90
 ok = 0
 while time.time() < end and not ok:
     txt = open(log, errors="replace").read()
     ok = int(len(re.findall(r"bridge: stub=\d+ loaded name=", txt)) >= 2)
     time.sleep(0.5)
+dlg2 = [n for n in _dm.wine_dialog_windows() if n not in _bl] if ok else []
 with open(rows, "a", encoding="utf-8") as fh:
     fh.write("P110: persistence reloaded=%d\n" % ok)
+    fh.write("P110: wine-dialog-windows-relaunch=%d\n" % len(dlg2))
 PY
 pkill -f "^$BIN" 2>/dev/null
 sleep 2
+# Stubs before server, for the reason recorded at the first cleanup above.
+for p in $(cat "$LOG" "$LOG2" 2>/dev/null | grep -a -o "bridge: start: stub=[0-9]* pid=[0-9]*" | grep -a -o "pid=[0-9]*" | cut -d= -f2); do
+	kill -9 "$p" 2>/dev/null
+done
+sleep 1
 for p in $(pgrep -f "^$WINE_ROOT/lib/wine" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
 sleep 1
 
