@@ -96,7 +96,11 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # Phase 83's two documents are the ones a stranger reads first, which is
          # exactly why they are inside the gate rather than beside it: a handover
          # nobody checks is a set of instructions somebody will follow.
-         "docs/HANDOVER.md", "docs/RELEASE_NOTES.md"]
+         "docs/HANDOVER.md", "docs/RELEASE_NOTES.md",
+         # The plugin-bridge plan (owner commission, 2026-12-25) carries the phase
+         # set and the interface contract the bridge phases are judged against; a
+         # plan outside this list is a plan nothing checks.
+         "docs/PLUGIN_BRIDGE_PLAN.md"]
 
 PHASE_COUNT = 109				# Phase 0 .. Phase 108. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
@@ -1020,6 +1024,11 @@ DOC_WHY = {
 	"docs/PLUGIN_API.md": ("the API itself: the six-export ABI, every `NPPM_*` and "
 	                       "`NPPN_*`, and the port's `.bundle` design"),
 	"docs/PLUGIN_MIGRATION.md": ("porting an existing Windows plugin, edit by edit"),
+	"docs/PLUGIN_BRIDGE_PLAN.md": ("**the plan, not a record.** The owner's 2026-12-25 "
+	                              "commission: Windows-plugin compatibility through a "
+	                              "mirror-host bridge over Wine — the architecture, the "
+	                              "seven-item interface contract, and phases 109 onward "
+	                              "with each phase's gates named before its deliverables"),
 	"docs/PORTING_CONVENTIONS.md": ("how the port copies code: copy-first, documented "
 	                                "diffs, the port tiers, `NppCore` purity"),
 	"docs/BUILD.md": ("build, run and QA: XcodeGen, the targets, the harness family, and "

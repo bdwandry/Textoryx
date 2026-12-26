@@ -420,6 +420,7 @@ the others when a specific question bites.
 | [docs/PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md) | **new in Phase 80.** Writing a plugin for this port: the layout, the tasks, the build, the debugging |
 | [docs/PLUGIN_API.md](PLUGIN_API.md) | the API itself: the six-export ABI, every `NPPM_*` and `NPPN_*`, and the port's `.bundle` design |
 | [docs/PLUGIN_MIGRATION.md](PLUGIN_MIGRATION.md) | porting an existing Windows plugin, edit by edit |
+| [docs/PLUGIN_BRIDGE_PLAN.md](PLUGIN_BRIDGE_PLAN.md) | **the plan, not a record.** The owner's 2026-12-25 commission: Windows-plugin compatibility through a mirror-host bridge over Wine — the architecture, the seven-item interface contract, and phases 109 onward with each phase's gates named before its deliverables |
 | [docs/PORTING_CONVENTIONS.md](PORTING_CONVENTIONS.md) | how the port copies code: copy-first, documented diffs, the port tiers, `NppCore` purity |
 | [docs/BUILD.md](BUILD.md) | build, run and QA: XcodeGen, the targets, the harness family, and the package that leaves this machine |
 | [docs/PACKAGING.md](PACKAGING.md) | **new in Phase 81.** The artifact: the signed bundle, the DMG and the portable zip — the install map against the reference's own installer, the seal, the entitlements, and what a sealed bundle costs the reference's behaviour |

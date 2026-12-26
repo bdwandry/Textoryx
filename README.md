@@ -40,6 +40,7 @@ written by hand.
 | [`docs/PLUGIN_API.md`](docs/PLUGIN_API.md) | The plugin system: the six-export ABI, the `NPPM_*`/`NPPN_*` channels, and the port's `.bundle` design (loader, host, index, the worked example) |
 | [`docs/PLUGIN_DEVELOPMENT.md`](docs/PLUGIN_DEVELOPMENT.md) | Writing a new plugin for this port: the layout, the six exports, the build target, installing, debugging, and what will not work |
 | [`docs/PLUGIN_MIGRATION.md`](docs/PLUGIN_MIGRATION.md) | Migrating a Windows plugin to the port — what changes, what the compiler catches, and what has no answer here |
+| [`docs/PLUGIN_BRIDGE_PLAN.md`](docs/PLUGIN_BRIDGE_PLAN.md) | The plan, not a record: Windows-plugin compatibility through a mirror-host bridge over Wine — architecture, the seven-item interface contract, and phases 109 onward with their gates |
 | [`docs/PORTING_CONVENTIONS.md`](docs/PORTING_CONVENTIONS.md) | Rules for porting: copy-first, minimal documented diffs, port tiers, `NppCore` purity, licensing |
 | [`docs/BUILD.md`](docs/BUILD.md) | Build/run/QA guide: XcodeGen flow, targets, `tools/build_and_screenshot.sh`, troubleshooting, packaging |
 | [`docs/PACKAGING.md`](docs/PACKAGING.md) | Phase 81: the signed `.app`, the DMG and the portable zip — the install map, the seal, the entitlements, and what a sealed bundle costs the reference's behaviour |

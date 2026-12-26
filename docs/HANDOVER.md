@@ -399,6 +399,25 @@ the user's plugin tree and `session.xml` are byte-identical afterwards. What rem
 any given Windows plugin is its own recompile — the work of whoever owns that plugin, not
 of this port. The owner confirmed this disposition on 2026-12-25.
 
+**Owner decision (2026-12-25): the plugin ceiling gets a door, not a demolition.** The owner
+commissioned Windows-plugin compatibility as a feature: a mirror-host bridge over free Wine —
+not CrossOver, which is a paid shell around Wine and stays out of it. A PE plugin runs inside a
+Wine helper whose minimal host stub answers the plugin's Win32 and Notepad++ calls over IPC as
+the native application does, so the plugin's behaviour — commands, edits, menus, lifecycle —
+executes against the real editor and no separate Windows Notepad++ is ever launched for it. The
+plugin's own dialogs may remain Windows-flavoured islands inside the app window; the end result
+must still interface cleanly with the application, against a seven-item contract. The native
+plugin path and its ABI are additive by law: the bridge is a second provider, the Mach-O loader
+and every gate on it untouched. The translation engine beneath Wine is a rental — Rosetta today,
+whatever Wine upstream adopts when Rosetta's deprecation lands — and no part of the plan may
+depend on Rosetta permanently; embedding Box86/Box64 or FEX is the funded fallback, reached for
+only if upstream's answer disappoints and the ecosystem justifies the fork. The phase set, the
+contract and each phase's gates are in [`PLUGIN_BRIDGE_PLAN.md`](PLUGIN_BRIDGE_PLAN.md); the
+phases enter [`PHASE_LOG.md`](PHASE_LOG.md) only when measured. The paragraph above still stands
+for what it measured: a prebuilt PE image still does not load into the native process, and a
+plugin that stays native still waits on its owner's recompile — the bridge is a second door
+beside that wall, not a replacement for it.
+
 ## Release state, signing, and what a Developer ID changes
 
 The artifacts under `build/pkg/` are signed with the identity `-`: **ad-hoc**. They
