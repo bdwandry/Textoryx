@@ -88,8 +88,8 @@ inline constexpr const wchar_t* NppReleasesUrl =
 // Both facts are in the one line the About dialog shows. That is deliberate — a
 // reader who is given only the port's number cannot tell which product it is,
 // and a reader given only "8.9.9.1" will look for a Windows updater that is not here.
-inline constexpr const wchar_t* NppPortVersion = L"1.2.0";
-inline constexpr const char* NppPortVersionUtf8 = "1.2.0";
+inline constexpr const wchar_t* NppPortVersion = L"1.2.1";
+inline constexpr const char* NppPortVersionUtf8 = "1.2.1";
 
 // What the parenthetical half of a version display should say about the OTHER
 // number. macOS's standard About panel builds its line as
