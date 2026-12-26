@@ -1,0 +1,45 @@
+# qa/phase109 — the rows the prototype must write, field by field.
+#
+# Every value here is a measurement of the current build against three real PE
+# plugins from the catalog (Auto Detect Indention 2.3, Indent By Fold 0.7.3,
+# Elastic Tabstops 1.5.0), read from outside: the daemon's log and the window
+# server. The zeros and the ones are both claims — a zero that moved would be a
+# plugin that started doing something, and a one that moved would be a bridge
+# that stopped carrying it.
+#
+# The pins worth arguing about:
+#   exports=6 on all three   contract item 7: the six-export ABI resolved and
+#                            untouched — setInfo, getName, getFuncsArray,
+#                            beNotified, messageProc, isUnicode, from a PE image
+#                            the port never compiled.
+#   funcs=4 / 5 / 12         each plugin's own function list, through the
+#                            bridge: the command surface the Windows host would
+#                            have put in the menu bar.
+#   sci-calls=0 on both notifications   Auto Detect Indention stays silent on
+#                            NPPN_READY and NPPN_FILEOPENED: its trigger is not
+#                            the document-arrival notification. Measured, not
+#                            assumed; phase 110 discovers triggers by measurement.
+#   invoke ... changed=0 done=0   Indent By Fold's first command faults before
+#                            editing: it queried NPPM_GETPLUGINSCONFIGDIR
+#                            (NPPMSG+46), a string-returning message the bridge
+#                            cannot answer across two heaps, took the 0, and
+#                            dereferenced. The wall is measured by name.
+#   isolation ... survivors-answer=1   contract item 4, proven by a REAL crash:
+#                            Indent By Fold's page fault took its own wine
+#                            process down and the daemon, the native document
+#                            and the other two stubs kept answering.
+#   onscreen-wine-windows=1  contract item 6's caveat, measured: the one
+#                            on-screen window is WINE'S OWN CRASH DEBUGGER,
+#                            raised by the plugin fault above — a Wine artifact,
+#                            not a plugin-owned window. The plugins themselves
+#                            put nothing on screen. Phase 110 suppresses the
+#                            debugger dialog before anything ships.
+
+P109: loaded stub=0 name=Auto Detect Indention funcs=4 exports=6 cmds=0,0,0,0,
+P109: loaded stub=1 name=&Indent By Fold funcs=5 exports=6 cmds=0,0,0,0,0,
+P109: loaded stub=2 name=Elastic Tabstops funcs=12 exports=6 cmds=0,0,0,0,0,0,0,0,0,0,0,0,
+P109: notify stub=0 code=1001 sci-calls=0
+P109: notify stub=0 code=1004 sci-calls=0
+P109: invoke stub=1 cmd=0 before-len=20 after-len=20 changed=0 done=0
+P109: isolation killed=1 survivors-answer=1
+P109: onscreen-wine-windows=1

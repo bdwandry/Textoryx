@@ -102,7 +102,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # plan outside this list is a plan nothing checks.
          "docs/PLUGIN_BRIDGE_PLAN.md"]
 
-PHASE_COUNT = 109				# Phase 0 .. Phase 108. 84 was the count when the pipeline
+PHASE_COUNT = 110				# Phase 0 .. Phase 109. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
@@ -151,6 +151,11 @@ PHASE_COUNT = 109				# Phase 0 .. Phase 108. 84 was the count when the pipeline
                             # said so. It is ported now, and the row that said "no
                             # counterpart" lost the egg - and, on the same reading, the
                             # -systemtray flag Phase 70's tray already answers.
+                             # Phase 109 (2026-12-26) is the first phase of the owner's
+                             # plugin-commission feature: the mirror-host prototype
+                             # carrying three real PE plugins against the native
+                             # document, with the go/no-go measurement and the walls it
+                             # found recorded in qa/phase109 and PHASE_LOG.
 
 # How many citations may name nothing in the file they cite. Every one of them is printed
 # for a human to read, because a sentence that compares two products can cite either side:
