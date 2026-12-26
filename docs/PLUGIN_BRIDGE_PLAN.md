@@ -13,8 +13,19 @@ not a change.
 
 From the 2026-12-25 conversation, in the owner's terms:
 
-1. **Wine, not CrossOver.** The compatibility layer is Wine (LGPL, free);
-   CrossOver is a paid shell around it and does not enter the picture.
+1. **Wine, not CrossOver — and baked in.** The compatibility layer is Wine
+   (LGPL, free); CrossOver is a paid shell around it and does not enter the
+   picture. The owner's amendment of 2026-12-25: Wine ships **inside the
+   artifact** — no external sources at runtime, no software for a user to
+   install. A user downloads the release and runs it; the bridge's helper
+   process runs the Wine bundle that travels with the app. Consequences the
+   phases must carry: the Wine bundle is fetched at *build* time from a pinned
+   official build with its SHA-256 recorded, embedded in the app bundle
+   (phase 110), signed with the app (phase 110), and license-compliant — LGPL
+   text beside it, the bundle replaceable by the user (phase 112's packaging
+   scope); the release artifacts carry its size, measured and stated, not
+   estimated (phase 112). The repository does not carry the Wine binary: a
+   two-hundred-megabyte tarball in git is not "baked in", it is buried.
 2. **Plugins must interact with the app as if native.** No separate Windows
    Notepad++ is ever launched for a plugin. The plugin's behaviour — commands,
    edits, menus, messages, lifecycle — executes against the real native editor.

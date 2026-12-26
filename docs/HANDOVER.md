@@ -401,7 +401,12 @@ of this port. The owner confirmed this disposition on 2026-12-25.
 
 **Owner decision (2026-12-25): the plugin ceiling gets a door, not a demolition.** The owner
 commissioned Windows-plugin compatibility as a feature: a mirror-host bridge over free Wine —
-not CrossOver, which is a paid shell around Wine and stays out of it. A PE plugin runs inside a
+not CrossOver, which is a paid shell around Wine and stays out of it — and, by amendment the
+same day, **Wine baked into the artifact**: no external sources at runtime and nothing for a
+user to install, the helper process running the Wine bundle that travels with the app, fetched
+at build time from a pinned official build with its SHA-256 recorded, signed with the app and
+license-compliant (LGPL text beside it, the bundle replaceable), its size measured and stated
+on the release rather than estimated. The repository does not carry the Wine binary. A PE plugin runs inside a
 Wine helper whose minimal host stub answers the plugin's Win32 and Notepad++ calls over IPC as
 the native application does, so the plugin's behaviour — commands, edits, menus, lifecycle —
 executes against the real editor and no separate Windows Notepad++ is ever launched for it. The
