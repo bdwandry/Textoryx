@@ -163,16 +163,16 @@ mdone = wait(r"bridge: stub=%d done cmd=" % max(ibf_slot, 0), 8)
 mcrash = wait(r"bridge: stub=%d down \(crash" % max(ibf_slot, 0), 3)
 out.append("P110: heap-rule crash=%d done=%d" % (int(bool(mcrash)), int(bool(mdone))))
 
-# isolation: kill stub 0's process; the app, the editor and stub 1 keep working.
-mp = wait(r"bridge: start: stub=%d pid=(\d+)" % max(other_slot, 0), 10)
-if mp:
-    subprocess.run(["kill", "-9", mp.group(1)], capture_output=True)
-    time.sleep(1.5)
-    ctrl_cmd("DOC", 1.5)
-    md2 = wait(r"bridge: ctrl doc len=", 10)
-    out.append("P110: isolation survivors=%d" % (1 if md2 else 0))
-else:
-    out.append("P110: isolation survivors=0")
+# isolation: the other stub dies — gracefully first (socket closed, the stub's
+# own loop ends, it exits on its terms; a SIGKILLed wine process is an abnormal
+# end as far as Wine is concerned, and abnormal ends raise Wine's error
+# dialogs). The app, the editor and the remaining stub must not feel it.
+ctrl_cmd("KILL %d" % max(other_slot, 0), 1.5)
+mkill = wait(r"bridge: ctrl kill id=%d graceful-first" % max(other_slot, 0), 8)
+ctrl_cmd("DOC", 1.5)
+md2 = wait(r"bridge: ctrl doc len=", 10)
+out.append("P110: isolation survivors=%d kill=%d" % (1 if (mkill and md2) else 0,
+                                                     int(bool(mkill))))
 c.close()
 with open(rows, "w", encoding="utf-8") as fh:
 	fh.write("\n".join(out) + "\n")

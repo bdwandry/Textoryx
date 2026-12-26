@@ -439,6 +439,30 @@ static void *p110_accept_thread(void *arg)
 		blog(@"ctrl notify code=%d broadcast", code);
 		return;
 	}
+	if ([line hasPrefix:@"KILL "]) {
+		int id = 0;
+		sscanf([line UTF8String], "KILL %d", &id);
+		pthread_mutex_lock(&_lock);
+		if (id >= 0 && id < _nstubs) {
+			struct P110Stub *s = &_stubs[id];
+			if (s->sock >= 0) {
+				shutdown(s->sock, SHUT_RDWR);
+				close(s->sock);
+				s->sock = -1;
+			}
+			blog(@"ctrl kill id=%d graceful-first", id);
+		}
+		pthread_mutex_unlock(&_lock);
+		usleep(700000);
+		pthread_mutex_lock(&_lock);
+		if (id >= 0 && id < _nstubs && _stubs[id].pid > 0) {
+			kill(_stubs[id].pid, SIGKILL);
+			_stubs[id].alive = 0;
+			blog(@"ctrl kill id=%d signal-after-grace", id);
+		}
+		pthread_mutex_unlock(&_lock);
+		return;
+	}
 	if ([line hasPrefix:@"DOC"]) {
 		blog(@"ctrl doc len=%ld lines=%ld",
 		     p110_sci_live(SCI_GETLENGTH, 0, 0),
@@ -534,11 +558,16 @@ static void *p110_accept_thread(void *arg)
 		char *argv[8] = {(char *)[wine fileSystemRepresentation],
 		                 (char *)[stubexe fileSystemRepresentation],
 		                 (char *)"--port", portbuf, (char *)"--plugin", winpath, NULL};
-		char *envp[4];
+		char *envp[5];
 		envp[0] = (char *)wp.c_str();
 		envp[1] = (char *)"WINEDEBUG=-all";
 		envp[2] = (char *)"PATH=/usr/bin:/bin";
-		envp[3] = NULL;
+		// HOME matters: Wine's loader fails early without it and the failure
+		// is Wine's "Program Error" dialog on the user's desktop (owner report,
+		// 2026-12-26). The settings dir is the home this bridge gives its stubs.
+		std::string hm = "HOME=" + base;
+		envp[3] = (char *)hm.c_str();
+		envp[4] = NULL;
 		pid_t pid = -1;
 		int sprc = posix_spawn(&pid, argv[0], NULL, NULL, argv, envp);
 		if (sprc != 0) {
@@ -570,10 +599,22 @@ static void *p110_accept_thread(void *arg)
 	_running = NO;
 	pthread_mutex_lock(&_lock);
 	for (int k = 0; k < _nstubs; ++k) {
+		// Graceful first: closing the socket ends the stub's recv loop and it
+		// exits on its own terms; a SIGKILLed wine process is an abnormal end
+		// as far as Wine is concerned, and abnormal ends are what raise Wine's
+		// error dialogs. The signal is the last resort after the grace.
+		if (_stubs[k].sock >= 0) {
+			shutdown(_stubs[k].sock, SHUT_RDWR);
+			close(_stubs[k].sock);
+			_stubs[k].sock = -1;
+		}
+	}
+	pthread_mutex_unlock(&_lock);
+	usleep(500000);
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k) {
 		if (_stubs[k].pid > 0)
 			kill(_stubs[k].pid, SIGKILL);
-		if (_stubs[k].sock >= 0)
-			close(_stubs[k].sock);
 	}
 	_nstubs = 0;
 	pthread_mutex_unlock(&_lock);

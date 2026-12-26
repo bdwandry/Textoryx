@@ -138,8 +138,11 @@ static PFN_beNotified g_beNotified = NULL;
 
 // invoke one command. A plugin that faults faults HERE: its process dies, the
 // daemon sees the socket close and marks the stub down, and the other stubs
-// keep answering — the process is the isolation boundary, so no SEH is needed
-// or available. A DONE line only ever appears for a call that survived.
+// keep answering — the process is the isolation boundary. The catch is not
+// only isolation: an unhandled exception inside the Wine process is what raises
+// Wine's own "Program Error" dialog on the user's desktop (owner report,
+// 2026-12-26), so a plugin that faults is caught here, reported, and the
+// process exits on its own terms — Wine never sees an abnormal end.
 static void do_invoke(int cmd)
 {
 	for (int i = 0; i < g_nfuncs; ++i) {
@@ -147,8 +150,17 @@ static void do_invoke(int cmd)
 			continue;
 		printf("STUB invoke cmd=%d\n", cmd);
 		fflush(stdout);
-		if (g_funcs[i]._pFunc)
-			g_funcs[i]._pFunc();
+		if (g_funcs[i]._pFunc) {
+			__try {
+				g_funcs[i]._pFunc();
+			} __except (GetExceptionCode()) {
+				send_line("CRASH cmd=%d exc=%08x\n", cmd,
+					   (unsigned)GetExceptionCode());
+				printf("STUB caught fault cmd=%d, exiting cleanly\n", cmd);
+				fflush(stdout);
+				_exit(0);
+			}
+		}
 		send_line("DONE cmd=%d\n", cmd);
 		return;
 	}
@@ -163,8 +175,16 @@ static void do_notify(int code)
 	scn._code = code;
 	scn._position = 0;
 	scn._ch = 0;
-	if (g_beNotified)
-		g_beNotified(&scn);
+	if (g_beNotified) {
+		__try {
+			g_beNotified(&scn);
+		} __except (GetExceptionCode()) {
+			send_line("CRASH notify exc=%08x\n", (unsigned)GetExceptionCode());
+			printf("STUB caught fault on notify, exiting cleanly\n");
+			fflush(stdout);
+			_exit(0);
+		}
+	}
 }
 
 int main(int argc, char **argv)

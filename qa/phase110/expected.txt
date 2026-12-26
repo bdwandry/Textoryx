@@ -54,6 +54,6 @@ P110: live-editor len=0 lines=1
 P110: notify broadcast=1
 P110: invoke ok=1
 P110: heap-rule crash=0 done=0
-P110: isolation survivors=1
+P110: isolation survivors=1 kill=1
 P110: persistence reloaded=1
 P110: embed manifest=ok wine-binary=1 license=1
