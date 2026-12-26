@@ -10,7 +10,8 @@
 #import "NppDarkModeSupport.h"  // Phase 103 — nppCurrentAppearanceToken (the helper's palette)
 
 #import "NppEditorView.h"    // Notepad++ editor view (macOS equiv. of ScintillaEditView)
-#import "NppViewManager.h"   // dual view machinery (macOS equiv. of Notepad_plus's)
+#import "NppViewManager.h"
+#import "NppPluginBridge.h"   // dual view machinery (macOS equiv. of Notepad_plus's)
 #import "NppMenuBarView.h"       // in-window Windows-style menu bar (Phase 11)
 #import "NppChromeAccessibility.h" // drawn-chrome accessibility + dialog key loops (Phase 79)
 #import <objc/message.h>            // the create seams of dialogs that build on demand
@@ -1040,6 +1041,10 @@ private:
 	                                                    subEditor:self.subEditor
 	                                                    splitView:self.splitView];
 	self.viewManager.delegate = self;
+	// Phase 110 — the bridge provider answers SCI against the LIVE editor:
+	// the bridge holds this manager weakly and routes every Scintilla code the
+	// bridged plugins send into it. The native loader never sees this line.
+	NppPluginBridge.shared.activeViewManager = self.viewManager;
 
 	// Phase 15: the owner-drawn document tab bars (TabBarPlus::drawItem port)
 	// — one per pane, rendering that pane's NppDocTabModel. The model
@@ -1165,6 +1170,11 @@ private:
 	// init(nppData) + loadPlugins (Notepad_plus.cpp:536-540). It runs before any
 	// view or menu is built, so the Plugins menu (Phase 64) has its commands.
 	[self bootstrapPlugins];
+	// Phase 110 — the bridge provider boots AFTER the native loader has had its
+	// turn: native-first, bridged-second, never bridged by default. A missing
+	// Wine, a missing bridge.json or a spawn failure is logged and the native
+	// path carries on; nothing here can keep the app from booting.
+	[NppPluginBridge.shared start];
 	// Notepad_plus_Window.cpp:112-120 — `-pluginMessage=` (winmain.cpp:778-785)
 	// reaches the plugins as NPPN_CMDLINEPLUGINMSG right after the window exists,
 	// which for the port is right after the loader is built: the notification is
@@ -22464,6 +22474,8 @@ static void nppUpdaterFSEventsCallback(ConstFSEventStreamRef streamRef,
 
 - (void)applicationWillTerminate:(NSApplication *)sender
 {
+	// Phase 110 — the bridge's stubs die with the app, one kill each, logged.
+	[NppPluginBridge.shared stop];
 	NSLog(@"p21: applicationWillTerminate");
 	// The Phase-21 slice of the quit tail (NppBigSwitch.cpp:3030-3036):
 	// saveLRFL + saveConfig_xml — since Phase 24 it runs inside

@@ -26,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include "abi.h"
 
 static SOCKET g_sock = INVALID_SOCKET;
@@ -71,7 +72,10 @@ static char *recv_line(void)
 	}
 }
 
-// Synchronous request: send a line, read the RESULT line, return its value.
+// Synchronous request: send a line, read the answer. "RESULT <v>" is a value;
+// "STR <text>" is the heap rule of phase 110 — the string arrives BY VALUE and
+// the stub allocates the UTF-16 copy here, on the Wine heap the plugin's own
+// free() releases. No pointer ever crosses the boundary in either direction.
 static LRESULT_T fwd(const char *kind, unsigned int code, WPARAM_T w, LPARAM_T l)
 {
 	if (send_line("%s %u %llu %lld\n", kind, code, (unsigned long long)w,
@@ -80,6 +84,17 @@ static LRESULT_T fwd(const char *kind, unsigned int code, WPARAM_T w, LPARAM_T l
 	char *r = recv_line();
 	if (!r)
 		return 0;
+	if (!strncmp(r, "STR ", 4)) {
+		const char *s = r + 4;
+		int wn = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+		if (wn <= 0)
+			return 0;
+		wchar_t *buf = (wchar_t *)malloc((size_t)wn * sizeof(wchar_t));
+		if (!buf)
+			return 0;
+		MultiByteToWideChar(CP_UTF8, 0, s, -1, buf, wn);
+		return (LRESULT_T)(uintptr_t)buf;
+	}
 	return (LRESULT_T)strtoll(r + 7, NULL, 10);   // "RESULT "
 }
 
@@ -187,6 +202,10 @@ int main(int argc, char **argv)
 	DWORD timeout = 60000;
 	setsockopt(g_sock, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout,
 	           sizeof timeout);
+	// Identify by the plugin we were spawned with: the app's bridge has several
+	// stubs connecting to one port and connection order is not spawn order —
+	// measured in phase 110, two slots swapped names. The path is the identity.
+	send_line("HELLO %s\n", plugin);
 
 	g_frame = make_window("TextoryxStubFrame", 1);
 	g_sci = make_window("TextoryxStubSci", 2);

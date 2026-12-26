@@ -123,6 +123,7 @@
 		20B639CEB6F8A174965DCA9C /* fav-root-open-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 03E81E0F9E3C3EE73D557F00 /* fav-root-open-light.png */; };
 		20FD05EE5186B43A38234362 /* NppPluginsAdminDialog.mm in Sources */ = {isa = PBXBuildFile; fileRef = BE3BA85B260FEDFBBB1A11A7 /* NppPluginsAdminDialog.mm */; };
 		2137987DEC2B07F625F980AB /* KeyMap.cxx in Sources */ = {isa = PBXBuildFile; fileRef = 9744F3BBA596A8FEEA79461B /* KeyMap.cxx */; };
+		215BC42F5946FCB10B9183CF /* NppPluginBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = C41B528CA3E9713C3780D770 /* NppPluginBridge.mm */; };
 		2183FFB98027DD937BFF695C /* fil-zoomIn_off-dark@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 42EE89DF5373ED65A9A17B1E /* fil-zoomIn_off-dark@2x.png */; };
 		2201EC45C7EDAACE4F83F28C /* std-copy@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = FE4EB5AF917148D61F665118 /* std-copy@2x.png */; };
 		22021A1F7059AD591BBB35E3 /* libLexillaLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EDFEEB30050D70C977ECDAD0 /* libLexillaLib.a */; };
@@ -1335,6 +1336,7 @@
 		4EF508EB38A6F965B69B8CB3 /* reg-zoomIn_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-zoomIn_off@2x.png"; sourceTree = "<group>"; };
 		4F255015B17ED6B0AB8E7E85 /* reg-syncV_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncV_off@2x.png"; sourceTree = "<group>"; };
 		4F3703077F9E44BE4AB5FD02 /* reg-syncH_dis@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-syncH_dis@2x.png"; sourceTree = "<group>"; };
+		4F5AC9F62B8BB20A2AD4C3B1 /* NppPluginBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NppPluginBridge.h; sourceTree = "<group>"; };
 		4FB55F3B372BA168A3740152 /* reg-udl_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-udl_off@2x.png"; sourceTree = "<group>"; };
 		4FC049245636DAD27E384C0F /* LangGreekModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LangGreekModel.cpp; sourceTree = "<group>"; };
 		4FF562E752E6F03D7008FEAF /* fil-find_off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fil-find_off.png"; sourceTree = "<group>"; };
@@ -1893,6 +1895,7 @@
 		C35BD007FD545D0647213821 /* windows.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = windows.h; sourceTree = "<group>"; };
 		C37D8ABD62019681EC048110 /* Lexilla.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Lexilla.h; sourceTree = "<group>"; };
 		C401F657494A30A11DA3B0E3 /* reg-docList_off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "reg-docList_off@2x.png"; sourceTree = "<group>"; };
+		C41B528CA3E9713C3780D770 /* NppPluginBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = NppPluginBridge.mm; sourceTree = "<group>"; };
 		C4667B598D5BD48821A21917 /* WindowsVKCodes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WindowsVKCodes.h; sourceTree = "<group>"; };
 		C46BE08AD7DBB9AF2D51E8FB /* std-funcList.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "std-funcList.png"; sourceTree = "<group>"; };
 		C485D8EF0E77B04CEF6D90E5 /* LexerModule.cxx */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LexerModule.cxx; sourceTree = "<group>"; };
@@ -3566,6 +3569,8 @@
 				5B5F5F03B6B8D11E3966A5F0 /* NppMenuPopupController.mm */,
 				EDCC4BE33BB0276A2D0EDAFA /* NppOwnedDialog.h */,
 				AC20E316D22B0A27DF9871E4 /* NppOwnedDialog.mm */,
+				4F5AC9F62B8BB20A2AD4C3B1 /* NppPluginBridge.h */,
+				C41B528CA3E9713C3780D770 /* NppPluginBridge.mm */,
 				96C8F771F311EE3D2D12AE2D /* NppPluginDockPanel.h */,
 				9F4E5F8CC230342ACEBC08B3 /* NppPluginDockPanel.mm */,
 				15C286389AC25E0D6A72CA1E /* NppPluginMessages.h */,
@@ -4616,6 +4621,7 @@
 				19F7BE78993BAF5BAB51550A /* NppMenuBarView.mm in Sources */,
 				6C617CFFD541FD8845E1C0A6 /* NppMenuPopupController.mm in Sources */,
 				439B37E7E8985B5C788036F8 /* NppOwnedDialog.mm in Sources */,
+				215BC42F5946FCB10B9183CF /* NppPluginBridge.mm in Sources */,
 				069FA9DE1B22FBD11E504098 /* NppPluginDockPanel.mm in Sources */,
 				6863144F25FD4E955A65785C /* NppPluginMessages.mm in Sources */,
 				20FD05EE5186B43A38234362 /* NppPluginsAdminDialog.mm in Sources */,

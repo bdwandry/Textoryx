@@ -60,6 +60,7 @@ two disagree.
 
 import argparse
 import hashlib
+import embed_wine
 import json
 import os
 import plistlib
@@ -296,6 +297,21 @@ def cmd_stage(args, plan=None):
 	# that). Everything in this file that copies or packs a bundle uses ditto.
 	run(["ditto", plan.src, plan.app])
 	say("staged %s" % os.path.relpath(plan.app, PORT))
+	# Phase 110 — the owner's amendment: Wine ships inside the artifact, so a
+	# user downloads the release and runs it with nothing to install. The pinned
+	# official build is embedded into Resources/wine with its manifest and the
+	# LGPL notice beside it; a manifest that is not the pin is an error, not a
+	# silent overwrite, and the directory stays replaceable by the owner. The
+	# bridge's stub host rides beside it: the helper process needs both halves.
+	embed_wine.ensure_embedded(plan.app)
+	stub_src = os.path.join(PORT, "qa", "phase109", "build", "stubhost.exe")
+	if not os.path.exists(stub_src):
+		die("no qa/phase109/build/stubhost.exe — run zsh qa/phase109/build.sh "
+		    "first; the bridge's stub host is part of the bundle now")
+	stub_dest_dir = os.path.join(plan.app, "Contents", "Resources", "bridge")
+	os.makedirs(stub_dest_dir, exist_ok=True)
+	shutil.copy2(stub_src, os.path.join(stub_dest_dir, "stubhost.exe"))
+	say("embedded the bridge's stub host into Contents/Resources/bridge")
 	if plan.adhoc:
 		warn("no identity: NPP_SIGN_IDENTITY is unset, so the bundle is signed ad-hoc. "
 		     "It runs on this machine and nowhere else that Gatekeeper watches.")

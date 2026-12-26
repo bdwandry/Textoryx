@@ -674,3 +674,36 @@ the menu since Phase 87 — and what is left is what the last two bullets name:
 
 Everything else in the plugin API is served, relayed with a documented `0`, or
 listed above with the reason.
+
+## 7. The bridged road — when a recompile is not possible (Phase 110)
+
+Everything above in this guide assumes the plugin has source, or that its
+owner will provide a build. Some do not: closed-source plugins, abandoned
+repos, binaries whose owners are unreachable. The owner's commission of
+2026-12-25 adds a road for exactly those: the plugin runs **unmodified**, as a
+PE image inside a Wine helper, with the application carrying its calls as a
+second provider (`NppPluginBridge`, Phase 110; measured on real plugins in
+Phase 109, `qa/phase109`).
+
+What that means for a migration decision:
+
+* **The six-export ABI is unchanged.** The bridge resolves the same
+  `setInfo / getName / getFuncsArray / beNotified / messageProc / isUnicode`
+  from the PE image; nothing about the contract in §2 moves.
+* **The `::SendMessage` seam of §4 becomes a socket hop.** A plugin's calls to
+  the host — and its Scintilla messages — arrive at the stub's hidden windows
+  and are forwarded as raw codes; the app answers Scintilla against the live
+  editor. String-returning messages obey the heap rule: the string crosses by
+  value and the stub allocates on the Wine heap the plugin frees.
+* **What the bridged road does not reproduce yet:** command completion against
+  a real host surface (Phase 111), menu/toolbar provenance and the install
+  road (Phase 112), dialog islands under the app's window discipline
+  (Phase 113). A plugin whose behavior depends on those waits on those phases.
+* **The native road remains the first choice.** A plugin with source still
+  migrates by the edits above; the bridge is for the plugins that have none.
+  The two roads sit side by side and the app knows which kind of plugin it is
+  talking to.
+
+The decision record, the architecture and the phase gates live in
+`docs/PLUGIN_BRIDGE_PLAN.md`; the harness that measures the road is
+`qa/phase110`.

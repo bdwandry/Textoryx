@@ -49,6 +49,7 @@
 #import "NppRestoreButton.h"	// Phase 104 — ButtonDlg port (lesDlgs.h:33-59, the restore button)
 #include "NppQuotes.h"		// Phase 102 — the quote table + getQuoteIndexFrom (NppCore)
 #include "NppPluginsManager.h"	// Phase 64 — the loader + its integration half (NppCore)
+#import "NppPluginBridge.h"	// Phase 110 — the bridge provider
 #include "NppNotepadPlusMsgs.h"	// Phase 64 — the NPPM_* ids this class dispatches
 #include "NppRunCommand.h"		// Phase 60 — RunDlg's Command pipeline (NppCore)
 #include "NppEditorVarProvider.h"	// Phase 60 — the $(...) answers of the live editor
@@ -7151,6 +7152,10 @@ static std::wstring NppWFromNSString(NSString *s)
 		// takes the opened buffer with the reference's currentView() argument
 		// (the active view, not a fixed one).
 		NppPluginsNotify(NPPN_FILEOPENED, reinterpret_cast<uintptr_t>(buffer));
+		// Phase 110 — the bridge provider gets the same notification the native
+		// plugins just got: NPPN_FILEOPENED, broadcast to every live stub. The
+		// native loader above is untouched; this is the second provider's ear.
+		[NppPluginBridge.shared notifyDocumentOpened];
 		[self docListNewItem:buffer view:[_viewManager currentView]];
 
 		return buffer;

@@ -779,3 +779,48 @@ the reference hands out the `HMENU` (`NppBigSwitch.cpp:1899-1907`), so a plugin 
 walk the Plugins popup and the thirteen top-level menus through the answer — and the
 six `NPPM_DMM*` messages by Phase 88 with the plugin's own `NSView *` as the handle
 they name.
+
+## 9. The bridged road — Windows PE plugins, carried in-app (Phase 110)
+
+The six exports above are the ABI a *native* plugin answers. The owner's
+commission of 2026-12-25 adds a second road beside it: a Windows PE plugin
+runs, unmodified, inside a Wine helper process, and the application carries
+its calls as a second provider (`NppPluginBridge`, Phase 110; the shape was
+measured on real plugins in Phase 109, `qa/phase109`).
+
+* **The stub** (`qa/phase109/stubhost.c`, shipped in the bundle as
+  `Resources/bridge/stubhost.exe`) resolves the same six exports from the PE
+  image, hands the plugin an `NppData` whose handles are the stub's own hidden
+  windows, and forwards every Win32-range message the plugin sends — `NPPM_*`
+  or Scintilla — over a loopback socket as a raw code. It announces its plugin
+  path with `HELLO` at connect, because connection order is not spawn order.
+* **The app** answers those codes against the LIVE editor: Scintilla codes go
+  into the active `NppEditorView` — the buffer the user is typing in — and the
+  `NPPM` model answers what it can, logging the rest as `UNIMPL` so the
+  missing surface is a measurement, not a guess.
+* **The heap rule** for string-returning messages: the bridge sends the string
+  by value (`STR <text>`), the stub allocates the UTF-16 copy on the Wine heap,
+  the plugin frees it with its own `free()`. No pointer crosses the boundary.
+  `NPPM_GETPLUGINSCONFIGDIR` — the message a plugin page-faulted on in Phase
+  109 when it received a zero — is answered by it, verified by that plugin
+  surviving the call (`qa/phase110`, `heap-rule crash=0`).
+* **Isolation** is a process boundary by design: a stub that dies — a faulted
+  plugin, Wine's own temper — is marked down and logged; the app, the document
+  and the other stubs do not feel it. Proven by a real page fault in Phase 109
+  and re-proven in the app in Phase 110.
+* **The native road is untouched by law.** `NppPluginsManager` keeps loading
+  Mach-O bundles exactly as before; the bridge is a second provider beside it,
+  named in `<settingsDir>/bridge.json`, and a missing Wine or bridge.json
+  leaves the native path carrying on alone. A plugin is native-first,
+  bridged-second, never bridged by default.
+* **Wine ships inside the artifact** (the owner's amendment of 2026-12-25):
+  `tools/embed_wine.py` extracts the pinned official build into the bundle's
+  `Resources/wine` with its manifest and the LGPL notice beside it, and the
+  directory stays replaceable by the owner. The repository does not carry the
+  binary.
+
+What the bridged road does not yet carry: command completion against a real
+host surface (a plugin's command that waits on the menu/host model waits —
+Phase 111's routing), Plugins Admin provenance and the install road
+(Phase 112), and dialog islands under the app's window discipline
+(Phase 113). Each is named in `docs/PLUGIN_BRIDGE_PLAN.md` with its gates.

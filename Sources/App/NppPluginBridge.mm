@@ -1,0 +1,620 @@
+// NppPluginBridge.mm — the bridge provider, in the application.
+//
+// Phase 110. The prototype of phase 109 proved the shape on real PE plugins:
+// a stub process under Wine forwards every Win32-range message a plugin sends
+// as a raw code over a loopback socket, and the native half answers from the
+// real editor. This file is that native half, living in the app: the stubs are
+// spawned and supervised here, the answers go into the LIVE document (the
+// active NppEditorView — the Scintilla the user is typing in), the provider
+// list sits beside the native loader's list without touching it, and a stub
+// that dies dies alone.
+//
+// Threading: one reader thread per stub connection; every editor call hops to
+// the main thread (Scintilla is not thread-safe and the cocoa frontend lives
+// there) through dispatch_sync, and the answer goes back on the connection's
+// own thread. The main thread runs the app's own loop — there is no second
+// run loop here, which is the difference from the prototype's daemon.
+//
+// The heap rule for string-returning NPPM messages (phase 109's first work
+// item): the manager sends the string BY VALUE ("STR <text>"), the stub
+// allocates the UTF-16 copy on the Wine heap, and the plugin frees it with its
+// own free(). No pointer ever crosses the boundary. NPPM_GETPLUGINSCONFIGDIR
+// — the message Indent By Fold dereferenced a zero answer from in phase 109 —
+// is answered by it, and qa/phase110 verifies with that very plugin surviving
+// its first command.
+#import "NppPluginBridge.h"
+#import "NppViewManager.h"
+#import "NppEditorView.h"
+
+#include "Parameters.h"
+
+#include <arpa/inet.h>
+#include <dispatch/dispatch.h>
+#include <netinet/in.h>
+#include <pthread.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#define WM_USER_W 0x0400
+#define NPPM_GETNPPVERSION (WM_USER_W + 1050)   // NPPMSG(=WM_USER+1000) + 50
+#define NPPM_GETCURRENTSCINTILLA (WM_USER_W + 4)
+#define NPPM_SETMENUITEMCHECK (WM_USER_W + 40)
+#define NPPM_GETPLUGINSCONFIGDIR (WM_USER_W + 46)
+#define NPPN_FILEOPENED 1004
+
+struct P110Stub {
+	int id;
+	pid_t pid;
+	int sock;
+	char name[192];
+	char path[1024];
+	int funcs;
+	int alive;
+};
+
+struct P110Accept {
+	NppPluginBridge *self;
+	int sock;        // the listener start() already bound; the thread accepts on it
+	int isStub;
+};
+
+@interface NppPluginBridge () {
+	struct P110Stub _stubs[8];
+	int _nstubs;
+	pthread_mutex_t _lock;
+	int _dataSock;
+	int _ctrlSock;
+	BOOL _running;
+}
+- (void)p110_ctrl:(NSString *)line;
+@end
+
+@implementation NppPluginBridge
+
++ (instancetype)shared
+{
+	static NppPluginBridge *once = nil;
+	static dispatch_once_t token;
+	dispatch_once(&token, ^{
+		once = [[NppPluginBridge alloc] init];
+	});
+	return once;
+}
+
+- (instancetype)init
+{
+	if ((self = [super init])) {
+		pthread_mutex_init(&_lock, NULL);
+		_nstubs = 0;
+		_dataSock = _ctrlSock = -1;
+		_running = NO;
+	}
+	return self;
+}
+
+- (void)dealloc
+{
+	[self stop];
+}
+
+// ---- logging: the harness reads stderr, the way every harness here does -----
+static void blog(NSString *fmt, ...)
+{
+	char buf[1024];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(buf, sizeof buf, [fmt UTF8String], ap);
+	va_end(ap);
+	fprintf(stderr, "bridge: %s\n", buf);
+	fflush(stderr);
+}
+
+// ---- socket line helpers ----------------------------------------------------
+static int p110_send(int sock, const char *fmt, ...)
+{
+	char buf[8192];
+	va_list ap;
+	va_start(ap, fmt);
+	int n = vsnprintf(buf, sizeof buf, fmt, ap);
+	va_end(ap);
+	if (n <= 0 || n >= (int)sizeof buf)
+		return -1;
+	int sent = 0;
+	while (sent < n) {
+		int k = send(sock, buf + sent, n - sent, 0);
+		if (k <= 0)
+			return -1;
+		sent += k;
+	}
+	return 0;
+}
+
+// ---- the live editor, on the main thread ------------------------------------
+static long p110_sci_live(unsigned int code, unsigned long long w, long long l)
+{
+	__block long r = -1;
+	dispatch_sync(dispatch_get_main_queue(), ^{
+		NppViewManager *vm = (NppViewManager *)NppPluginBridge.shared.activeViewManager;
+		NppEditorView *view = vm.editView;
+		if (!view) {
+			r = -1;
+			return;
+		}
+		@try {
+			r = (long)[view message:code wParam:(uptr_t)w lParam:(sptr_t)l];
+		} @catch (NSException *e) {
+			r = -1;
+		}
+	});
+	return r;
+}
+
+static long p110_nppm(unsigned int code, long long w, long long l)
+{
+	(void)w; (void)l;
+	switch (code) {
+	case NPPM_GETNPPVERSION:
+		return (8 << 24) | (9 << 16) | (9 << 8) | 1;   // 8.9.9.1, the ported release
+	case NPPM_GETCURRENTSCINTILLA:
+		return 1;                       // opaque to the caller; main is the one
+	case NPPM_SETMENUITEMCHECK:
+		return 1;                       // a setter; the check state is the menu's
+	default:
+		return 0;
+	}
+}
+
+// ---- one stub connection ----------------------------------------------------
+static void p110_handle_line(struct P110Stub *s, const char *line)
+{
+	if (!strncmp(line, "INFO ", 5)) {
+		const char *n = strstr(line, "name=");
+		const char *f = strstr(line, "funcs=");
+		pthread_mutex_lock(&NppPluginBridge.shared->_lock);
+		if (s) {
+			snprintf(s->name, sizeof s->name, "%s", n ? n + 5 : "?");
+			s->funcs = f ? atoi(f + 6) : 0;
+		}
+		pthread_mutex_unlock(&NppPluginBridge.shared->_lock);
+		blog(@"stub=%d loaded name=%s funcs=%d", s ? s->id : -1,
+		     n ? n + 5 : "?", f ? atoi(f + 6) : 0);
+		return;
+	}
+	if (!strncmp(line, "SCI ", 4) || !strncmp(line, "NPPM ", 5)) {
+		int isSci = line[0] == 'S';
+		unsigned int code = 0;
+		unsigned long long w = 0, l = 0;
+		sscanf(line + (isSci ? 4 : 5), "%u %llu %llu", &code, &w, &l);
+		if (!isSci && code == NPPM_GETPLUGINSCONFIGDIR) {
+			// The heap rule: the string goes BY VALUE; the stub allocates the
+			// UTF-16 copy on the Wine heap and the plugin frees it with its own
+			// free(). No pointer crosses the boundary in either direction.
+			std::string cfg(std::begin(NppParameters::getInstance().getCmdSettingsDir()),
+			                std::end(NppParameters::getInstance().getCmdSettingsDir()));
+			p110_send(s->sock, "STR %s\n", cfg.c_str());
+			blog(@"stub=%d nppm=%u res=STR(by-value)", s ? s->id : -1, code);
+			return;
+		}
+		long res = isSci ? p110_sci_live(code, w, (long long)l)
+		                 : p110_nppm(code, (long long)w, (long long)l);
+		if (isSci)
+			blog(@"stub=%d sci=%u res=%ld", s ? s->id : -1, code, res);
+		else if (res == 0)
+			blog(@"stub=%d nppm=%u UNIMPL res=0", s ? s->id : -1, code);
+		else
+			blog(@"stub=%d nppm=%u res=%ld", s ? s->id : -1, code, res);
+		p110_send(s->sock, "RESULT %ld\n", res);
+		return;
+	}
+	if (!strncmp(line, "DONE ", 5)) {
+		blog(@"stub=%d done cmd=%s", s ? s->id : -1, line + 9);
+		return;
+	}
+	if (!strncmp(line, "CRASH ", 6) || !strcmp(line, "BYE")) {
+		blog(@"stub=%d down (crash or bye) — isolated, the app does not feel it",
+		     s ? s->id : -1);
+		pthread_mutex_lock(&NppPluginBridge.shared->_lock);
+		if (s)
+			s->alive = 0;
+		pthread_mutex_unlock(&NppPluginBridge.shared->_lock);
+		return;
+	}
+}
+
+struct P110Conn {
+	int sock;
+	NppPluginBridge *self;
+};
+
+// Claim a slot for a connection by the plugin path its stub announced with
+// HELLO: connection order is not spawn order (measured in phase 110 — two
+// slots swapped names), the path is. A stub that never says HELLO falls back
+// to the next free slot, so an old stub still behaves.
+static struct P110Stub *p110_claim_slot(NppPluginBridge *self, const char *path)
+{
+	pthread_mutex_lock(&self->_lock);
+	struct P110Stub *found = NULL;
+	if (path && *path) {
+		char clean[1024];
+		snprintf(clean, sizeof clean, "%s", path);
+		if (!strncmp(clean, "Z:", 2))
+			memmove(clean, clean + 2, strlen(clean) - 1);
+		// Basename, not the whole path: the announced path and the configured
+		// one differ by prefix or symlink expansion in ways no comparison
+		// should have to survive, and the file name is unique per plugin.
+		const char *bn = strrchr(clean, '/');
+		bn = bn ? bn + 1 : clean;
+		for (int k = 0; k < self->_nstubs; ++k) {
+			const char *sb = strrchr(self->_stubs[k].path, '/');
+			sb = sb ? sb + 1 : self->_stubs[k].path;
+			if (!strcmp(sb, bn)) {
+				found = &self->_stubs[k];
+				break;
+			}
+		}
+	}
+	if (!found) {
+		for (int k = 0; k < self->_nstubs; ++k)
+			if (self->_stubs[k].sock < 0) {
+				found = &self->_stubs[k];
+				break;
+			}
+		if (!found && self->_nstubs < 8)
+			found = &self->_stubs[self->_nstubs++];
+	}
+	pthread_mutex_unlock(&self->_lock);
+	return found;
+}
+
+static void *p110_reader(void *arg)
+{
+	struct P110Conn *cc = (struct P110Conn *)arg;
+	NppPluginBridge *self = cc->self;
+	struct P110Stub *s = NULL;
+	char rb[4096];
+	char sb[8192];
+	int used = 0;
+	BOOL attached = NO;
+	for (;;) {
+		ssize_t k = recv(cc->sock, rb, sizeof rb, 0);
+		if (k <= 0)
+			break;
+		for (ssize_t i = 0; i < k; ++i) {
+			if (used < (int)sizeof sb - 1)
+				sb[used++] = rb[i];
+			if (rb[i] == '\n' || used == (int)sizeof sb - 1) {
+				sb[used] = '\0';
+				if (!attached) {
+					attached = YES;
+					if (!strncmp(sb, "HELLO ", 6)) {
+						s = p110_claim_slot(self, sb + 6);
+						pthread_mutex_lock(&self->_lock);
+						if (s) {
+							s->sock = cc->sock;
+							s->alive = 1;
+						}
+						pthread_mutex_unlock(&self->_lock);
+						blog(@"stub=%d attached by path=%s", s ? s->id : -1, sb + 6);
+					} else {
+						s = p110_claim_slot(self, NULL);
+						pthread_mutex_lock(&self->_lock);
+						if (s) {
+							s->sock = cc->sock;
+							s->alive = 1;
+						}
+						pthread_mutex_unlock(&self->_lock);
+					}
+					if (s) {
+						used = 0;
+						continue;
+					}
+				}
+				p110_handle_line(s, sb);
+				used = 0;
+			}
+		}
+	}
+	blog(@"stub=%d eof — marked down", s ? s->id : -1);
+	if (s) {
+		pthread_mutex_lock(&self->_lock);
+		s->alive = 0;
+		s->sock = -1;
+		pthread_mutex_unlock(&self->_lock);
+	}
+	close(cc->sock);
+	free(cc);
+	return NULL;
+}
+
+// ---- listeners --------------------------------------------------------------
+static int p110_listen(int port)
+{
+	int sock = socket(AF_INET, SOCK_STREAM, 0);
+	int one = 1;
+	setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+	struct sockaddr_in a;
+	memset(&a, 0, sizeof a);
+	a.sin_family = AF_INET;
+	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	a.sin_port = htons((unsigned short)port);
+	if (bind(sock, (struct sockaddr *)&a, sizeof a) != 0 || listen(sock, 8) != 0) {
+		close(sock);
+		return -1;
+	}
+	return sock;
+}
+
+static int p110_port_of(int sock)
+{
+	struct sockaddr_in a;
+	socklen_t alen = sizeof a;
+	getsockname(sock, (struct sockaddr *)&a, &alen);
+	return ntohs(a.sin_port);
+}
+
+static void *p110_accept_thread(void *arg)
+{
+	struct P110Accept *aa = (struct P110Accept *)arg;
+	NppPluginBridge *self = aa->self;
+	int sock = aa->sock;
+	for (;;) {
+		int cs = accept(sock, NULL, NULL);
+		if (cs < 0)
+			continue;
+		if (aa->isStub) {
+			struct P110Conn *cc = (struct P110Conn *)calloc(1, sizeof *cc);
+			cc->sock = cs;
+			cc->self = self;
+			pthread_t t;
+			pthread_create(&t, NULL, p110_reader, cc);
+			pthread_detach(t);
+		} else {
+			// control channel: one connection, newline-terminated commands,
+			// read until the peer closes — the harness sends several commands
+			// on one connection, and a reader that closed after the first
+			// batch broke the pipe on the second (measured).
+			char rb[4096];
+			char sb[4096];
+			int used = 0;
+			for (;;) {
+				ssize_t k = recv(cs, rb, sizeof rb, 0);
+				if (k <= 0)
+					break;
+				for (ssize_t i = 0; i < k; ++i) {
+					if (used < (int)sizeof sb - 1)
+						sb[used++] = rb[i];
+					if (rb[i] == '\n') {
+						sb[used] = '\0';
+						[self p110_ctrl:[NSString stringWithUTF8String:sb]];
+						used = 0;
+					}
+				}
+			}
+			if (used > 0) {
+				sb[used] = '\0';
+				[self p110_ctrl:[NSString stringWithUTF8String:sb]];
+			}
+			close(cs);
+		}
+	}
+}
+
+// ---- control channel (the harness and phase 111's routing drive it) ---------
+// Replies ride on the log: one surface for every claim, like every harness
+// here, rather than a second protocol nobody else reads.
+- (void)p110_ctrl:(NSString *)line
+{
+	if ([line hasPrefix:@"LIST"]) {
+		for (NSDictionary *p in [self providers])
+			blog(@"ctrl provider name=%s alive=%d funcs=%d",
+			     [p[@"name"] UTF8String], [p[@"alive"] intValue],
+			     [p[@"funcs"] intValue]);
+		return;
+	}
+	if ([line hasPrefix:@"INVOKE "]) {
+		int id = 0, cmd = 0;
+		sscanf([line UTF8String], "INVOKE %d %d", &id, &cmd);
+		pthread_mutex_lock(&_lock);
+		BOOL ok = id >= 0 && id < _nstubs && _stubs[id].alive && _stubs[id].sock >= 0;
+		if (ok)
+			p110_send(_stubs[id].sock, "INVOKE %d\n", cmd);
+		pthread_mutex_unlock(&_lock);
+		blog(@"ctrl invoke id=%d cmd=%d ok=%d", id, cmd, ok);
+		return;
+	}
+	if ([line hasPrefix:@"NOTIFY "]) {
+		int code = 0;
+		sscanf([line UTF8String], "NOTIFY %d", &code);
+		pthread_mutex_lock(&_lock);
+		for (int k = 0; k < _nstubs; ++k)
+			if (_stubs[k].alive && _stubs[k].sock >= 0)
+				p110_send(_stubs[k].sock, "NOTIFY %d\n", code);
+		pthread_mutex_unlock(&_lock);
+		blog(@"ctrl notify code=%d broadcast", code);
+		return;
+	}
+	if ([line hasPrefix:@"DOC"]) {
+		blog(@"ctrl doc len=%ld lines=%ld",
+		     p110_sci_live(SCI_GETLENGTH, 0, 0),
+		     p110_sci_live(SCI_GETLINECOUNT, 0, 0));
+		return;
+	}
+	blog(@"ctrl unknown line");
+}
+
+// ---- lifecycle --------------------------------------------------------------
+- (void)start
+{
+	if (_running)
+		return;
+	_running = YES;
+	const std::wstring &dir = NppParameters::getInstance().getCmdSettingsDir();
+	if (dir.empty()) {
+		blog(@"start: no settings dir — no bridge");
+		return;
+	}
+	std::string base(dir.begin(), dir.end());
+	std::string cfgPath = base + "/bridge.json";
+	NSDictionary *json = nil;
+	NSData *data = [NSData dataWithContentsOfFile:
+	                 [NSString stringWithUTF8String:cfgPath.c_str()]];
+	if (data)
+		json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+	NSArray *plugins = json[@"plugins"];
+	if (![plugins isKindOfClass:[NSArray class]]) {
+		blog(@"start: no bridge.json or no plugins — native path only");
+		return;
+	}
+
+	// Wine: env first (tests and the dev copy), then the bundle's Resources/wine
+	// (phase 110's packaging). A missing Wine is logged, not fatal — the native
+	// path never depended on this file existing.
+	NSString *wine = getenv("NPP_QA_P110_WINE") ?
+		[NSString stringWithUTF8String:getenv("NPP_QA_P110_WINE")] : nil;
+	NSString *bundleWine = [[NSBundle mainBundle] pathForResource:@"wine" ofType:nil];
+	if (!wine && bundleWine)
+		wine = [bundleWine stringByAppendingPathComponent:@"bin/wine"];
+	NSString *stubexe = getenv("NPP_QA_P110_STUB") ?
+		[NSString stringWithUTF8String:getenv("NPP_QA_P110_STUB")] :
+		[[NSBundle mainBundle] pathForResource:@"stubhost" ofType:@"exe"];
+	if (!wine || ![[NSFileManager defaultManager] fileExistsAtPath:wine]) {
+		blog(@"start: no Wine available — bridged plugins stay dark");
+		return;
+	}
+	if (!stubexe || ![[NSFileManager defaultManager] fileExistsAtPath:stubexe]) {
+		blog(@"start: no stubhost.exe available — bridged plugins stay dark");
+		return;
+	}
+
+	_dataSock = p110_listen(0);
+	_ctrlSock = p110_listen(0);
+	if (_dataSock < 0 || _ctrlSock < 0) {
+		blog(@"start: listeners failed");
+		return;
+	}
+	int dataPort = p110_port_of(_dataSock);
+
+	// Two passes, because a stub can connect the moment it spawns: every slot
+	// must exist before any stub is alive, or a fast stub's HELLO finds an
+	// unfinished table and falls back into the wrong slot (measured: the two
+	// plugins swapped names between runs). Pass one builds the table; pass two
+	// spawns.
+	int enabled[8];
+	int n_enabled = 0;
+	for (NSDictionary *p in plugins) {
+		if (![p[@"enabled"] boolValue])
+			continue;
+		if (_nstubs >= 8)
+			break;
+		struct P110Stub *s = &_stubs[_nstubs];
+		memset(s, 0, sizeof *s);
+		s->id = _nstubs;
+		s->alive = 1;
+		s->sock = -1;
+		snprintf(s->path, sizeof s->path, "%s", [p[@"path"] UTF8String] ?: "");
+		snprintf(s->name, sizeof s->name, "%s", [p[@"name"] UTF8String] ?: "?");
+		enabled[n_enabled++] = _nstubs;
+		_nstubs++;
+	}
+
+	for (int k = 0; k < n_enabled; ++k) {
+		struct P110Stub *s = &_stubs[enabled[k]];
+		char winpath[1280];
+		snprintf(winpath, sizeof winpath, "Z:%s", s->path);
+		char portbuf[16];
+		snprintf(portbuf, sizeof portbuf, "%d", dataPort);
+		std::string prefix = base + "/wine-prefix";
+		std::string wp = "WINEPREFIX=" + prefix;
+		char *argv[8] = {(char *)[wine fileSystemRepresentation],
+		                 (char *)[stubexe fileSystemRepresentation],
+		                 (char *)"--port", portbuf, (char *)"--plugin", winpath, NULL};
+		char *envp[4];
+		envp[0] = (char *)wp.c_str();
+		envp[1] = (char *)"WINEDEBUG=-all";
+		envp[2] = (char *)"PATH=/usr/bin:/bin";
+		envp[3] = NULL;
+		pid_t pid = -1;
+		int sprc = posix_spawn(&pid, argv[0], NULL, NULL, argv, envp);
+		if (sprc != 0) {
+			s->alive = 0;
+			blog(@"start: spawn failed rc=%d for %s", sprc, s->path);
+		} else {
+			s->pid = pid;
+			blog(@"start: stub=%d pid=%d plugin=%s", s->id, (int)pid, s->path);
+		}
+	}
+
+	struct P110Accept *d = (struct P110Accept *)calloc(1, sizeof *d);
+	d->self = self; d->sock = _dataSock; d->isStub = 1;
+	struct P110Accept *c = (struct P110Accept *)calloc(1, sizeof *c);
+	c->self = self; c->sock = _ctrlSock; c->isStub = 0;
+	pthread_t t1, t2;
+	pthread_create(&t1, NULL, p110_accept_thread, d);
+	pthread_create(&t2, NULL, p110_accept_thread, c);
+	pthread_detach(t1);
+	pthread_detach(t2);
+	blog(@"start: bridge up, %d slot(s), data port %d ctrl port %d",
+	     _nstubs, dataPort, p110_port_of(_ctrlSock));
+}
+
+- (void)stop
+{
+	if (!_running)
+		return;
+	_running = NO;
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k) {
+		if (_stubs[k].pid > 0)
+			kill(_stubs[k].pid, SIGKILL);
+		if (_stubs[k].sock >= 0)
+			close(_stubs[k].sock);
+	}
+	_nstubs = 0;
+	pthread_mutex_unlock(&_lock);
+	if (_dataSock >= 0)
+		close(_dataSock);
+	if (_ctrlSock >= 0)
+		close(_ctrlSock);
+	_dataSock = _ctrlSock = -1;
+	blog(@"stop: stubs killed");
+}
+
+- (NSArray<NSDictionary *> *)providers
+{
+	NSMutableArray *out = [NSMutableArray array];
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k)
+		[out addObject:@{@"name": [NSString stringWithUTF8String:_stubs[k].name],
+		                 @"path": [NSString stringWithUTF8String:_stubs[k].path],
+		                 @"alive": @(_stubs[k].alive),
+		                 @"funcs": @(_stubs[k].funcs)}];
+	pthread_mutex_unlock(&_lock);
+	return out;
+}
+
+- (void)notifyDocumentOpened
+{
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k)
+		if (_stubs[k].alive && _stubs[k].sock >= 0)
+			p110_send(_stubs[k].sock, "NOTIFY %d\n", NPPN_FILEOPENED);
+	pthread_mutex_unlock(&_lock);
+}
+
+- (BOOL)invokeProvider:(NSInteger)idx command:(int)cmd
+{
+	pthread_mutex_lock(&_lock);
+	BOOL ok = idx >= 0 && idx < _nstubs && _stubs[idx].alive && _stubs[idx].sock >= 0;
+	if (ok)
+		p110_send(_stubs[idx].sock, "INVOKE %d\n", cmd);
+	pthread_mutex_unlock(&_lock);
+	return ok;
+}
+
+@end
