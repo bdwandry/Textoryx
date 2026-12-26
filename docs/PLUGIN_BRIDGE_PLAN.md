@@ -206,6 +206,18 @@ gates green.
 *Buys.* contract item 6, and the owner's 2026-12-25 bug class closed for the
 plugin road too.
 
+*Status — COMPLETE 2026-12-26 (phase 113, `qa/phase113`).* The island registry
+lives in the stub's watchdog thread: enumerate, report, clamp into the app
+frame, hide when the app is not frontmost, restore when it returns. The bridge
+signals frame and focus through state files the watchdog polls, because the
+stub's command channel is owned by its main thread and a plugin's modal dialog
+occupies it until closed — measured. Two subtleties recorded: a plugin's
+dialog steals key from our app (a false deactivation the bridge now guards
+against, with a frontmost poll closing the hole transitions leave), and AppKit
+calls from the control reader thread hung it (the move is dispatched to the
+main thread). Six rows green, including `wine-program-error-windows=0`;
+phases 95/97/98/80 green on the same build as regression proof.
+
 ### Phase 114 (optional, owner-funded) — native re-draws
 
 Per popular plugin, re-draw its dialogs natively so even the pixels join the

@@ -92,11 +92,14 @@ struct P110Accept {
 	NSString *_wineBin;
 	NSString *_stubExe;
 	int _dataPort;
+	NSString *_islLastState;
 	pthread_mutex_t _lock;
 	int _dataSock;
 	int _ctrlSock;
 	BOOL _running;
 }
+- (NSString *)frameWineString;
+- (void)sendFrameToAllStubs;
 - (void)p110_ctrl:(NSString *)line;
 @end
 
@@ -254,6 +257,19 @@ static void p110_handle_line(struct P110Stub *s, const char *line)
 		pthread_mutex_unlock(&NppPluginBridge.shared->_lock);
 		blog(@"stub=%d loaded name=%s funcs=%d", s ? s->id : -1,
 		     n ? n + 5 : "?", f ? atoi(f + 6) : 0);
+		return;
+	}
+	if (!strncmp(line, "ISL ", 4)) {
+		// A plugin window: the island registry's report. Log it and answer with
+		// the app's frame in Wine coordinates so the stub can clamp the island
+		// inside it — the discipline of 2026-12-25, applied to plugin windows.
+		const char *sp = strchr(line + 4, ' ');
+		NSString *hwnd = sp ? [NSString stringWithUTF8String:
+		                       std::string(line + 4, sp).c_str()] : @"?";
+		NSString *title = sp ? [NSString stringWithUTF8String:sp + 1] : @"";
+		blog(@"isl stub=%d hwnd=%s title=%s", s ? s->id : -1,
+		     hwnd.UTF8String, title.UTF8String);
+		p110_send(s->sock, "FRAME %s\n", [[NppPluginBridge.shared frameWineString] UTF8String]);
 		return;
 	}
 	if (!strncmp(line, "SCI ", 4) || !strncmp(line, "NPPM ", 5)) {
@@ -598,6 +614,24 @@ static void *p110_accept_thread(void *arg)
 		[self removeInstalled:trimmed];
 		return;
 	}
+	if ([line hasPrefix:@"MOVEFRAME "]) {
+		// Phase 113's seam: move the app window; the move notification sends the
+		// new frame to every stub, and the stubs clamp their islands into it.
+		int dx = 0, dy = 0;
+		sscanf([line UTF8String] + 10, "%d %d", &dx, &dy);
+		// AppKit on the main thread, measured the hard way: setFrameOrigin from
+		// the control reader thread hung that thread where it stood, and every
+		// command after it went unread.
+		dispatch_async(dispatch_get_main_queue(), ^{
+			NSWindow *w = [NSApp mainWindow] ?: [NSApp orderedWindows].firstObject;
+			if (w) {
+				NSRect r = [w frame];
+				[w setFrameOrigin:NSMakePoint(r.origin.x + dx, r.origin.y + dy)];
+			}
+		});
+		blog(@"isl moveframe dx=%d dy=%d", dx, dy);
+		return;
+	}
 	if ([line hasPrefix:@"PROV"]) {
 		for (NSDictionary *p in [self providers]) {
 			// Assembled with plain snprintf and written with fputs: blog()'s
@@ -697,6 +731,7 @@ static void *p110_accept_thread(void *arg)
 		return;
 	}
 	int dataPort = p110_port_of(_dataSock);
+	[self islRegisterObservers];
 	// The install road spawns stubs too, long after boot: the resolved paths
 	// and the port are instance state, not locals of start() (measured: the
 	// install road's first spawn failed rc=14 on a nil wine path because the
@@ -761,13 +796,15 @@ static void *p110_accept_thread(void *arg)
 	char *argv[8] = {(char *)[_wineBin fileSystemRepresentation],
 	                 (char *)[_stubExe fileSystemRepresentation],
 	                 (char *)"--port", portbuf, (char *)"--plugin", winpath, NULL};
-	char *envp[5];
+	char *envp[6];
 	envp[0] = (char *)wp.c_str();
 	envp[1] = (char *)"WINEDEBUG=-all";
 	envp[2] = (char *)"PATH=/usr/bin:/bin";
 	std::string hm = "HOME=" + base;
 	envp[3] = (char *)hm.c_str();
-	envp[4] = NULL;
+	std::string sd = "NPP_QA_P110_SETTINGS=" + base;
+	envp[4] = (char *)sd.c_str();
+	envp[5] = NULL;
 	pid_t pid = -1;
 	int sprc = posix_spawn(&pid, argv[0], NULL, NULL, argv, envp);
 	if (sprc != 0) {
@@ -1028,6 +1065,123 @@ static void *p110_accept_thread(void *arg)
 	                 base.c_str(), name.UTF8String ?: "pkg"];
 	[[NSFileManager defaultManager] removeItemAtPath:dir error:nil];
 	blog(@"install: removed name=%s", name.UTF8String ?: "?");
+}
+
+// ---- phase 113 — dialog islands: the bridge's half --------------------------
+// The app's frame in Wine's screen space (top-left origin, y down): the CG
+// rect flipped about the screen's height. Sent to every stub on window
+// move/resize and on every island report, so a plugin's windows stay inside
+// the app's frame instead of floating over the desktop.
+- (NSString *)frameWineString
+{
+	NSWindow *w = [NSApp mainWindow] ?: [NSApp orderedWindows].firstObject;
+	if (!w)
+		return @"0 0 0 0";
+	NSRect r = [w frame];
+	CGFloat h = w.screen.frame.size.height ?: NSScreen.mainScreen.frame.size.height;
+	return [NSString stringWithFormat:@"%.0f %.0f %.0f %.0f",
+	        r.origin.x, h - NSMaxY(r), r.size.width, r.size.height];
+}
+
+- (void)sendFrameToAllStubs
+{
+	NSString *f = [self frameWineString];
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+	                 NppParameters::getInstance().getCmdSettingsDir().end());
+	[f writeToFile:[NSString stringWithUTF8String:(base + "/isl-frame").c_str()]
+	       atomically:YES encoding:NSUTF8StringEncoding error:nil];
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k)
+		if (_stubs[k].alive && _stubs[k].sock >= 0)
+			p110_send(_stubs[k].sock, "FRAME %s\n", [f UTF8String]);
+	pthread_mutex_unlock(&_lock);
+}
+
+- (void)islFocusChanged:(NSNotification *)note
+{
+	// A plugin's dialog belongs to the wine process, so when it takes key the
+	// app "resigns active" — a false deactivation, measured: the island hid the
+	// moment it opened. The discipline hides the islands only when the front
+	// application is neither ours nor one of our own stubs.
+	if ([note.name isEqualToString:NSApplicationDidResignActiveNotification]) {
+		pid_t front = [NSWorkspace.sharedWorkspace frontmostApplication].processIdentifier;
+		pthread_mutex_lock(&_lock);
+		BOOL own = NO;
+		for (int k = 0; k < _nstubs; ++k)
+			if (_stubs[k].pid > 0 && _stubs[k].pid == front)
+				own = YES;
+		pthread_mutex_unlock(&_lock);
+		if (own) {
+			blog(@"isl focus: resign by our own wine dialog (pid %d) — island stays",
+			     (int)front);
+			return;
+		}
+	}
+	NSString *cmd = [note.name isEqualToString:NSApplicationDidResignActiveNotification]
+	              ? @"ISLCLOSE" : @"ISLSHOW";
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k)
+		if (_stubs[k].alive && _stubs[k].sock >= 0)
+			p110_send(_stubs[k].sock, "%s\n", [cmd UTF8String]);
+	pthread_mutex_unlock(&_lock);
+	// The state file the stub's watchdog polls: a plugin's modal dialog owns
+	// the stub's main thread, and with it the socket, until it is closed — the
+	// file is the channel that cannot be starved. The stub is told the
+	// settings dir at spawn, so it knows where to look.
+	NSString *state = [note.name isEqualToString:NSApplicationDidResignActiveNotification]
+	                ? @"closed" : @"open";
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+	                 NppParameters::getInstance().getCmdSettingsDir().end());
+	[state writeToFile:[NSString stringWithUTF8String:(base + "/isl-focus").c_str()]
+	       atomically:YES encoding:NSUTF8StringEncoding error:nil];
+	blog(@"isl focus: %s", [cmd UTF8String]);
+}
+
+// The poll: notifications only fire on TRANSITIONS, and when a plugin's modal
+// dialog opens our app already resigned (the dialog owns the key window), so
+// activating a third app produces no new resign — measured: the island stayed
+// out while Finder sat in front. A half-second poll of the frontmost
+// application closes that hole without depending on which transition fired.
+- (void)islPollFocus
+{
+	pid_t front = [NSWorkspace.sharedWorkspace frontmostApplication].processIdentifier;
+	BOOL own = front == getpid();
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs && !own; ++k)
+		if (_stubs[k].pid > 0 && _stubs[k].pid == front)
+			own = YES;
+	pthread_mutex_unlock(&_lock);
+	NSString *state = own ? @"open" : @"closed";
+	if ([state isEqualToString:_islLastState ?: @""])
+		return;
+	_islLastState = state;
+	pthread_mutex_lock(&_lock);
+	for (int k = 0; k < _nstubs; ++k)
+		if (_stubs[k].alive && _stubs[k].sock >= 0)
+			p110_send(_stubs[k].sock, "%s\n",
+			          own ? "ISLSHOW" : "ISLCLOSE");
+	pthread_mutex_unlock(&_lock);
+	std::string base(NppParameters::getInstance().getCmdSettingsDir().begin(),
+	                 NppParameters::getInstance().getCmdSettingsDir().end());
+	[state writeToFile:[NSString stringWithUTF8String:(base + "/isl-focus").c_str()]
+	       atomically:YES encoding:NSUTF8StringEncoding error:nil];
+	blog(@"isl poll: front=%d own=%d -> %@", (int)front, own, state);
+}
+
+- (void)islRegisterObservers
+{
+	NSNotificationCenter *c = [NSNotificationCenter defaultCenter];
+	[NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *t) {
+		[self islPollFocus];
+	}];
+	[c addObserver:self selector:@selector(sendFrameToAllStubs)
+	     name:NSWindowDidMoveNotification object:nil];
+	[c addObserver:self selector:@selector(sendFrameToAllStubs)
+	     name:NSWindowDidResizeNotification object:nil];
+	[c addObserver:self selector:@selector(islFocusChanged:)
+	     name:NSApplicationDidResignActiveNotification object:nil];
+	[c addObserver:self selector:@selector(islFocusChanged:)
+	     name:NSApplicationDidBecomeActiveNotification object:nil];
 }
 
 - (NSArray<NSDictionary *> *)installedBridged

@@ -1852,10 +1852,10 @@ static inline size_t countUtf8Characters(const unsigned char *buf, size_t pos, s
 		NSArray<NSDictionary *> *provs = [NppPluginBridge.shared providers];
 		if (slot >= 0 && slot < (NSInteger)provs.count)
 		{
-			NSArray *ids = provs[slot][@"cmdIds"];
-			if (idx >= 0 && idx < (NSInteger)ids.count)
-				[NppPluginBridge.shared invokeProvider:slot
-				                                command:[ids[idx] intValue]];
+			// The stub invokes by INDEX (some plugins leave every _cmdID at 0,
+			// so an id-based lookup cannot tell their commands apart); the
+			// synthetic id already carries the index.
+			[NppPluginBridge.shared invokeProvider:slot command:idx];
 		}
 		return;
 	}

@@ -1,0 +1,38 @@
+# qa/phase113 — the rows the island discipline must write, field by field.
+#
+# Every value is a measurement of the current build, read from outside: the
+# window server's own list (qa/phase110/dialog_monitor's all_windows) against a
+# real plugin dialog — Indent By Fold's "About...", invoked through the bridge —
+# and the bridge's log for the island's report. The specimen's commands all
+# carry _cmdID 0, so the invoke is by INDEX: an id-based lookup cannot tell such
+# a plugin's commands apart (measured).
+#
+# The pins worth arguing about:
+#   island reported=1          the stub's watchdog enumerated the plugin's
+#                             dialog and reported it to the bridge ("isl"):
+#                             the island registry sees what the plugin drew.
+#   island contained=1         the island sits inside the app's frame in the
+#                             window server's own coordinates — a plugin's
+#                             window belongs to the app's frame, not to the
+#                             desktop.
+#   island followed=1          the app window moved 600,-300 and the island
+#                             moved with it, clamped into the new frame (the
+#                             stub's log line "isl clamp 727,459 -> 972,459" is
+#                             the clamp doing its work); still-contained=1 says
+#                             it ended inside, not merely moved.
+#   island hidden-on-deactivate=1  the app left the front (Finder activated)
+#                             and the island hid with it: no wine-owned window
+#                             on screen while the app is not frontmost — the
+#                             2026-12-25 bug class, closed for plugin windows.
+#   island restored-on-reactivate=1 the island returns with the app.
+#   wine-program-error-windows=0  Wine's own error surface never appears on
+#                             this road: the stub's unhandled-exception filter
+#                             catches what the plugin does, and a caught fault
+#                             exits cleanly instead of raising Wine's dialog.
+
+P113: island reported=1
+P113: island contained=1 (windows=1)
+P113: island followed=1 still-contained=1
+P113: island hidden-on-deactivate=1
+P113: island restored-on-reactivate=1
+P113: wine-program-error-windows=0

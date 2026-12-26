@@ -71,3 +71,28 @@ def baseline():
     """The wine windows on screen before a run — a dialog from an earlier run
     is never this run's claim."""
     return set(wine_dialog_windows())
+
+def all_windows():
+    """Every on-screen window with its owner, title and CG bounds — the phase
+    113 harness measures island geometry against the app's own frame with it."""
+    arr = _cg.CGWindowListCopyWindowInfo(1 << 1, 0)
+    out = []
+    for i in range(_cf.CFArrayGetCount(arr)):
+        kv = _wentries(_cf.CFArrayGetValueAtIndex(arr, i))
+        on = bool(_cf.CFBooleanGetValue(kv.get("kCGWindowIsOnscreen")))
+        if not on:
+            continue
+        b = kv.get("kCGWindowBounds")
+        if not b:
+            continue
+        g = _wentries(b)
+        num = _cf.CFNumberGetValue
+        import ctypes as _ct
+        vals = []
+        for k in ("X", "Y", "Width", "Height"):
+            v = _ct.c_double(0.0)
+            vals.append(int(v.value) if num(g.get(k), 13, _ct.byref(v)) else 0)
+        out.append({"owner": _wname(kv.get("kCGWindowOwnerName")),
+                    "title": _wname(kv.get("kCGWindowName")),
+                    "bounds": vals})
+    return out

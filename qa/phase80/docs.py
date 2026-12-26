@@ -102,7 +102,7 @@ PROSE = ["README.md", "AGENTS.md", "docs/USER_GUIDE.md", "docs/SHORTCUTS.md",
          # plan outside this list is a plan nothing checks.
          "docs/PLUGIN_BRIDGE_PLAN.md"]
 
-PHASE_COUNT = 113				# Phase 0 .. Phase 112. 84 was the count when the pipeline
+PHASE_COUNT = 114				# Phase 0 .. Phase 113. 84 was the count when the pipeline
                             # closed at Phase 83; Phases 84-87 were added on 2026-12-11
                             # to own the four open issues HANDOVER had recorded, and
                             # Phase 88 was added the same day by Phase 86, which found
