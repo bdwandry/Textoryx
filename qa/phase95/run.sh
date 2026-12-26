@@ -116,7 +116,7 @@ PORT_PATTERN="^[^ ]*/Contents/MacOS/Textoryx"
 # there. See qa/phase92's LAUNCH_CWD for the backtrace.
 LAUNCH_CWD=/private/tmp
 
-ALL_STEPS=(road close suite)
+ALL_STEPS=(road close deact suite)
 
 fail=0
 say() { print -u2 -- "$@"; }
@@ -319,6 +319,19 @@ step_close() {
 		"another submenu row switches the child and a plain row closes it"
 }
 
+step_deact() {
+	say "--- deact: the popup leaves with the application (owner report 2026-12-25)"
+	launch deact
+	walk deact deact
+	local rc=$?
+	end_instance "deact"
+	[[ $rc != 0 ]] && { say "    the rows it got to:"
+		sed 's/^/        /' "$WORK/deact.rows" >&2
+		bad "deact: the road did not finish, so the deactivation claim was not measured" }
+	compare deact "$WORK/deact.rows" \
+		"another application in front takes the popup with it, and the menu still opens"
+}
+
 step_suite() {
 	say "--- suite: the three suites, unchanged totals"
 	local log=$WORK/suite.log cfg=$WORK/cfg-suite inst=$WORK/inst-suite
@@ -416,6 +429,7 @@ for s in $STEPS; do
 	case $s in
 		road)  step_road ;;
 		close) step_close ;;
+		deact) step_deact ;;
 		suite) step_suite ;;
 	esac
 	say "    (Dock ours after $s: $(dock_count), started at $DOCK_BEFORE · user's config.xml $(md5 -q "$USERDIR_REAL/config.xml" 2>/dev/null))"

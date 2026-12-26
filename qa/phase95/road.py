@@ -4,6 +4,7 @@ the screen says while it happens.
 
     ./road.py road  <log>     Language ▸ C ▸ C, ending in a real click on the row
     ./road.py close <log>     the same submenu, then the moves that must close it
+    ./road.py deact <log>     the popup leaves with the application (owner 2026-12-25)
 
 The launch is the harness's (qa/phase95/run.sh): it owns the sandbox, the log and
 the instance. This process only posts pointer events and reads the window server,
@@ -33,6 +34,7 @@ Prints the claim rows on stdout; the harness compares them with expected.txt.
 """
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -409,6 +411,43 @@ def close(log):
     return 0
 
 
+def deact(log):
+    """The owner's report of 2026-12-25: an owner-drawn popup stayed on screen at
+    layer 101, on top of every other application's window — "the app-bar item stays
+    open over terminal". The tracking loop's NSApp.isActive check never fired,
+    because AppKit's activation bookkeeping is starved while the modal loop runs
+    (measured with a temporary probe: isActive stayed YES and the DidResignActive
+    notification never posted while Finder was frontmost). The claim now: when
+    another application takes the front, the popup leaves with the application —
+    the way Windows' track menu is cancelled by the system on focus loss — and the
+    menu can still be opened afterwards, so the fix closed the popup, not the road.
+    """
+    st = open_menu(log)
+    if st is None:
+        print("begin ready=0")
+        return 1
+    print("begin ready=1 title=%s" % st["seam"]["title"])
+    print("open shown=%d" % len(popup_windows.shown()))
+
+    subprocess.run(["osascript", "-e", 'tell application "Finder" to activate'],
+                   capture_output=True, text=True)
+    end = time.time() + 3.0
+    while time.time() < end and popup_windows.shown():
+        time.sleep(0.05)
+    print("deact shown=%d" % len(popup_windows.shown()))
+
+    # And the negative control: the application back in front, the menu opens again.
+    # The re-activation is a real click on the editor — the menu strip's title would
+    # open the menu instead, and an Apple Event is the slower, flakier road.
+    seam = st["seam"]
+    click(float(seam["cg-x"]) + 400.0, float(seam["cg-bottom"]) + 60.0)
+    time.sleep(0.6)
+    st = open_menu(log)
+    print("reopen shown=%d" % (len(popup_windows.shown()) if st else 0))
+    park(st["height"])
+    return 0 if st else 1
+
+
 if __name__ == "__main__":
     mode, log = sys.argv[1], sys.argv[2]
-    sys.exit(road(log) if mode == "road" else close(log))
+    sys.exit({"road": road, "close": close, "deact": deact}[mode](log))

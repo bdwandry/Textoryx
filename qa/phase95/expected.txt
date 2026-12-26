@@ -24,6 +24,17 @@
 #   shown=1 in the close section  the negative half: a row with no submenu closes the
 #                               child. A fix that only ever keeps submenus open has
 #                               not reproduced Windows, it has broken the menu.
+#   deact shown=0                the owner's report of 2026-12-25: "the app-bar item
+#                               stays open over terminal". The popup must leave with
+#                               the application when another application takes the
+#                               front. Before the fix it could not: the popup sits at
+#                               layer 101 and the tracking loop's NSApp.isActive
+#                               check never fired, because AppKit's activation
+#                               bookkeeping is starved while the modal loop runs
+#                               (measured with a temporary probe). reopen shown=1 is
+#                               the negative control: the fix closed the popup, not
+#                               the road — with the application back in front the
+#                               menu opens again.
 
 #section road
 begin ready=1 title=Language
@@ -41,3 +52,9 @@ frame dumped-vs-server=1
 hover shown=2
 next-row sub=1 shown=2 child-changed=1
 away-row row-title=KIXtart shown=1
+
+#section deact
+begin ready=1 title=Language
+open shown=1
+deact shown=0
+reopen shown=1

@@ -76,14 +76,54 @@ Two consequences, both Windows' own behaviour and both measured:
   true when `-setHoverInLevel:at:` sees the row change, which is the sibling-switch
   branch that was already written for it (`close`'s `child-changed=1`).
 
+## The second report (2026-12-25): the popup leaves with the application
+
+> "whenever I click on any item in the App bar … the app-bar drop-downs options
+> are always in the front of everything … I clicked on the terminal … You see
+> how the app-bar item stays open over terminal?"
+> — owner report, 2026-12-25, with two screenshots: the Language dropdown
+> floating over the CrossOver reference's window, and the Encoding dropdown
+> floating over a terminal.
+
+Same controller, different defect. The popup windows sit at layer 101 — above
+every normal window of every application — and the tracking loop did carry a
+deactivation check:
+
+```objc
+if (!NSApp.isActive)     // clicked another app — the menu goes away
+    [self _closeAll];
+```
+
+It never fired. A temporary probe put in the loop (reverted before the commit)
+measured three signals while the popup was open and Finder frontmost:
+
+| signal | answer | why |
+|---|---|---|
+| `NSApp.isActive` | `1` | frozen — AppKit's activation bookkeeping is starved while the modal loop runs |
+| `NSApplicationDidResignActiveNotification` | never posted | the same starvation |
+| `NSWorkspace.frontmostApplication` | `com.apple.finder` | live — a cross-process read, unaffected by the loop |
+
+So the check was dead code, and a layer-101 window belonged to no application
+at all: it could sit over anyone's windows until something inside the port
+happened to dismiss it. The fix asks the workspace instead (`-_frontmostIsUs`,
+throttled to ~10 Hz because the loop spins ~60×): when another application
+takes the front, `-closeAll` runs — the way Windows' track menu is cancelled by
+the system when focus leaves it. A nil answer (no front application yet) is not
+evidence against us, so a gap in the query cannot close an open menu.
+
+`deact` is that claim, with its negative control: `reopen shown=1` proves the
+menu still opens after the popup has left with the application — the fix closed
+the popup, not the road.
+
 ## The harness
 
-`./run.sh` runs all three steps; `./run.sh road` is the report in 30 s.
+`./run.sh` runs all four steps; `./run.sh road` is the report in 30 s.
 
 | step | what it walks |
 |---|---|
 | `road` | real click on the **Language** title → the pointer to the **C** row → the submenu opens → the pointer **rests** (`stationary shown=2 same-child=1`) → the pointer **moves right into it**, 8 px at a time (`cross shown=2 lost=0`) → a real click on **C** → `select language=c`. The last row is the point: the claim is the model's own active-buffer language, not a picture of a menu. |
 | `close` | the negative half. To the row after `C`, which also has a submenu: the child **switches** (its window number changes). Then to `KIXtart`, which has none: the child **closes** (`shown=1`). A fix that only ever keeps submenus open has not reproduced Windows, it has broken the menu. |
+| `deact` | the owner's 2026-12-25 report. The menu opens (`open shown=1`), **Finder is activated**, and the popup must leave with the application (`deact shown=0`); then the application comes back and the menu opens again (`reopen shown=1`), so the fix closed the popup, not the road. |
 | `suite` | the three self-tests, totals pinned at 199 / 159 / 3460. |
 
 Nothing about this road can be driven from inside the app: the popup's tracking
@@ -169,7 +209,7 @@ halves hold rather than that one of them was never checked.
 
 | file | what it is |
 |---|---|
-| `run.sh` | the harness: three steps, sandboxed launches, the owner's settings tree, `session.xml` and Dock witnessed before and after |
-| `road.py` | drives the two roads with real pointer events, reads the port's own row dump, prints the claim rows |
+| `run.sh` | the harness: four steps, sandboxed launches, the owner's settings tree, `session.xml` and Dock witnessed before and after |
+| `road.py` | drives the roads with real pointer events, reads the port's own row dump, prints the claim rows |
 | `popup_windows.py` | the port's popups as the window server sees them — with the on-screen **boolean**, which is the whole story |
 | `expected.txt` | the pinned rows, with why each pin is a pin |

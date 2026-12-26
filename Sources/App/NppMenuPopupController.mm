@@ -195,6 +195,8 @@ static const NSTimeInterval kSubShowDelay = 0.400;   // SM_SUBMENUSHOWDELAY
 	NppMenuLevel *_subDeadlineLevel;
 	NppMenuRow *_subDeadlineRow;
 	NSMenuItem *_pendingExecItem;                 // chosen row, dispatched after teardown
+	NSTimeInterval _frontAt;                      // last frontmost-app poll (see -_frontmostIsUs)
+	BOOL _frontIsUs;                              // its cached answer
 }
 @end
 
@@ -689,6 +691,8 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 {
 	_done = NO;
 	_lastMouse = [NSEvent mouseLocation];
+	_frontAt = 0;
+	_frontIsUs = YES;
 	const NSEventMask mask = NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown
 	                       | NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp
 	                       | NSEventMaskKeyDown | NSEventMaskScrollWheel;
@@ -710,9 +714,37 @@ NSInteger NppMenuItemMnemonic(NSMenuItem *item)
 		}
 		[self _checkDeadline];
 
-		if (!NSApp.isActive)     // clicked another app — the menu goes away
+		// Another app in front — the menu goes away, the way Windows' track menu
+		// is cancelled by the system when focus leaves it. The NSApp.isActive
+		// check that used to sit here never fired: inside this modal loop
+		// AppKit's activation bookkeeping is starved (isActive stayed YES and
+		// the DidResignActive notification never posted while another app took
+		// the front — measured 2026-12-25). -_frontmostIsUs asks the question
+		// of the workspace instead, which answers live.
+		if (!NSApp.isActive || ![self _frontmostIsUs])
 			[self _closeAll];
 	}
+}
+
+// Is Textoryx the frontmost application right now? NSApp.isActive is not a
+// usable answer inside the tracking loop: see the check in -_runLoop. The
+// workspace query is a live read, so it is the signal that moves; it is a
+// cross-process read, so it is asked ~10x a second, not every pass of a loop
+// that spins ~60x. Compared by pid, not bundle identifier, so a second running
+// instance of the port is "another application" here too, the way Windows sees
+// it. A nil answer (no front application yet) is not evidence against us, so it
+// keeps the menu open rather than closing on a gap.
+- (BOOL)_frontmostIsUs
+{
+	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+	if (now - _frontAt < 0.1)
+		return _frontIsUs;
+	_frontAt = now;
+	NSRunningApplication *front = [NSWorkspace sharedWorkspace].frontmostApplication;
+	if (front == nil)
+		return YES;
+	_frontIsUs = front.processIdentifier == [NSProcessInfo processInfo].processIdentifier;
+	return _frontIsUs;
 }
 
 - (void)_checkDeadline
