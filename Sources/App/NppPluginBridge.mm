@@ -42,11 +42,22 @@
 #include <unistd.h>
 
 #define WM_USER_W 0x0400
-#define NPPM_GETNPPVERSION (WM_USER_W + 1050)   // NPPMSG(=WM_USER+1000) + 50
-#define NPPM_GETCURRENTSCINTILLA (WM_USER_W + 4)
-#define NPPM_SETMENUITEMCHECK (WM_USER_W + 40)
-#define NPPM_GETPLUGINSCONFIGDIR (WM_USER_W + 46)
+// The NPPM ids live above the NPPMSG base (WM_USER+1000): GETNPPVERSION is
+// NPPMSG+50 = 2074, not WM_USER+50. Measured the hard way in phase 111: the
+// bridge's first defines omitted the base, so the plugin's NPPM_GETPLUGINCONFIGDIR
+// (2070) fell into the UNIMPL default, answered 0 — and Indent By Fold faulted
+// on the zero exactly as it did in phase 109. The fault was never cross-heap
+// and never a missing host surface: it was this offset.
+#define NPPMSG_OFF 1000
+#define NPPM_GETNPPVERSION (WM_USER_W + NPPMSG_OFF + 50)     // 2074
+#define NPPM_GETCURRENTSCINTILLA (WM_USER_W + NPPMSG_OFF + 4) // 2028
+#define NPPM_SETMENUITEMCHECK (WM_USER_W + NPPMSG_OFF + 40)   // 2064
+#define NPPM_GETPLUGINSCONFIGDIR (WM_USER_W + NPPMSG_OFF + 46) // 2070
 #define NPPN_FILEOPENED 1004
+// The synthetic menu-id range the bridge's rows carry: slot * 0x10000 + the
+// command's index in the plugin's own list. Chosen far above every IDM_ so no
+// native command can collide; nppInvoke: routes this range to the bridge.
+#define NPP_BRIDGE_CMD_BASE 0x70000000
 
 struct P110Stub {
 	int id;
@@ -56,6 +67,16 @@ struct P110Stub {
 	char path[1024];
 	int funcs;
 	int alive;
+	// Phase 111 — the command surface: the plugin's own FuncItem list, names
+	// and ids in order, plus the check state the plugin sets with
+	// NPPM_SETMENUITEMCHECK. The menu rebuild reads these; nothing here
+	// interprets them beyond carrying them.
+	int cmdIds[64];
+	int ncmds;
+	char cmdNames[64][128];
+	int checkIds[64];
+	int checkVals[64];
+	int nchecks;
 };
 
 struct P110Accept {
@@ -176,10 +197,55 @@ static void p110_handle_line(struct P110Stub *s, const char *line)
 	if (!strncmp(line, "INFO ", 5)) {
 		const char *n = strstr(line, "name=");
 		const char *f = strstr(line, "funcs=");
+		const char *cm = strstr(line, "cmds=");
+		const char *ids = strstr(line, " ids=");
 		pthread_mutex_lock(&NppPluginBridge.shared->_lock);
 		if (s) {
-			snprintf(s->name, sizeof s->name, "%s", n ? n + 5 : "?");
+			// The name field is LAST on the INFO line, so the remainder of the
+			// line is the name whole — spaces included ("&Indent By Fold",
+			// "Auto Detect Indention"). Cutting at the first space put "&Indent"
+			// in the menu (measured); the stub's line order is the contract.
+			const char *np = n ? n + 5 : "?";
+			int nl = (int)strlen(np);
+			// The remainder is the name whole, but a trailing newline or space
+			// riding the line would split every log line this name lands on
+			// (measured: the prov lines arrived broken after the name, twice,
+			// across two rebuilds, and the culprit was a \n inside the name).
+			while (nl > 0 && (np[nl - 1] == '\n' || np[nl - 1] == '\r' ||
+			                  np[nl - 1] == ' ' || np[nl - 1] == '\t'))
+				nl--;
+			if (nl > (int)sizeof s->name - 1)
+				nl = (int)sizeof s->name - 1;
+			memcpy(s->name, np, nl);
+			s->name[nl] = '\0';
 			s->funcs = f ? atoi(f + 6) : 0;
+			if (cm) {
+				const char *q = cm + 5;
+				while (*q && s->ncmds < 64) {
+					s->cmdIds[s->ncmds++] = (int)strtol(q, (char **)&q, 10);
+					if (*q == ',')
+						q++;
+				}
+			}
+			if (ids) {
+				// '|'-separated names; an empty entry is a separator row, not a
+				// command, and the menu rebuild skips those as separators.
+				const char *q = ids + 5;
+				int ni = 0;
+				while (*q && ni < 64) {
+					const char *bar = strchr(q, '|');
+					size_t len = bar ? (size_t)(bar - q) : strlen(q);
+					if (len > 127)
+						len = 127;
+					memcpy(s->cmdNames[ni], q, len);
+					s->cmdNames[ni][len] = '\0';
+					ni++;
+					if (!bar)
+						break;
+					q = bar + 1;
+				}
+				s->ncmds = ni;
+			}
 		}
 		pthread_mutex_unlock(&NppPluginBridge.shared->_lock);
 		blog(@"stub=%d loaded name=%s funcs=%d", s ? s->id : -1,
@@ -192,13 +258,53 @@ static void p110_handle_line(struct P110Stub *s, const char *line)
 		unsigned long long w = 0, l = 0;
 		sscanf(line + (isSci ? 4 : 5), "%u %llu %llu", &code, &w, &l);
 		if (!isSci && code == NPPM_GETPLUGINSCONFIGDIR) {
-			// The heap rule: the string goes BY VALUE; the stub allocates the
-			// UTF-16 copy on the Wine heap and the plugin frees it with its own
-			// free(). No pointer crosses the boundary in either direction.
+			// The measured convention, from the plugin's own source
+			// (ffes/indentbyfold, NppMessager.cpp:89-91): the caller passes a
+			// buffer and its capacity (wParam) and a pointer (lParam), and the
+			// HOST WRITES INTO IT. Nothing is allocated, nothing is freed, and
+			// no pointer crosses the boundary: the stub writes the UTF-16 copy
+			// into the caller's own buffer in its own process. The old by-value
+			// STR rule was wrong for this message and for this class of
+			// message; measured against the plugin that faulted on the zero.
 			std::string cfg(std::begin(NppParameters::getInstance().getCmdSettingsDir()),
 			                std::end(NppParameters::getInstance().getCmdSettingsDir()));
-			p110_send(s->sock, "STR %s\n", cfg.c_str());
-			blog(@"stub=%d nppm=%u res=STR(by-value)", s ? s->id : -1, code);
+			p110_send(s->sock, "STRBUF %llu %llu %s\n", (unsigned long long)l,
+			          (unsigned long long)w, cfg.c_str());
+			blog(@"stub=%d nppm=%u res=STRBUF(into-caller-buffer)", s ? s->id : -1, code);
+			return;
+		}
+		if (!isSci && code == 2064) {
+			// NPPM_SETMENUITEMCHECK: the plugin sets the check state of one of
+			// its own commands (w = cmdID, l = checked). Record it and announce
+			// it with the SYNTHETIC menu id the rebuild uses, so the tick lands
+			// on the bridge's row and nowhere else.
+			struct P110Stub *cs = s;
+			int synth = -1;
+			pthread_mutex_lock(&NppPluginBridge.shared->_lock);
+			if (cs) {
+				for (int k = 0; k < cs->ncmds; ++k)
+					if (cs->cmdIds[k] == (int)w)
+						synth = NPP_BRIDGE_CMD_BASE + cs->id * 0x10000 + k;
+				for (int k = 0; k < cs->nchecks; ++k)
+					if (cs->checkIds[k] == (int)w) {
+						cs->checkVals[k] = (int)l;
+						break;
+					}
+				if (cs->nchecks < 64 && synth >= 0) {
+					cs->checkIds[cs->nchecks] = (int)w;
+					cs->checkVals[cs->nchecks] = (int)l;
+					cs->nchecks++;
+				}
+			}
+			pthread_mutex_unlock(&NppPluginBridge.shared->_lock);
+			if (synth >= 0)
+				[[NSNotificationCenter defaultCenter]
+				    postNotificationName:@"NppPluginBridgeCheckChanged"
+				    object:nil
+				    userInfo:@{@"cmd": @(synth), @"checked": @(l != 0)}];
+			blog(@"stub=%d nppm=2064 cmd=%d checked=%d -> synth=%d",
+			     s ? s->id : -1, (int)w, (int)l, synth);
+			p110_send(s->sock, "RESULT 1\n");
 			return;
 		}
 		long res = isSci ? p110_sci_live(code, w, (long long)l)
@@ -463,10 +569,49 @@ static void *p110_accept_thread(void *arg)
 		pthread_mutex_unlock(&_lock);
 		return;
 	}
+	if ([line hasPrefix:@"PROV"]) {
+		for (NSDictionary *p in [self providers]) {
+			// Assembled with plain snprintf and written with fputs: blog()'s
+			// variadic path truncated this line after the name twice (measured,
+			// twice, across two rebuilds), and a claim whose transport cannot be
+			// trusted is not a claim. One format, one buffer, one write.
+			char linebuf[2048];
+			NSMutableString *checks = [NSMutableString string];
+			for (NSDictionary *c in p[@"checks"])
+				[checks appendFormat:@"%d:%d ", [c[@"id"] intValue], [c[@"checked"] boolValue]];
+			// One buffer, one write, newline included: fputs and fputc are two
+			// locked calls, and a reader thread's log line landed between them
+			// (measured — the prov lines arrived split across two log lines, and
+			// a claim read line-wise could never see its own tail).
+			snprintf(linebuf, sizeof linebuf,
+			         "prov2: name=%s alive=%d cmds=%lu checks=[%s]\n",
+			         [p[@"name"] UTF8String] ?: "?",
+			         (int)[p[@"alive"] boolValue],
+			         (unsigned long)[p[@"names"] count],
+			         [checks UTF8String] ?: "");
+			fputs(linebuf, stderr);
+			fflush(stderr);
+		}
+		return;
+	}
+	if ([line hasPrefix:@"SET "]) {
+		// Put text in the live document so a harness can prove a bridged
+		// command edits the buffer the user is looking at, not a shadow.
+		NSString *txt = [line substringFromIndex:4];
+		// The control channel is line-based, so newlines ride escaped and are
+		// unescaped here — a multi-line document over one line of protocol.
+		txt = [txt stringByReplacingOccurrencesOfString:@"\\n" withString:@"\n"];
+		p110_sci_live(SCI_SETTEXT, 0, (long long)[txt UTF8String]);
+		p110_sci_live(SCI_EMPTYUNDOBUFFER, 0, 0);
+		blog(@"ctrl set chars=%lu", (unsigned long)[txt length]);
+		return;
+	}
 	if ([line hasPrefix:@"DOC"]) {
-		blog(@"ctrl doc len=%ld lines=%ld",
+		blog(@"ctrl doc len=%ld lines=%ld indent0=%ld indent1=%ld",
 		     p110_sci_live(SCI_GETLENGTH, 0, 0),
-		     p110_sci_live(SCI_GETLINECOUNT, 0, 0));
+		     p110_sci_live(SCI_GETLINECOUNT, 0, 0),
+		     p110_sci_live(SCI_GETLINEINDENTATION, 0, 0),
+		     p110_sci_live(SCI_GETLINEINDENTATION, 1, 0));
 		return;
 	}
 	blog(@"ctrl unknown line");
@@ -630,11 +775,26 @@ static void *p110_accept_thread(void *arg)
 {
 	NSMutableArray *out = [NSMutableArray array];
 	pthread_mutex_lock(&_lock);
-	for (int k = 0; k < _nstubs; ++k)
+	for (int k = 0; k < _nstubs; ++k) {
+		NSMutableArray *names = [NSMutableArray array];
+		NSMutableArray *ids = [NSMutableArray array];
+		NSMutableArray *checks = [NSMutableArray array];
+		for (int i = 0; i < _stubs[k].ncmds; ++i) {
+			[names addObject:[NSString stringWithUTF8String:_stubs[k].cmdNames[i]]];
+			[ids addObject:@(_stubs[k].cmdIds[i])];
+		}
+		for (int i = 0; i < _stubs[k].nchecks; ++i)
+			[checks addObject:@{@"id": @(_stubs[k].checkIds[i]),
+			                    @"checked": @(_stubs[k].checkVals[i] != 0)}];
 		[out addObject:@{@"name": [NSString stringWithUTF8String:_stubs[k].name],
 		                 @"path": [NSString stringWithUTF8String:_stubs[k].path],
 		                 @"alive": @(_stubs[k].alive),
-		                 @"funcs": @(_stubs[k].funcs)}];
+		                 @"funcs": @(_stubs[k].funcs),
+		                 @"slot": @(k),
+		                 @"names": names,
+		                 @"cmdIds": ids,
+		                 @"checks": checks}];
+	}
 	pthread_mutex_unlock(&_lock);
 	return out;
 }

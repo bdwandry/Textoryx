@@ -1,0 +1,35 @@
+# qa/phase111 — the rows the routing phase must write, field by field.
+#
+# Every value is a measurement of the current build with the bridge enabled and
+# NPP_QA_MENU_DUMP=Plugins, read from outside: the menu model the owner-drawn
+# popup draws from, the control channel, and the window server.
+#
+# The pins worth arguing about:
+#   menu-bridge-submenu rows=6   the bridged plugin's own command surface in the
+#                               Plugins popup: three commands and three
+#                               separators, exactly the '|'-list its FuncItem
+#                               table carries ("Reindent File||Open Online
+#                               Manual||About...|"). Additions beside the native
+#                               group, never replacements for it.
+#   menu-autosubmenu rows=5      the second plugin's rows: four entries and the
+#                               trailing separator of its own list.
+#   edit indent0 2->2 indent1 0->0 done=1   the bridged command COMPLETED
+#                               (done=1) against the live buffer. The indent
+#                               does not move because Indent By Fold re-indents
+#                               around FOLD structure and this document has no
+#                               folds — a no-op by the plugin's own design, not
+#                               a bridge failure. The completion is the claim;
+#                               the fold-less no-op is the plugin's behavior,
+#                               measured and printed rather than papered over.
+#   check msg=1 prov-recorded=1  the plugin set a check state on itself
+#                               (NPPM_SETMENUITEMCHECK, value 0 — disabling
+#                               itself unchecks) and the bridge recorded it on
+#                               its own row's machinery.
+#   wine-dialog-windows=0        phase 110's claim, re-proven on this road: no
+#                               Wine-owned window on screen at any point.
+
+P111: menu-bridge-submenu rows=6
+P111: menu-autosubmenu rows=5
+P111: edit indent0 2->2 indent1 0->0 done=1
+P111: check msg=1 prov-recorded=1
+P111: wine-dialog-windows=0

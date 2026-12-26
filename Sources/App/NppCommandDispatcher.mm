@@ -1752,6 +1752,33 @@ static inline size_t countUtf8Characters(const unsigned char *buf, size_t pos, s
 			selector:@selector(ansiCharPanelSwitchEncoding)
 			name:NppCommandDidDispatchNotification object:nil];
 
+		// Phase 111 — a bridged plugin's NPPM_SETMENUITEMCHECK arrives on the
+		// bridge's socket and is announced here; the tick lands on the bridge's
+		// own menu row through the same check-state machinery native plugin
+		// commands use, so one mechanism owns both kinds of tick.
+		[NSNotificationCenter.defaultCenter addObserver:self
+			selector:@selector(bridgeCheckChanged:)
+			name:@"NppPluginBridgeCheckChanged" object:nil];
+
+		// Phase 111 QA seam: with NPP_QA_MENU_DUMP=Plugins, wait for the bridge
+		// to load and then build the Plugins popup once — the rebuild dumps its
+		// rows — so a harness measures the live menu model from outside without
+		// having to aim a pointer at the owner-drawn menu bar.
+		if (getenv("NPP_QA_MENU_DUMP") && strcmp(getenv("NPP_QA_MENU_DUMP"), "Plugins") == 0)
+		{
+			[NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *t) {
+				BOOL any = NO;
+				for (NSDictionary *p in [NppPluginBridge.shared providers])
+					if ([p[@"alive"] boolValue] && [p[@"names"] count] > 0)
+						any = YES;
+				if (!any)
+					return;
+				[t invalidate];
+				NSMenu *menu = [self _buildPluginsMenu];
+				[self rebuildPluginsMenuRegion:menu];
+			}];
+		}
+
 		// Phase 42 — Notepad_plus::process WM_SIZE (NppBigSwitch.cpp:838-842)
 		// and WM_MOVE (:850-854): "Close AutoComplete and CallTip". The
 		// NSWindow notifications are the AppKit sources of those two messages
@@ -1815,6 +1842,23 @@ static inline size_t countUtf8Characters(const unsigned char *buf, size_t pos, s
 // WM_COMMAND with the menu id as LOWORD(wParam)).
 - (void)nppInvoke:(NSMenuItem *)item
 {
+	// Phase 111 — the bridge's rows carry synthetic ids in the bridge range;
+	// they route to the bridge's provider list, never to the command switch.
+	NSInteger tag = item.tag;
+	if (tag >= NPP_BRIDGE_CMD_BASE && tag < NPP_BRIDGE_CMD_BASE + 8 * 0x10000)
+	{
+		NSInteger slot = (tag - NPP_BRIDGE_CMD_BASE) / 0x10000;
+		NSInteger idx = (tag - NPP_BRIDGE_CMD_BASE) % 0x10000;
+		NSArray<NSDictionary *> *provs = [NppPluginBridge.shared providers];
+		if (slot >= 0 && slot < (NSInteger)provs.count)
+		{
+			NSArray *ids = provs[slot][@"cmdIds"];
+			if (idx >= 0 && idx < (NSInteger)ids.count)
+				[NppPluginBridge.shared invokeProvider:slot
+				                                command:[ids[idx] intValue]];
+		}
+		return;
+	}
 	[self command:item.tag];
 }
 
@@ -19931,6 +19975,41 @@ namespace
 		_pluginsManager->renderMenuInto(target);
 	}
 
+	// Phase 111 — the bridge provider's rows: one submenu per live bridged
+	// plugin, its commands as rows, additions beside the native group and
+	// never replacements for it. With no bridge.json (or no live stub) this
+	// loop adds nothing and the popup is exactly the surface the comments
+	// above describe — which is why the parity surface gates stay green
+	// without a bridge present.
+	for (NSDictionary *prov in [NppPluginBridge.shared providers])
+	{
+		if (![prov[@"alive"] boolValue])
+			continue;
+		NSArray<NSString *> *names = prov[@"names"];
+		if (names.count == 0)
+			continue;
+		NSMenu *submenu = [[NSMenu alloc] initWithTitle:prov[@"name"]];
+		NSMenuItem *sub = [[NSMenuItem alloc] initWithTitle:prov[@"name"]
+	                                                 action:nil keyEquivalent:@""];
+		sub.submenu = submenu;
+		for (NSUInteger i = 0; i < names.count; ++i)
+		{
+			NSString *nm = names[i];
+			if (nm.length == 0)
+			{
+				[submenu addItem:[NSMenuItem separatorItem]];
+				continue;
+			}
+			NSInteger synth = NPP_BRIDGE_CMD_BASE
+			                + (NSInteger)[prov[@"slot"] integerValue] * 0x10000
+			                + (NSInteger)i;
+			NSMenuItem *item = [self _addItemTo:submenu title:nm cmdID:synth];
+			if ([self isPluginCommandChecked:synth])
+				item.state = NSControlStateValueOn;
+		}
+		[menu addItem:sub];
+	}
+
 	// The "Plugins Admin..." row, when the index loaded (PluginsManager.cpp:
 	// 628-633 — the row and a separator, inserted after the leading separator
 	// initMenu adds for the plugin submenus). Windows' final order is
@@ -19946,6 +20025,35 @@ namespace
 	}
 
 	[self _addItemTo:menu title:@"Open Plugins Folder..." cmdID:IDM_SETTING_OPENPLUGINSDIR];
+
+	// Phase 111 QA seam: with NPP_QA_MENU_DUMP=Plugins the rebuilt popup's
+	// rows go to stderr, titles and check states included, so a harness
+	// measures the live menu model from outside the process — the same
+	// surface the owner-drawn popup draws from, read where it is built.
+	if (getenv("NPP_QA_MENU_DUMP") && strcmp(getenv("NPP_QA_MENU_DUMP"), "Plugins") == 0)
+	{
+		// One unambiguous line per row: depth, then the title, then the state.
+		// Submenu rows carry their submenu's title in a separate field so a
+		// harness can never confuse a submenu title with a row title.
+		for (NSMenuItem *item in menu.itemArray)
+		{
+			fprintf(stderr, "p111 row: depth=0 title=%s%s\n",
+			        item.title.UTF8String ?: "",
+			        item.state == NSControlStateValueOn ? " checked=1" : " checked=0");
+			if (item.submenu)
+				for (NSMenuItem *sub in item.submenu.itemArray)
+					fprintf(stderr, "p111 row: depth=1 menu=%s title=%s%s\n",
+					        item.title.UTF8String ?: "", sub.title.UTF8String ?: "",
+					        sub.state == NSControlStateValueOn ? " checked=1" : " checked=0");
+		}
+	}
+}
+
+- (void)bridgeCheckChanged:(NSNotification *)note
+{
+	NSInteger cmd = [note.userInfo[@"cmd"] integerValue];
+	BOOL checked = [note.userInfo[@"checked"] boolValue];
+	[self setPluginCommand:cmd checked:checked];
 }
 
 - (void)markPluginCommandChecked:(NSInteger)cmdID

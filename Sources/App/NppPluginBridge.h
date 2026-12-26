@@ -37,6 +37,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// The synthetic menu-id range the bridge's rows carry: slot * 0x10000 + the
+// command's index in the plugin's own list. Chosen far above every IDM_ so no
+// native command can collide; NppCommandDispatcher's nppInvoke: routes this
+// range to the bridge and nowhere else.
+#define NPP_BRIDGE_CMD_BASE 0x70000000
+
 @interface NppPluginBridge : NSObject
 
 + (instancetype)shared;

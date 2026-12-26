@@ -84,6 +84,29 @@ static LRESULT_T fwd(const char *kind, unsigned int code, WPARAM_T w, LPARAM_T l
 	char *r = recv_line();
 	if (!r)
 		return 0;
+	if (!strncmp(r, "STRBUF ", 7)) {
+		// Buffer-passing host messages: ptr and capacity arrive as numbers,
+		// the text rides as UTF-8, and the UTF-16 copy is written INTO THE
+		// CALLER'S OWN BUFFER in this process. Nothing is allocated here, so
+		// nothing is ever freed across two heaps — the cross-heap question the
+		// by-value STR rule raised dissolves with it. (Measured against the
+		// plugin's source: NppMessager.cpp:89-91 passes capacity+pointer.)
+		unsigned long long ptr = 0, cap = 0;
+		sscanf(r + 7, "%llu %llu ", &ptr, &cap);
+		const char *text = strchr(r + 7, ' ');
+		text = strchr(text ? text + 1 : r + 7, ' ');
+		text = text ? text + 1 : r + 7;
+		if (ptr && cap) {
+			wchar_t *buf = (wchar_t *)(uintptr_t)ptr;
+			int n = MultiByteToWideChar(CP_UTF8, 0, text, -1, buf,
+			                            (int)cap > 0 ? (int)cap - 1 : 0);
+			if (n <= 0 || (unsigned)n >= cap)
+				buf[0] = L'\0';
+			else
+				buf[n] = L'\0';
+		}
+		return 1;
+	}
 	if (!strncmp(r, "STR ", 4)) {
 		const char *s = r + 4;
 		int wn = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
@@ -99,10 +122,41 @@ static LRESULT_T fwd(const char *kind, unsigned int code, WPARAM_T w, LPARAM_T l
 }
 
 // ---- the two fake windows ---------------------------------------------------
+// Scintilla's direct-function mechanism cannot cross a process boundary: the
+// pointer our editor hands out points into OUR address space, and a plugin
+// calling through it in this process faults — measured, c0000005, the exact
+// fault IndentByFold raised on SCI_GETDIRECTFUNCTION/SCI_GETDIRECTPOINTER
+// (2184/2185, Scintilla.h:591/593). So those two codes are answered HERE, with
+// a trampoline of this process's own: the plugin calls through it, it marshals
+// the message over the socket, and the editor's answer comes back. The pointer
+// never crosses the boundary; only the message does. (Reentrancy note: the
+// proxy runs on the thread calling the plugin, which is the command loop's own
+// thread — the main loop is blocked inside the plugin call, so one socket, one
+// user at a time, as long as a plugin does not call from its own threads.)
+#define SCI_GETDIRECTFUNCTION_ 2184
+#define SCI_GETDIRECTPOINTER_  2185
+
+static LRESULT_T CALLBACK p110_proxy_sci(intptr_t ptr, unsigned int msg,
+                                         uintptr_t w, intptr_t l)
+{
+	(void)ptr;
+	if (send_line("SCI %u %llu %lld\n", msg, (unsigned long long)w,
+	              (long long)l) != 0)
+		return 0;
+	char *r = recv_line();
+	if (!r || strncmp(r, "RESULT ", 7) != 0)
+		return 0;
+	return (LRESULT_T)strtoll(r + 7, NULL, 10);
+}
+
 static LRESULT_T CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
 	if (msg >= WM_USER) {
 		int which = (int)(DWORD_PTR)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+		if (which == 2 && msg == SCI_GETDIRECTFUNCTION_)
+			return (LRESULT_T)(uintptr_t)p110_proxy_sci;
+		if (which == 2 && msg == SCI_GETDIRECTPOINTER_)
+			return 0;   // the token the proxy ignores; nothing to hand out
 		return fwd(which == 2 ? "SCI" : "NPPM", msg, (WPARAM_T)wp, (LPARAM_T)lp);
 	}
 	return DefWindowProc(hwnd, msg, wp, lp);
@@ -320,8 +374,8 @@ int main(int argc, char **argv)
 	printf("STUB ready name=%s funcs=%d exports=%d cmds=%s\n",
 	       namebuf, g_nfuncs, nexports, cmds);
 	fflush(stdout);
-	send_line("INFO name=%s funcs=%d exports=%d cmds=%s ids=%s\n",
-	          namebuf, g_nfuncs, nexports, cmds, ids);
+	send_line("INFO funcs=%d exports=%d cmds=%s ids=%s name=%s\n",
+	          g_nfuncs, nexports, cmds, ids, namebuf);
 
 	// Command loop: the daemon drives this process; nothing else needs a pump
 	// because the plugin's SendMessages to our windows are same-process calls
